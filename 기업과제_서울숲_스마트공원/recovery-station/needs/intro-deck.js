@@ -44,7 +44,7 @@
       body: '좋았는지 아쉬웠는지 표정 하나면 돼요. "너무 붐벼요"처럼 아쉬운 까닭을 고르면 남은 길을 더 나은 쪽으로 바로 바꿔 드려요.' },
     { key: 'receipt', tab: '영수증', en: '05 · 산책을 마치면', cam: [1130, 880, 0.98], hud: true,
       title: '다 걸으면<br><em>영수증 한 장</em>',
-      body: '공원 곳곳 12곳의 영수증 기계 중 가장 가까운 곳으로 안내해요. 오늘 걸은 길이 담긴 영수증과 함께 근처 카페·음식점·소품샵 할인 쿠폰을 드려요.',
+      body: '공원 곳곳 12곳의 영수증 기계 중 가장 가까운 곳으로 안내해요. 기계에서 근처 카페·음식점·소품샵 할인이나 주차 1시간 무료 중 원하는 쿠폰을 고르면, 오늘 걸은 길이 담긴 영수증과 함께 나와요.',
       note: '영수증 기계와 쿠폰은 우리 팀이 제안하는 운영 방식이에요.' },
     { key: 'better', tab: '더 좋은 공원', en: '06 · 모두의 표정이 모이면', cam: [1290, 740, 1.2],
       title: '남긴 표정으로<br><em>공원이 좋아져요</em>',
@@ -448,7 +448,7 @@
       hud: '<div class="slot"></div><div class="paperwrap"><div class="paper"><h5>서울숲 산책 영수증</h5><div class="c"><span class="today"></span> · 연인과 · 1시간</div><hr>' +
         '<div class="row"><span>1 거울연못</span><span>😊</span></div><div class="row"><span>2 서울숲호수</span><span>☹️</span></div><div class="row"><span>3 사슴우리</span><span>😊</span></div><hr>' +
         '<div class="row"><span>걸은 시간</span><span>16분</span></div><div class="row"><span>들른 곳</span><span>3곳</span></div><hr>' +
-        '<div class="cp">✂ 근처 카페 할인 쿠폰</div><div class="bars"></div></div></div>',
+        '<div class="cp">✂ 고른 쿠폰 · 주차 1시간 무료</div><div class="bars"></div></div></div>',
     };
 
     // 6. 더 좋은 공원: 장소마다 표정이 모여 색이 되고, 아쉬운 곳은 고쳐져서 초록으로
