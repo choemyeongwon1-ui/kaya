@@ -432,9 +432,9 @@ export async function openTwin(o) {
   if (!M || !M.sat) { root.remove(); throw new Error('만족도 모형(model) 수신 실패'); }
 
   // ---------- 자료 ----------
-  const [team, csvTxt, eng, feats0, net, NOW, rat, city, TREES_DB] = await Promise.all([
+  const [team, csvTxt, eng, feats0, net, NOW, rat, city, TREES_DB, NORTHG] = await Promise.all([
     J(D + 'team.json'), TX(CSV), J(D + 'grid.geojson'), J(D + 'features.geojson').catch(() => null), J(D + 'network.json').catch(() => null),
-    Promise.race([J(NOW_URL), new Promise(r => setTimeout(() => r(null), 8000))]).catch(() => null), loadRatings(), o.city ? Promise.resolve(o.city) : J(D + 'city3d.json').catch(() => null), J('../needs/data/trees.json').catch(() => null)]).catch(e => { root.remove(); throw e; });
+    Promise.race([J(NOW_URL), new Promise(r => setTimeout(() => r(null), 8000))]).catch(() => null), loadRatings(), o.city ? Promise.resolve(o.city) : J(D + 'city3d.json').catch(() => null), J('../needs/data/trees.json').catch(() => null), J(D + 'north_grid.json').catch(() => null)]).catch(e => { root.remove(); throw e; });
   const nowOk = NOW && !NOW.error ? NOW : null;
   const EV = {}; Object.keys(COND).forEach(k => { EV[k] = rat.check ? verdict(crossTab(rat.check.total, k)) : { v: 'none' }; });
   const P = rat.places;
@@ -474,8 +474,9 @@ export async function openTwin(o) {
   }
 
   // ---------- 칸 자료 · 팀 식 재현 ----------
-  const feats = team.grid.features, rows = parseCSV(csvTxt), N = feats.length;
-  if (rows.length !== N) { root.remove(); throw new Error('칸 수가 다름(team ' + N + ' / csv ' + rows.length + ')'); }
+  // 북측 분리부(습지생태원·복합문화센터)는 팀 격자 밖 → 같은 20m 칸·같은 열의 보충 격자(recovery-station/tools/north_grid.py, 주 공원부 팀 칸으로 보정)를 뒤에 붙임
+  const feats = team.grid.features, rows = parseCSV(csvTxt), NF = (NORTHG && NORTHG.features) || [], N0 = feats.length, N = N0 + NF.length;
+  if (rows.length !== N0) { root.remove(); throw new Error('칸 수가 다름(team ' + N0 + ' / csv ' + rows.length + ')'); }
   const Q = [], CX = new Float64Array(N), CY = new Float64Array(N), A = new Float64Array(N), TR = new Float64Array(N), B = new Float64Array(N), R = new Float64Array(N), EN = new Float64Array(N),
     CR = new Float64Array(N), AIR = new Float64Array(N), S0 = new Float64Array(N), F0 = new Float64Array(N), DT = new Float64Array(N);
   feats.forEach((f, i) => {
@@ -484,12 +485,17 @@ export async function openTwin(o) {
     const p = f.properties, r = rows[i];
     A[i] = r[0]; TR[i] = clamp01(r[1]); B[i] = clamp01(r[2]); R[i] = r[3]; EN[i] = clamp01((r[4] - EA) / (EB - EA)) * 100; CR[i] = p.crowd; AIR[i] = p.air; S0[i] = p.score;
   });
+  NF.forEach((f, k) => {
+    const i = N0 + k, c = f.geometry.coordinates[0].slice(0, 4).map(q => xy(q[0], q[1])), p = f.properties; Q.push(c);
+    CX[i] = (c[0][0] + c[1][0] + c[2][0] + c[3][0]) / 4; CY[i] = (c[0][1] + c[1][1] + c[2][1] + c[3][1]) / 4;
+    A[i] = p.lst_anom; TR[i] = clamp01(p.tree); B[i] = clamp01(p.built); R[i] = p.d_rest; EN[i] = clamp01((p.d_ent - EA) / (EB - EA)) * 100; CR[i] = p.crowd; AIR[i] = p.air; S0[i] = -1;
+  });
   function formula(i, a, sh, dr, cr) {
     const heat = .6 * clamp01((a - LA) / (LB - LA)) * 100 + .4 * (1 - clamp01(sh)) * 100, acc = .65 * clamp01((dr - RA) / (RB - RA)) * 100 + .35 * EN[i];
     return WT.heat * heat + WT.crowd * cr + WT.access * acc + WT.air * AIR[i];
   }
   let errMax = 0, errN = 0;
-  for (let i = 0; i < N; i++) { F0[i] = formula(i, A[i], TR[i], R[i], CR[i]); const e = Math.abs(F0[i] - S0[i]); if (e > errMax) errMax = e; if (e > .02) errN++; }
+  for (let i = 0; i < N; i++) { F0[i] = formula(i, A[i], TR[i], R[i], CR[i]); if (i >= N0) S0[i] = F0[i]; const e = Math.abs(F0[i] - S0[i]); if (e > errMax) errMax = e; if (e > .02) errN++; }
   console.info('[디지털트윈] 칸 점수 재현(02_vulnerability.py 식 vs team.json score): 최대 오차 ' + errMax.toFixed(4) + ' · 0.02 넘는 칸 ' + errN + ' / ' + N + (errN ? ' ← 확인 필요' : ' · 통과'));
   const E = eng.features.map(f => { const z = f.geometry.coordinates[0].slice(0, -1); let lo = 0, la = 0; z.forEach(q => { lo += q[0]; la += q[1]; }); const p = xy(lo / z.length, la / z.length); return [p[0], p[1], f.properties.dToilet]; });
   for (let i = 0; i < N; i++) { let bd = 1e18, v = 0; for (const e of E) { const d = (e[0] - CX[i]) ** 2 + (e[1] - CY[i]) ** 2; if (d < bd) { bd = d; v = e[2]; } } DT[i] = v; }
@@ -764,7 +770,7 @@ export async function openTwin(o) {
       usedC.filter(i => B[i] < .45).forEach((i, j) => deco.push({ k: 'patch', floor: true, r: 8.5 + RN() * 2.5, seed: i * 3 + 2, x: CX[i] + (RN() - .5) * 4, y: CY[i] + (RN() - .5) * 4, rot: RN() * 6.28 }));
       // 숲 가장자리(숲 칸 중 거점에서 가장 먼 쪽·가까운 쪽 경계) 야생화 — 그늘에 강한 흰·파랑·보라
       const cxF = shade.reduce((a2, t) => a2 + t.x, 0) / (shade.length || 1), cyF = shade.reduce((a2, t) => a2 + t.y, 0) / (shade.length || 1);
-      shade.slice().sort((p, q) => Math.hypot(q.x - cxF, q.y - cyF) - Math.hypot(p.x - cxF, p.y - cyF)).slice(0, 8).forEach((t, j) => { const a = Math.atan2(t.y - cyF, t.x - cxF), x = t.x + Math.cos(a) * 5, y = t.y + Math.sin(a) * 5; if (okPt(x, y)) deco.push({ k: 'fgarden', drift: true, wood: true, m2: 15, r: 1.5 + RN() * .5, sx: 2 + RN(), x, y, rot: a + Math.PI / 2, cell: cellAt(x, y) }); });
+      shade.slice().sort((p, q) => Math.hypot(q.x - cxF, q.y - cyF) - Math.hypot(p.x - cxF, p.y - cyF)).slice(0, 8).forEach((t, j) => { const a = Math.atan2(t.y - cyF, t.x - cxF), x = t.x + Math.cos(a) * 5, y = t.y + Math.sin(a) * 5; if (okPt(x, y) && cellAt(x, y) >= 0) deco.push({ k: 'fgarden', drift: true, wood: true, m2: 15, r: 1.5 + RN() * .5, sx: 2 + RN(), x, y, rot: a + Math.PI / 2, cell: cellAt(x, y) }); });
       const used = [...new Set(shade.map(t => t.cell))];
       used.filter(i => B[i] >= .45 && !pl.stay0.includes(i)).sort((a, b) => B[b] - B[a]).slice(0, 4).forEach(i => yards.push({ k: 'yard', cell: i, x: CX[i], y: CY[i], surf: 'lawn', cap: 0, B: B[i], T: TR[i], depave: true }));
       used.filter(i => !pl.stay0.includes(i) && !yards.some(y => y.cell === i)).sort((a, b) => dist(a) - dist(b)).slice(0, 2).forEach(i => yards.push({ k: 'yard', cell: i, x: CX[i], y: CY[i], surf: 'lawn', cap: dens * CELL_M2 * YARD_USE * .5, B: B[i], T: TR[i] }));
@@ -2223,8 +2229,9 @@ export async function openTwin(o) {
   function placeLabels() {
     const only = split && W <= 800, pl = plans[sel.id];
     [...labs.children].forEach((el, k) => { const h = hubs[k]; if (only && h.id !== sel.id) { el.style.display = 'none'; return; } project(h.x, h.y, pillarG.visible ? h.top : 9, el); });
-    const put = [];   // 이름표끼리 겹치면 아래로 비켜 놓기
-    [...nums.children].forEach((el, k) => { const g = pl && !bare() && pl.G[k]; if (!g) return; project(g.at[0], g.at[1], g.z, el); if (el.style.display === 'none') return; const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform); if (!m) return; let x = +m[1], y = +m[2]; const w = 30 + ((el._nw || (el._nw = (el.querySelector('.nm') || {}).offsetWidth || 60))); for (let n = 0; n < 8 && put.some(p => Math.abs(p[1] - y) < 25 && x < p[0] + p[2] && x + w > p[0]); n++) y += 26; put.push([x, y, w]); el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-100%)'; });
+    const put = [];   // 이름표끼리(고른 거점 이름 포함) 겹치면 아래로 비켜 놓기 — [왼쪽, 아래끝 y, 오른쪽]
+    { const k = hubs.findIndex(h => h.id === sel.id), el = labs.children[k]; if (el && el.style.display !== 'none') { const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform), w = el.offsetWidth || 120; if (m) put.push([+m[1] - w / 2, +m[2], +m[1] + w / 2]); } }
+    [...nums.children].forEach((el, k) => { const g = pl && !bare() && pl.G[k]; if (!g) return; project(g.at[0], g.at[1], g.z, el); if (el.style.display === 'none') return; const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform); if (!m) return; let x = +m[1], y = +m[2]; const w = 30 + ((el._nw || (el._nw = (el.querySelector('.nm') || {}).offsetWidth || 60))); for (let n = 0; n < 8 && put.some(p => Math.abs(p[1] - y) < 25 && x - 15 < p[2] && x - 15 + w > p[0]); n++) y += 26; put.push([x - 15, y, x - 15 + w]); el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-100%)'; });
   }
   // 개선안을 장면에 놓기(오른쪽만: 레이어 1)
   function hidePlantsOnPaths(pl) {
