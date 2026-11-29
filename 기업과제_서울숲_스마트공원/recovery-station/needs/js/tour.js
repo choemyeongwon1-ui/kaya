@@ -16,7 +16,7 @@ import { dijkstra } from './graph.js';
 import { crowdScale } from './crowd.js';
 import { loadNews, todayIso } from './news.js';
 import { h, icon, iconSvg, fmtM, esc } from './ui.js';
-import { faces, staticFace, faceHtml, upsertJourney, loadReviews, sendComfort, sendCourse } from './review.js?v=2pv';
+import { faces, staticFace, faceHtml, upsertJourney, loadReviews, sendComfort, sendCourse, sendVisit } from './review.js?v=3visit';
 import { mountBasics } from './basics.js?v=7';   // 지도 기본 정보(화장실·매점·쉼터…·정원 꽃) 켜고 끄기
 import { fetchLiveCrowd, fmtPeople } from './live.js';
 import { fetchPrograms, upcomingPrograms, pickPrograms, genericPlace } from './programs.js';
@@ -2496,6 +2496,8 @@ async function boot() {
   }
   // 이미 위치 권한을 준 기기면 바로 내 위치를 띄웁니다(묻는 창은 띄우지 않음)
   navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted') watchMe(); }).catch(() => {});
+  // 시민 화면 이용률 추정: 접속 한 건(익명). 위치를 이미 허용한 기기면 잠깐 기다려 공원 안 여부를 함께
+  if (!app.wx.scenario) waitMe(8000).then(() => sendVisit(onsiteNow()));
   await sleep(Math.max(0, T(700) - (performance.now() - t0)));
   // 지도 기본 정보: 화장실·매점·쉼터 등과 정원 꽃을 버튼으로 켜고 끔(js/basics.js)
   basicsApi = mountBasics({ map, L, root, mapEl: el.map, park: app.model.data.park, flower: FLOWER_SVG, onGarden: g => gardenShot(g), routeGardens: () => layers.garden.getLayers().length > 0,

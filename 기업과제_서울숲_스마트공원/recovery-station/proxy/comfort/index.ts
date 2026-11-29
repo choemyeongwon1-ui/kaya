@@ -36,6 +36,13 @@ Deno.serve(async req => {
       if (limited(ip)) return json({ error: 'too many' }, 429);
       const b = await req.json().catch(() => null);
       const k = new Date(Date.now() + 9 * 3600e3);
+      // 시민 화면 접속 한 건(이용률 추정용) — 날짜·시각·공원 안 여부만
+      if (b?.kind === 'visit') {
+        const r = await fetch(`${URL_}/rest/v1/comfort_visits`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ day: k.toISOString().slice(0, 10), hour: k.getUTCHours(), onsite: typeof b.onsite === 'boolean' ? b.onsite : null }) });
+        if (!r.ok) return json({ error: 'save failed' }, 502);
+        cache = null;
+        return json({ ok: true });
+      }
       // 코스 전체 한 건(마침 화면)
       if (b?.kind === 'course') {
         const stops = Array.isArray(b.stops) ? b.stops.filter((s: unknown) => typeof s === 'string' && PLACES.has(s)).slice(0, 8) : [];
@@ -129,7 +136,12 @@ Deno.serve(async req => {
         for (const x of v.reasons ?? []) leg.reasons[x] = (leg.reasons[x] ?? 0) + 1;
       }
     }
-    const body = JSON.stringify({ since, days, total: all, places, byHour, cond, company, courses, check, quality, byDay, checked: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') });
+    // 시민 화면 접속 합계: 시각별 전체·공원 안, 기록이 있는 날 수
+    const rv = await fetch(`${URL_}/rest/v1/comfort_visits?select=day,hour,onsite&day=gte.${since}&limit=100000`, { headers: H });
+    const vrows = rv.ok ? await rv.json() as { day: string; hour: number; onsite: boolean | null }[] : [];
+    const visits = { total: vrows.length, onsite: vrows.filter(v => v.onsite === true).length, days: new Set(vrows.map(v => v.day)).size, byHour: {} as Record<number, { n: number; on: number }> };
+    for (const v of vrows) { const c = (visits.byHour[v.hour] ??= { n: 0, on: 0 }); c.n++; if (v.onsite) c.on++; }
+    const body = JSON.stringify({ since, days, visits, total: all, places, byHour, cond, company, courses, check, quality, byDay, checked: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') });
     cache = { at: Date.now(), key, body };
     return new Response(body, { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
   } catch (e) {

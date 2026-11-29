@@ -21,6 +21,14 @@ export function sendComfort(vote) {
   const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
   fetch(COMFORT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(vote), signal: ctl.signal, keepalive: true }).catch(() => {});
 }
+/** 시민 화면 접속 한 건(이용률 추정용). 기기당 30분에 한 번, 날짜·시각은 서버가 정하고 공원 안 여부(예/아니오/모름)만 보냄 */
+export function sendVisit(onsite) {
+  if (PREVIEW || !COMFORT_URL) return;
+  const last = read(SENT_KEY + '-visit', 0), now = Date.now();
+  if (now - last < 1800e3) return;
+  write(SENT_KEY + '-visit', now);
+  fetch(COMFORT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'visit', onsite: typeof onsite === 'boolean' ? onsite : null }), keepalive: true }).catch(() => {});
+}
 /** 코스 전체 평가 한 건(마침 화면). 같은 산책(id)은 한 번만 */
 export function sendCourse(vote, tripId) {
   if (PREVIEW || !COMFORT_URL || !vote?.stops?.length || !tripId) return;
