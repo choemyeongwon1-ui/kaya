@@ -2188,7 +2188,8 @@ export async function openTwin(o) {
     if (!set) { pop.innerHTML = bar + '<div class="tw-popb"><p class="tw-note">' + (set === null ? '분석 범위 밖' : '대안 산정 중…') + '</p></div>'; return; }
     const pl = set[picked], E = evalNow(pl), c = costOf(pl), sv = sensOf(pl), tb = t => '<table class="tw-ct"><tr>' + t.head.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>' + t.rows.map(r => '<tr>' + r.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') + '</table>';
     const sat = (lbl, e) => '<div class="tw-kp"><small>' + lbl + '</small><span>' + e.b.raw.toFixed(0) + '<i>→</i><b class="' + (e.a.raw - e.b.raw > .5 ? 'up' : '') + '">' + e.a.raw.toFixed(0) + '</b><em>점</em></span></div>';
-    const M = evalMix(pl, hour), dC = E.crowd.a.raw - E.crowd.b.raw, dH = E.heat.a.raw - E.heat.b.raw, dM = M.a.raw - M.b.raw, sg = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+    // 보고서·배지·1점당 비용과 같은 기준(gainOf): 혼잡 시나리오 15시 · 폭염 시나리오 14시 평균 — 화면 시각과 무관
+    const D14 = pl.d14, M = { b: { raw: (D14.crowd.b.raw + D14.heat.b.raw) / 2 }, a: { raw: (D14.crowd.a.raw + D14.heat.a.raw) / 2 } }, dC = D14.crowd.a.raw - D14.crowd.b.raw, dH = D14.heat.a.raw - D14.heat.b.raw, dM = M.a.raw - M.b.raw, sg = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
     const verdict = dC > .5 && dC > dH * 2 ? '혼잡 완화 중심 효과' : dH > .5 && dH > dC * 2 ? '폭염 완화 중심 효과' : dM > .5 ? '혼잡·폭염 동시 개선' : '유의미한 개선 없음(±0.5점 이내)';
     const gl = glanceData(set)[picked];
     // 이야기 순서: 결론 → 이곳의 문제 → 수단마다 [왜 → 효과 → 근거 → 비용 → 원래 의도] → 남는 문제 → (자세히)
@@ -2216,8 +2217,8 @@ export async function openTwin(o) {
       : gap > 15 ? '모형 예상(' + M.b.raw.toFixed(0) + '점)이 실제 평가(' + Math.round(ci0.m) + '점, ' + ci0.n + '건)보다 ' + Math.round(gap) + '점 낮음 — 모형이 이곳의 문제를 과대평가했을 수 있어 ①의 현장 측정으로 먼저 확인' : '';
     pop.innerHTML = bar + '<div class="tw-popb">' + (warn0 ? '<p class="tw-note" style="border-left:3px solid #f5d58a;padding-left:9px">' + esc(warn0) + '</p>' : '') +
       // ① 결론
-      '<section class="tw-hero"><small>예측 만족도 · 혼잡·폭염 시나리오 평균 · ' + hm(hour) + '</small><div class="n"><span>' + M.b.raw.toFixed(0) + '</span><i>→</i><b>' + M.a.raw.toFixed(0) + '</b><em>점</em><u class="' + (dM > .5 ? 'up' : '') + '">' + sg(dM) + '</u></div>' +
-      '<p>' + verdict + '</p><div class="two"><span>혼잡 시나리오 <b class="' + (dC > .5 ? 'up' : '') + '">' + sg(dC) + '</b></span><span>폭염 시나리오 <b class="' + (dH > .5 ? 'up' : '') + '">' + sg(dH) + '</b></span></div>' +
+      '<section class="tw-hero"><small>예측 만족도 · 혼잡 시나리오 ' + SCN.crowd.hr + '시·폭염 시나리오 ' + SCN.heat.hr + '시 평균</small><div class="n"><span>' + M.b.raw.toFixed(0) + '</span><i>→</i><b>' + M.a.raw.toFixed(0) + '</b><em>점</em><u class="' + (dM > .5 ? 'up' : '') + '">' + sg(dM) + '</u></div>' +
+      '<p>' + verdict + '</p><div class="two"><span>혼잡 시나리오(' + SCN.crowd.hr + '시) <b class="' + (dC > .5 ? 'up' : '') + '">' + sg(dC) + '</b></span><span>폭염 시나리오(' + SCN.heat.hr + '시) <b class="' + (dH > .5 ? 'up' : '') + '">' + sg(dH) + '</b></span></div>' +
       '<div class="meta"><span>비용 <b>' + esc(tot) + '</b></span>' + (perPt ? '<span>1점당 <b>' + esc(perPt) + '</b></span>' : '') + '<span>기간 <b>' + esc(A.period.replace('(가정)', '').trim()) + '</b></span></div></section>' +
       // ①-2 한눈에 보는 논리 — 문제 → 접근 → 처방 → 효과 → 확인 (아래 세부 내용도 같은 순서)
       (() => { const M0 = mechOf(pl), dS = eh.a.s - eh.b.s, dR = ec.b.ratio - ec.a.ratio, dRest = pl.cmp.b.rest - pl.cmp.a.rest, dF = eh.b.feels - eh.a.feels;
