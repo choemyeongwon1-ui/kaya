@@ -207,13 +207,63 @@
     '.slot{height:12px;border-radius:8px;background:#0b1210;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 3px 6px rgba(0,0,0,.8);margin:0 6px;position:relative;z-index:2}',
     '.paperwrap{overflow:hidden;margin:-6px 18px 0;padding:0 0 30px}',
     '.paper{background:#f7f5ee;color:#1d2420;padding:18px 18px 16px;font:500 13px/1.75 inherit;font-variant-numeric:tabular-nums;transform:translateY(-104%);box-shadow:0 20px 40px -14px rgba(0,0,0,.7);-webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 6px 8px,transparent 5px,#000 5.5px) bottom left/12px 8px repeat-x;mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 6px 8px,transparent 5px,#000 5.5px) bottom left/12px 8px repeat-x}',
-    '.dk-sc.on .paper{animation:dkPrint 3.2s steps(26,end) 1.4s forwards}',
+    '.dk-sc.on .paper{animation:dkPrint 2.6s steps(22,end) 4.5s forwards}',
     '@keyframes dkPrint{to{transform:none}}',
     '.paper h5{margin:0;text-align:center;font:800 15px/1.3 "Pretendard Variable",Pretendard,sans-serif;letter-spacing:-.02em}',
     '.paper .c{text-align:center;font-size:11px;color:#6b726c}',
     '.paper hr{border:0;border-top:1.5px dashed #b9bdb5;margin:9px 0}',
     '.paper .row{display:flex;justify-content:space-between}',
     '.paper .cp{margin-top:4px;padding:9px 10px;border:1.5px dashed #1d4d3a;border-radius:6px;color:#1d4d3a;font-weight:800;text-align:center;font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:13.5px}',
+    /* 영수증 장 효과: 걷기 → 기계 찾기(파동·불꽃) → 쿠폰 고르기 → 인쇄(떨림) → 색종이·쿠폰 빛 */
+    '.rwalk{left:0;top:0;offset-distance:0%;offset-rotate:0deg;opacity:0}',
+    '.dk-sc.on .rwalk{animation:rcWalk 1.4s cubic-bezier(.45,0,.2,1) .3s forwards,dkFade .3s ease 1.75s reverse forwards}',
+    '@keyframes rcWalk{0%{offset-distance:0%;opacity:1}100%{offset-distance:100%;opacity:1}}',
+    '.sonar{fill:none;stroke:#ffd27a;stroke-width:5;opacity:0}',
+    '.dk-sc.on .sonar{animation:rcSonar 1.5s ease-out var(--d) 2}',
+    '@keyframes rcSonar{0%{transform:scale(.2);opacity:.95}100%{transform:scale(5.5);opacity:0}}',
+    '.dk-sc.on .kdim{animation:dkPop .7s ' + B + ' var(--d) forwards,rcDim .8s ease 2.1s forwards}',
+    '@keyframes rcDim{from{opacity:1}to{opacity:.3}}',
+    '.burst i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffd27a;opacity:0;box-shadow:0 0 10px #ffd27a}',
+    '.burst i:nth-child(even){background:var(--m);box-shadow:0 0 10px var(--m)}',
+    '.dk-sc.on .burst i{animation:rcBurst 1s ease-out 1.75s forwards}',
+    '@keyframes rcBurst{0%{transform:rotate(var(--a)) translateX(0) scale(1.2);opacity:1}100%{transform:rotate(var(--a)) translateX(64px) scale(.2);opacity:0}}',
+    '.kscr .kq{margin:-2px 0 12px;font-size:13px;color:var(--mu)}',
+    '.kop{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.ko{position:relative;display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:13px;font-weight:700;color:rgba(241,247,243,.8);overflow:hidden;white-space:nowrap}',
+    '.ko em{font-style:normal;font-size:18px;line-height:1}',
+    '.dk-sc.on .ko{animation:rcHov .5s ease var(--d)}',
+    '.dk-sc.on .ko.sel{animation:rcHov .5s ease var(--d),rcPick .5s ease calc(var(--d) + .55s) forwards}',
+    '@keyframes rcHov{0%,100%{transform:none}40%{border-color:var(--m);box-shadow:0 0 0 3px rgba(106,245,176,.25);transform:translateY(-3px)}}',
+    '@keyframes rcPick{0%{transform:scale(1)}40%{transform:scale(.92)}100%{transform:scale(1);background:var(--m);border-color:var(--m);color:#03140b;box-shadow:0 0 26px rgba(106,245,176,.55)}}',
+    '.ko.sel:after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(255,255,255,.8);opacity:0}',
+    '.dk-sc.on .ko.sel:after{animation:dkTap .7s ease-out calc(var(--d) + .55s) forwards}',
+    '.kbar{margin-top:12px;height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}',
+    '.kbar i{display:block;height:100%;background:linear-gradient(90deg,var(--m),#ffd27a);transform:scaleX(0);transform-origin:left}',
+    '.dk-sc.on .kbar i{animation:dkBarX .6s ' + E + ' 3.4s forwards}',
+    '.kst{position:relative;margin:8px 0 0;font-size:12px;font-weight:600;color:#ffd27a}',
+    '.kst .k2{position:absolute;left:0;top:0;white-space:nowrap;color:var(--m);opacity:0}',
+    '.dk-sc.on .kst .k1{animation:rcOff .3s ease 7.1s forwards}',
+    '@keyframes rcOff{to{opacity:0}}',
+    '.dk-sc.on .kst .k2{animation:dkFade .5s ease 7.3s forwards}',
+    '.rcbox{position:relative;margin-top:16px}',
+    '.kfold{max-height:220px;overflow:hidden}',
+    '.dk-sc.on .kfold{animation:rcFold .55s ' + E + ' 4s forwards}',
+    '@keyframes rcFold{to{max-height:0;opacity:0}}',
+    '.dk-sc.on .slot{animation:rcBuzz .07s linear 4.5s 36 alternate,rcGlow 2.6s ease 4.5s}',
+    '@keyframes rcBuzz{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}',
+    '@keyframes rcGlow{0%,100%{box-shadow:inset 0 3px 6px rgba(0,0,0,.8)}12%,88%{box-shadow:inset 0 3px 6px rgba(0,0,0,.8),0 0 22px rgba(255,210,122,.75);border-color:rgba(255,210,122,.8)}}',
+    '.cf{position:absolute;left:50%;top:6px;z-index:4;pointer-events:none}',
+    '.cf i{position:absolute;left:-4px;top:0;width:8px;height:12px;border-radius:2px;opacity:0}',
+    '.dk-sc.on .cf i{animation:rcConf 1.8s cubic-bezier(.2,.7,.4,1) 7.1s forwards}',
+    '@keyframes rcConf{0%{transform:translate(0,0) rotate(0);opacity:1}35%{transform:translate(calc(var(--x) * .7),var(--y)) rotate(calc(var(--r) * .5));opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 300px)) rotate(var(--r));opacity:0}}',
+    '.paper .cp{position:relative;overflow:hidden}',
+    '.paper .cp small{display:block;font-size:10.5px;font-weight:600;opacity:.7}',
+    '.paper .cp:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent)}',
+    '.dk-sc.on .paper .cp:after{animation:rcShine 2.8s ease-in-out 7.4s infinite}',
+    '@keyframes rcShine{0%{left:-60%}45%,100%{left:130%}}',
+    '.paper .cp .sc{position:absolute;top:-3px;left:-14px;font-size:13px;line-height:1;color:#1d4d3a}',
+    '.dk-sc.on .paper .cp .sc{animation:rcCut 1.6s ease-in-out 7.3s forwards}',
+    '@keyframes rcCut{to{left:calc(100% + 4px)}}',
     '.paper .bars{height:26px;margin-top:10px;background:repeating-linear-gradient(90deg,#1d2420 0 2px,transparent 2px 4px,#1d2420 4px 5px,transparent 5px 8px,#1d2420 8px 11px,transparent 11px 12px)}',
     /* 글 */
     '.dk-track{position:absolute;inset:0;z-index:2;pointer-events:none}',
@@ -440,15 +490,23 @@
         '<div class="pin walkpin"><b><span class="walker"></span></b></div>',
     };
 
-    // 5. 영수증: 공원 곳곳 기계 12곳이 켜지고, 가장 가까운 곳이 빛남. 영수증이 인쇄돼 나옴
+    // 5. 영수증: 마지막 길을 걸어 기계에 도착 → 기계 12곳 중 가장 가까운 곳에서 금빛 파동·불꽃 → 기계 화면에서 쿠폰(주차) 고르기 → 인쇄 → 색종이
+    var opts = [['☕', '카페 할인'], ['🍜', '음식점 할인'], ['🛍️', '소품샵 할인'], ['🅿️', '주차 1시간 무료']];
+    var conf = ''; for (var ci = 0; ci < 18; ci++) conf += '<i style="--x:' + Math.round(Math.cos(ci * 2.1) * (70 + (ci * 37) % 90)) + 'px;--y:' + (-60 - (ci * 29) % 90) + 'px;--r:' + (ci % 2 ? '' : '-') + (180 + (ci * 53) % 360) + 'deg;background:' + ['#6af5b0', '#ffd27a', '#ffffff', '#ff9a6a'][ci % 4] + '"></i>';
     S.receipt = {
-      svg: rt('glow', WALK) + '<path class="rt main" style="opacity:.55" d="' + d(WALK) + '"/>',
-      html: KIOSK.map(function (k, i) { return pin(HUB[k], '<b class="pop" style="--d:' + (0.5 + i * 0.09).toFixed(2) + 's"><span class="kio' + (k === 'deer' ? ' best ring' : '') + '">🧾</span></b>'); }).join('') +
-        pin(HUB.deer, tag('b', '가장 가까운 영수증 기계 · 1분', 'm', 1.8)),
-      hud: '<div class="slot"></div><div class="paperwrap"><div class="paper"><h5>서울숲 산책 영수증</h5><div class="c"><span class="today"></span> · 연인과 · 1시간</div><hr>' +
+      svg: '<path class="rt dim" style="opacity:.5" d="' + d(WALK) + '"/>' + rt('glow draw', ALT, 0.3, 1.4) + rt('main draw', ALT, 0.3, 1.4) +
+        [1.7, 2.1, 2.5].map(function (t) { return '<circle class="sonar" cx="' + HUB.deer[0] + '" cy="' + HUB.deer[1] + '" r="30" style="--d:' + t + 's"/>'; }).join(''),
+      html: KIOSK.map(function (k, i) { return pin(HUB[k], '<b class="' + (k === 'deer' ? 'pop' : 'kdim') + '" style="--d:' + (0.4 + i * 0.08).toFixed(2) + 's"><span class="kio' + (k === 'deer' ? ' best ring' : '') + '">🧾</span></b>'); }).join('') +
+        '<div class="pin rwalk" style="offset-path:path(\'' + d(ALT) + '\')"><b><span class="walker"></span></b></div>' +
+        pin(HUB.deer, '<b class="burst">' + Array.apply(null, Array(12)).map(function (_, i) { return '<i style="--a:' + (i * 30) + 'deg"></i>'; }).join('') + '</b>') +
+        pin(HUB.deer, tag('b', '가장 가까운 영수증 기계 · 1분', 'm', 1.9)),
+      hud: '<div class="card kscr"><h6>🧾 영수증 기계 · 사슴우리</h6><div class="kfold"><p class="kq">받을 쿠폰을 하나 골라요</p><div class="kop">' +
+        opts.map(function (o, i) { return '<span class="ko' + (i === 3 ? ' sel' : '') + '" style="--d:' + (1.9 + i * 0.28).toFixed(2) + 's"><em>' + o[0] + '</em>' + o[1] + '</span>'; }).join('') +
+        '</div></div><div class="kbar"><i></i></div><p class="kst fade" style="--d:3.4s"><span class="k1">영수증을 뽑고 있어요…</span><span class="k2">다 나왔어요! 영수증을 가져가세요 🎉</span></p></div>' +
+        '<div class="rcbox"><div class="slot"></div><div class="cf">' + conf + '</div><div class="paperwrap"><div class="paper"><h5>서울숲 산책 영수증</h5><div class="c"><span class="today"></span> · 연인과 · 1시간</div><hr>' +
         '<div class="row"><span>1 거울연못</span><span>😊</span></div><div class="row"><span>2 서울숲호수</span><span>☹️</span></div><div class="row"><span>3 사슴우리</span><span>😊</span></div><hr>' +
         '<div class="row"><span>걸은 시간</span><span>16분</span></div><div class="row"><span>들른 곳</span><span>3곳</span></div><hr>' +
-        '<div class="cp">✂ 고른 쿠폰 · 주차 1시간 무료</div><div class="bars"></div></div></div>',
+        '<div class="cp"><span class="sc">✂</span><small>고른 쿠폰</small>🅿️ 주차 1시간 무료</div><div class="bars"></div></div></div></div>',
     };
 
     // 6. 더 좋은 공원: 장소마다 표정이 모여 색이 되고, 아쉬운 곳은 고쳐져서 초록으로
