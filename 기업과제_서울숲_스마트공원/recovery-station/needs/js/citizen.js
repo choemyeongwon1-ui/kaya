@@ -151,7 +151,7 @@ export function createCitizen(root, app) {
       q.best.length > 1 ? h('div', { class: 'nd-tags' }, q.best.slice(0, 4).map(b => h('span', { class: 'badge tone-good' }, span(b)))) : null,
       bars,
       h('div', { class: 'legend' }, h('span', null, h('i', { class: 'nd-q-good' }), '한산 · 날씨 좋음'), h('span', null, h('i', { class: 'nd-q-busy' }), '붐빔'), h('span', null, h('i', { class: 'nd-q-badwx' }), '날씨로 야외 어려움')),
-      h('div', { class: 'assume' }, `막대 높이는 요일·시각별 방문 수준입니다. ${CURVE_SRC}(평일 12시·19~20시, 주말 오후 2~3시에 몰리고 토요일 오후 2시가 가장 붐빔)에 맞춘 추정이고, 날씨는 위와 같은 판정입니다. 서울숲 실시간 인구 기록이 쌓이면 실측으로 바꿉니다.`))));
+      h('div', { class: 'assume' }, `막대 높이는 요일·시각별 방문 수준입니다. ${CURVE_SRC}(평일은 낮 12시, 주말은 오후 3~4시에 가장 붐비고 토요일이 한 주 중 가장 붐빔)에 맞춘 추정이고, 날씨는 위와 같은 판정입니다. 서울숲 실시간 인구 기록이 쌓이면 실측으로 바꿉니다.`))));
   }
 
   // ── 서울숲 소식 (관리자가 올린 정원·프로그램 소식 + 공공서비스예약 프로그램) ──

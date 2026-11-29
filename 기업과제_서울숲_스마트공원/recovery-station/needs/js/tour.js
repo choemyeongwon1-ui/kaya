@@ -506,13 +506,13 @@ const hubName = id => app.model.hubById[id]?.name ?? id;
 /**
  * 지금 상황(첫 화면에서 씀)
  *  - hot: 체감 31℃ 이상 낮 → 성수 거리보다 시원한 숲(조현민·권태경 2022 실측)
- *  - busy: 실시간 '약간 붐빔' 이상 또는 주말 12~17시(조현민·권태경 2025)
+ *  - busy: 실시간 '약간 붐빔' 이상 또는 주말 12~18시(조현민·권태경 2025 Figure 3: 주말 12~17시대가 하루 중 가장 붐빔)
  *  - workNeed: 평일 17~21시, 지금 갈 곳이 있는 활동(쉬기 → 걷기 → 그 밖 순) → 퇴근길 30분 코스
  */
 function situation() {
   const w = app.wx, h0 = w?.hourly?.[0] ?? {}, n = app.now, weekday = n.dow >= 1 && n.dow <= 5;
   const hot = (h0.feels ?? h0.temp ?? 0) >= 31 && h0.day !== false;
-  const busy = (live?.rank ?? 0) >= 2 || (!weekday && n.hour >= 12 && n.hour < 17);
+  const busy = (live?.rank ?? 0) >= 2 || (!weekday && n.hour >= 12 && n.hour < 18);
   const g0 = app.model.gates?.[0];
   const workNeed = weekday && n.hour >= 17 && n.hour < 21 && g0
     ? ['rest', 'walk', ...NEEDS.map(x => x.key)].find(k => recommend(app.model, w, n, { need: k, stay: 30, company: 'alone', startNode: g0.node, startOff: g0.off ?? 0 }).fit !== 'none') : null;
@@ -551,7 +551,7 @@ function statusBar() {
     : rn ? { cls: rn.heavy ? 'hot' : 'dust', text: `비가 오고 있어요(최근 1시간 ${rn.mm60}mm). ${rn.heavy ? '중랑천·한강 쪽 물가 산책로는 피하세요.' : '물가 산책로는 미끄러울 수 있어요.'} 곤충식물원·나비정원 같은 실내도 있어요.`, src: `서울시 강우량 정보(${access.rain.name}, ${hm(access.rain.time)})` }
     : sit.hot ? { cls: 'hot', text: '더운 날이에요. 서울숲 안은 바깥 거리보다 5.5~7.4℃ 낮았어요. 그늘과 물가 위주로 골라 드려요.', src: '2022년 7월 서울숲 실측(조현민·권태경 2022)' }
     : DUST_G.indexOf(dust) >= 2 ? { cls: 'dust', text: `미세먼지 ${dust}이에요. 곤충식물원·나비정원 같은 실내도 생각해 보세요.`, src: `에어코리아 ${w.air.station} 측정소` }
-    : sit.busy ? { cls: 'busy', text: `${sit.weekday ? '지금 사람이 몰려 있어요' : '주말 오후엔 사람이 몰려요'}. 붐비는 곳은 피해서 골라 드려요.`, src: '서울숲 보행 계수: 토요일 오후 2시가 가장 붐빔(조현민·권태경 2025)' }
+    : sit.busy ? { cls: 'busy', text: `${sit.weekday ? '지금 사람이 몰려 있어요' : '주말 오후엔 사람이 몰려요'}. 붐비는 곳은 피해서 골라 드려요.`, src: '서울숲 보행 계수: 주말 오후 3~4시가 가장 붐빔(조현민·권태경 2025)' }
     : surge ? { cls: 'busy', text: `서울숲역에서 내리는 사람이 직전보다 ${surge.x}배 늘었어요(최근 10분 ${surge.text}명). 10~20분 뒤 붐빌 수 있어요(짐작).`, src: '서울시 실시간 도시데이터 · 지하철 승하차 인원' }
     : null;
   const chips = [];
