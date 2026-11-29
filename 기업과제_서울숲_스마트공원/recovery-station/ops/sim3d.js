@@ -1461,6 +1461,7 @@ export async function openTwin(o) {
   FE.filter(f => f.k === 'water').map(f => f.ring).concat(CWATER).forEach(r => { const m = layer(new THREE.Mesh(add(new THREE.ShapeGeometry(new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1]))))), waterMat), -1); m.rotation.x = -Math.PI / 2; m.position.y = .02; });
 
   // ---------- 건물: 창이 있는 벽 + 지붕(한 덩어리로 합침) ----------
+  const BLD = [];   // 시점 고를 때 가림 검사용(평면 좌표 외곽선·높이)
   if (city && city.buildings) {
     const facade = add(canvasTex(128, 128, (x, w, h) => {
       x.fillStyle = '#d6d2ca'; x.fillRect(0, 0, w, h); const g = x.createLinearGradient(0, 22, 0, 104); g.addColorStop(0, '#6f8494'); g.addColorStop(1, '#3c4a55');
@@ -1472,6 +1473,7 @@ export async function openTwin(o) {
       const h = b[0]; let p = pairs(b, 1); if (p.length < 3) return;
       if (p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
       const v2 = p.map(q => new THREE.Vector2(q[0], q[1])); if (THREE.ShapeUtils.isClockWise(v2)) { v2.reverse(); p = p.slice().reverse(); }
+      BLD.push({ p, h, x0: Math.min(...p.map(q => q[0])), x1: Math.max(...p.map(q => q[0])), y0: Math.min(...p.map(q => q[1])), y1: Math.max(...p.map(q => q[1])) });
       const t = .8 + rnd() * .22, tw = [t, t * (.97 + rnd() * .05), t * (.94 + rnd() * .06)];
       THREE.ShapeUtils.triangulateShape(v2, []).forEach(tr => [tr[0], tr[2], tr[1]].forEach(k => { RP.push(p[k][0], h, -p[k][1]); RC.push(tw[0], tw[1], tw[2]); }));
       let u0 = 0;
@@ -1693,11 +1695,17 @@ export async function openTwin(o) {
     const pl = plans[h.id], pts = [[h.x, h.y]]; if (pl) pl.G.forEach(g => g.items.forEach(t => pts.push([t.x, t.y])));
     const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     const rb = pl && pl.site && pl.ribbons && pl.ribbons[0], rp = rb && rb.pts, ax = rp ? rp[rp.length - 1][0] - rp[0][0] : 0, ay = rp ? rp[rp.length - 1][1] - rp[0][1] : 0, al = Math.hypot(ax, ay) || 1;
-    const VP = alt === 'A' && rp && !rb.deck ? { dir: [ax / al * 100, 95, -ay / al * 100], k: .8, min: 140 } : { A: { dir: [-80, 55, 160], k: .72, min: 110 }, B: { dir: [165, 120, 95], k: 1, min: 170 }, C: { dir: [-35, 280, 80], k: 1.3, min: 240 } }[alt] || { dir: [-110, 105, 170], k: 1, min: 200 };   // (A안 맞춤: 위 줄)
+    const VP = alt === 'A' && rp && !rb.deck ? { dir: [ax / al * 100, 95, -ay / al * 100], k: .8, min: 140 } : { A: { dir: [-80, 55, 160], k: .72, min: 110 }, B: { dir: [165, 120, 95], k: 1, min: 170 }, C: { dir: [-35, 280, 80], k: 1.55, min: 240 } }[alt] || { dir: [-110, 105, 170], k: 1, min: 200 };   // (A안 맞춤: 위 줄)
     const Rr = Math.max(30, ...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy))) + 10, v = views[views.length - 1], dir = new THREE.Vector3(...VP.dir).normalize();
     let d = VP.min;
     if (v) { const fh = v.cam.view ? v.cam.view.fullHeight : v.h, f = fh / 2 / Math.tan(v.cam.fov * Math.PI / 360), wv = v.vis.x1 - v.vis.x0, hv = v.vis.y1 - v.vis.y0; d = Math.min(850, Math.max(d, VP.k * Rr * f / (.5 * Math.min(wv, hv * 1.25)))); }
-    return { t: new THREE.Vector3(cx, 0, -cy), p: new THREE.Vector3(cx, 0, -cy).addScaledVector(dir, d) };
+    // 건물에 가리지 않는 방향 고르기: 기본 방향을 45°씩 돌리고(필요하면 더 높이) 거점·시설 묶음이 몇 개 가리는지 셈
+    const inP = (x, y, P) => { let c = false; for (let i = 0, k = P.length - 1; i < P.length; k = i++) if ((P[i][1] > y) !== (P[k][1] > y) && x < (P[k][0] - P[i][0]) * (y - P[i][1]) / (P[k][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+    const T = [[cx, cy], [h.x, h.y]].concat(pl ? pl.G.map(g => g.at) : []);
+    const occ = dv => { let n = 0; for (const q of T) for (let s = 1; s <= 16; s++) { const u = s / 16 * .95, x = q[0] + dv.x * d * u, y = q[1] - dv.z * d * u, z = 2 + dv.y * d * u; if (BLD.some(b => z < b.h && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && inP(x, y, b.p))) { n++; break; } } return n; };
+    let best = { dv: dir, n: BLD.length ? occ(dir) : 0, k: 0 };
+    if (best.n) for (const up of [1, 1.7]) for (let k = 1; k < 8; k++) { const a = (k <= 4 ? k : 4 - k) * Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a), dv = new THREE.Vector3(dir.x * c - dir.z * s2, dir.y * up, dir.x * s2 + dir.z * c).normalize(), n = occ(dv), sc = n * 10 + Math.abs(k <= 4 ? k : 8 - k) + (up > 1 ? 3 : 0); if (sc < best.n * 10 + best.k) best = { dv, n, k: Math.abs(k <= 4 ? k : 8 - k) + (up > 1 ? 3 : 0) }; }
+    return { t: new THREE.Vector3(cx, 0, -cy), p: new THREE.Vector3(cx, 0, -cy).addScaledVector(best.dv, d) };
   }
   function flyTo(to, dur, done) { fly = { a: { t: controls.target.clone(), p: camera.position.clone() }, b: to, t0: performance.now(), dur, done }; controls.enabled = false; }
   { const s = above(sel); camera.position.copy(s.p); controls.target.copy(s.t); camera.lookAt(s.t); ctr.copy(s.t); }
