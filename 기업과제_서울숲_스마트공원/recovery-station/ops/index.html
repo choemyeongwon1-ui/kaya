@@ -219,6 +219,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
 .abc-tree small{display:block;font-size:10px;color:var(--mute);line-height:1.45}
 .abc-b{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-top:2px}
 .abc-b.kA{background:rgba(159,216,255,.14);color:#9fd8ff}.abc-b.kB{background:rgba(245,213,138,.16);color:var(--gold)}.abc-b.kC{background:var(--mint-soft);color:var(--mint)}.abc-b.none,.abc-b.wait{background:var(--glass-3);color:var(--mute)}
+.abc-s{position:relative;width:100%;display:grid;grid-template-columns:auto 52px minmax(0,1fr);gap:8px;align-items:center;margin-top:6px;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}.abc-s:hover{border-color:var(--line-2);transform:translateY(-1px)}.abc-s.rec{border-color:rgba(106,245,176,.6);background:var(--mint-soft)}.abc-s>b{font-size:13px;font-weight:800;text-align:right;color:var(--ink-2)}.abc-s>b.up{color:var(--mint)}.abc-s small{font-size:10.5px;color:var(--mute);line-height:1.4}.abc-s em{position:absolute;top:-7px;right:8px;font-style:normal;font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--mint);color:var(--mint-ink)}.abc h4 .abc-b{margin-left:6px;vertical-align:1px}
 .abc-r{display:grid;grid-template-columns:112px 34px minmax(0,1fr);gap:6px;align-items:center;padding:5px 0;font-size:12px}.abc-r b{text-align:right}.abc-r small{font-size:10.5px;color:var(--mute);line-height:1.4}
 .abc-grade{margin:0 0 9px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
 .abc-grade b{display:block;font-size:12px}.abc-grade>span{display:block;font-size:10.5px;color:var(--ink-2);margin-top:2px;line-height:1.45}
@@ -319,11 +320,14 @@ body.tw-full>*:not(.tw){visibility:hidden}
   var FONT = 'Pretendard Variable,Pretendard,sans-serif';
 
   // ---------- 거점 예상 만족도 (기존 운영 관제와 같은 식) ----------
-  var WD = [.05, .08, .12, .16, .2, .26, .34, .32, .3, .32, .38, .46, .58, .52, .42, .3, .15],
+  // 평일 저녁 최대 = 오후 7시 전후: 조현민·권태경(2025) 한국조경학회지 53(4) 52-61 2.2절,
+  // 서울숲 출입구 3곳 적외선 보행량 2022년. 최댓값 시각만 근거이고 값의 크기는 기존 값을 옮긴 가정값.
+  var WD = [.05, .08, .12, .16, .2, .26, .34, .32, .3, .32, .38, .46, .52, .58, .50, .3, .15],
       FR = [.05, .08, .12, .17, .22, .3, .42, .4, .38, .42, .5, .6, .72, .66, .55, .42, .22],
       WE = [.06, .1, .18, .3, .45, .62, .86, .94, .95, .92, .8, .68, .64, .55, .42, .3, .16];
   function tp(dow, h) { return h < 6 || h > 22 ? .02 : (dow === 0 || dow === 6 ? WE : dow === 5 ? FR : WD)[h - 6]; }
   function wxf(type, w) {
+    // 체감 31℃·33℃ = 기상청 폭염 영향예보 관심·주의 단계(특보 기준 33/35/38℃와는 다른 체계)
     w = w || {}; var m = 1, f = (w.feels ?? 20) >= 33 ? 2 : (w.feels ?? 20) >= 31 ? 1 : 0, p = (w.pm25 ?? 0) >= 76 ? 2 : (w.pm25 ?? 0) >= 36 ? 1 : 0, r = (w.pop ?? 0) >= 60 ? 1 : 0;
     if (type === 'outdoor') m *= [1, .75, .5][f] * [1, .8, .5][p] * [1, .6, .25][r];
     if (type === 'shade') m *= [1, 1.1, .85][f] * [1, .85, .55][p] * [1, .6, .3][r];
@@ -1102,26 +1106,13 @@ body.tw-full>*:not(.tw){visibility:hidden}
     if (ENGERR) return '<section class="abc"><h4>개선안 A·B·C</h4><div class="note" style="color:var(--bad)">' + esc(ENGERR) + '</div></section>';
     if (set === undefined) return '<section class="abc"><h4>개선안 A·B·C</h4><div class="note">디지털트윈 동일 산정식으로 대안 산정 중…</div></section>';
     if (!set) return '';
-    var gC = ENG.gainOf(set.C), gr = ENG.gradeOf(h.id);
-    var card = function (k) {
-      var pl = set[k], a = ENG.ALT[k], d = pl.d14, c = ENG.costOf(pl);
-      return '<button type="button" class="abc-c" data-tw="' + h.id + '" data-alt="' + k + '"><span class="k">' + k + '</span><b>' + a.short + '</b>' +
-        '<span class="d">' + esc(ENG.doesTxt(pl)) + '</span>' +
-        '<span class="g"><i>붐비는 날</i><b class="' + (d.crowd.a.raw - d.crowd.b.raw > .5 ? 'up' : '') + '">' + f1s(d.crowd.a.raw - d.crowd.b.raw) + '점</b><i>더운 날</i><b class="' + (d.heat.a.raw - d.heat.b.raw > .5 ? 'up' : '') + '">' + f1s(d.heat.a.raw - d.heat.b.raw) + '점</b></span>' +
-        (function () { var sv = ENG.sensOf(pl); return '<span class="m">평균 ' + f1s(sv.g0) + '점 · 가정 바꾸면 ' + f1s(sv.lo) + '~' + f1s(sv.hi) + '</span>'; })() +
-        '<span class="m">' + esc(ENG.costTxt(c)) + ' · ' + esc(a.period) + '</span></button>';
-    };
-    var ti = ENG.treeInfo(h), sp = ENG.shadeSpecies(), nt = set.C.shade.filter(function (t) { return t.k === 'tree'; }).length;
-    var tree = ti ? '<div class="abc-tree"><h5>반경 80m 수목 현황 <em>추정</em></h5><p>수관 비율 <b>' + Math.round(ti.cover * 100) + '%</b> · 수관 면적 환산 교목 <b>' + ti.est.toLocaleString() + '주</b>(수관폭 9m 기준)</p>' +
-      '<p>추정 주요 수종: ' + ti.top.map(function (t) { return '<b>' + esc(t.name) + '</b> ' + Math.round(t.share * 100) + '%' + (t.spot ? '(' + esc(t.spot.name) + ')' : '') + (ENG.PET.has(t.name) ? ' <span class="pet">반려동물 유의</span>' : ''); }).join(' · ') + '</p>' +
-      (nt && sp ? '<p>C안 녹음수 ' + nt + '주 권장 수종: <b>' + sp + '</b>(서울숲 기존 식재 수종)</p>' : '') +
-      '<p class="warn">⚠ ' + esc(ENG.TREE_NOTE) + '</p><small>위성 수목 피복(ESA WorldCover 10m) × 400㎡ ÷ 주당 수관 64㎡(가정) · 수종은 서울시 2020 서울숲 수종 집계 비율 + 인근 명소 기록. 위성 자료로 수종 직접 판별 불가.</small></div>' : '';
-    var k1 = ABCSEL[h.id] || 'A';
-    var tabs = '<div class="abc-tabs" role="tablist" aria-label="개선안 고르기">' + ['A', 'B', 'C'].map(function (k) { return '<button type="button" role="tab" class="abc-tab k' + k + '" data-abc="' + k + '" data-hub="' + h.id + '" aria-selected="' + (k === k1) + '"><b>' + k + '안</b><small>' + esc(ENG.ALT[k].short) + '</small></button>'; }).join('') + '</div>';
-    return '<section class="abc"><h4>개선안 — 하나씩 골라 보기 <small>안을 누르면 그 안만 보임 · 아래 카드를 누르면 3D 검토 화면 · 14시 모형 예측치</small></h4>' +
-      ENG.gradeBox(gr, 'abc-grade') + tabs +
-      ENG.rowsHTML(set, '2d', h.id, k1, [k1]) +
-      '<div class="note">' + (gC < .5 ? 'C안 적용 시에도 0.5점 미만 — 개선 효과 미미. ' : '') + '선택 주체는 구청 · 비용은 출처 있는 단가만 더한 개략값(빈칸은 견적 필요) · 기간은 가정 · 점수 범위는 분산 비율·쉼터 사용률·그늘 효과·환경 계수·가중치 가정을 바꿔 본 결과(3D 「점수 상승 근거」에 단계별 근거) · 3D 화면에서 제안서·개략설계도 생성</div>' + tree + '</section>';
+    // 요약만: 판정 한 줄 + A·B·C 한 줄씩(평균 효과 · 비용 · 기간). 자세한 비교·근거·수목·제안서는 디지털트윈에서
+    var gC = ENG.gainOf(set.C), gr = ENG.gradeOf(h.id), rec = gC < .5 ? null : ENG.finalAlt(set, h.id);
+    var row = function (k) { var pl = set[k], g = ENG.gainOf(pl);
+      return '<button type="button" class="abc-s' + (k === rec ? ' rec' : '') + '" data-tw="' + h.id + '" data-alt="' + k + '"><span class="abc-b k' + k + '">' + k + ' ' + esc(ENG.ALT[k].short) + '</span><b class="' + (g > .5 ? 'up' : '') + '">' + f1s(g) + '점</b><small>' + esc(ENG.costTxt(ENG.costOf(pl))) + ' · ' + esc(ENG.ALT[k].period) + '</small>' + (k === rec ? '<em>추천</em>' : '') + '</button>'; };
+    return '<section class="abc"><h4>개선안 요약 <span class="abc-b gr ' + gr.cls + '">' + esc(gr.label) + '</span></h4>' +
+      ['A', 'B', 'C'].map(row).join('') +
+      '<div class="note">' + (gC < .5 ? 'C안도 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
   }
 
   // ---------- 계산·갱신 ----------
