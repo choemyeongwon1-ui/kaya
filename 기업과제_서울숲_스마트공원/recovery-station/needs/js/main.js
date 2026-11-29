@@ -25,7 +25,7 @@ const app = {
   scenario: SCENARIOS.some(s => s.key === query.get('s')) ? query.get('s') : 'live',
   time: TIMES.some(t => t.key === query.get('t')) ? query.get('t') : 'now',
   tab: location.hash === '#admin' ? 'admin' : 'citizen',
-  theme: store.get(THEME_KEY, 'auto'),
+  theme: store.get(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light',   // 기기 다크 모드를 따르지 않고 늘 밝게(직접 바꾼 경우만 어둡게)
   extra: (() => { try { const v = JSON.parse(store.get(SURVEY_KEY, '[]')); return Array.isArray(v) ? v.filter(p => p && typeof p.kind === 'string' && Number.isFinite(p.lat) && Number.isFinite(p.lon)) : []; } catch { return []; } })(),
   /** 현장 조사 시설을 바꾸면 모형을 다시 만들고 두 화면을 고칩니다 */
   setExtra(list) { app.extra = list; store.set(SURVEY_KEY, JSON.stringify(list)); app.model = buildModel(app.data, list); screens.citizen?.update(); screens.admin?.update(); },
