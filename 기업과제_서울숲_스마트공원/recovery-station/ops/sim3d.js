@@ -1821,23 +1821,35 @@ export async function openTwin(o) {
   controls.addEventListener('end', () => treeLOD());
   controls.addEventListener('change', () => { dirty = labDirty = true; if (controls.target.distanceTo(ctr) > 140) { ctr.copy(controls.target); placeSun(false); } });
   const above = h => ({ t: new THREE.Vector3(h.x, 0, -h.y), p: new THREE.Vector3(h.x, 1300, -h.y + 1) });
-  // keep=회전각(A·B·C 전환): 지금 보는 방향에서 안마다 조금만(±15°) 돌리고 거리·중심만 새 안에 맞춤 — 구분은 되되 휙 돌지 않게
-  const ROT = { A: -.26, B: 0, C: .26 };
-  function planView(h, keep) {
-    const pl = plans[h.id], pts = [[h.x, h.y]]; if (pl) pl.G.forEach(g => g.items.forEach(t => pts.push([t.x, t.y])));
+  // 시점: 거점마다 A·B·C 세 안을 한꺼번에 담는 「기준 방향」 하나를 고르고(건물에 가장 덜 가리는 방위·높이), 안마다 그 방향에서 12°씩만 돌림.
+  // 중심·거리는 세 안 공통이라 안을 바꿔도 같은 자리를 살짝 다른 각도로 보게 됨 — 구분은 되되 어지럽지 않게.
+  const ROT = { A: -.21, B: 0, C: .21 }, VBASE = {};
+  const inP = (x, y, P) => { let c = false; for (let i = 0, k = P.length - 1; i < P.length; k = i++) if ((P[i][1] > y) !== (P[k][1] > y) && x < (P[k][0] - P[i][0]) * (y - P[i][1]) / (P[k][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  const camDir = (az, el) => new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+  function planView(h) {
+    const set = SETS[h.id], all = set ? ['A', 'B', 'C'].map(k => set[k]).filter(Boolean) : [], pts = [[h.x, h.y]];
+    all.forEach(pl => pl.G.forEach(g => g.items.forEach(t => pts.push([t.x, t.y]))));
     const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const rb = pl && pl.site && pl.ribbons && pl.ribbons[0], rp = rb && rb.pts, ax = rp ? rp[rp.length - 1][0] - rp[0][0] : 0, ay = rp ? rp[rp.length - 1][1] - rp[0][1] : 0, al = Math.hypot(ax, ay) || 1;
-    const VP = alt === 'A' && rp && !rb.deck ? { dir: [ax / al * 100, 95, -ay / al * 100], k: .8, min: 140 } : { A: { dir: [-70, 190, 110], k: 1.15, min: 170 }, B: { dir: [165, 120, 95], k: 1, min: 170 }, C: { dir: [-35, 280, 80], k: 1.55, min: 240 } }[alt] || { dir: [-110, 105, 170], k: 1, min: 200 };   // (A안 맞춤: 위 줄)
-    const Rr = Math.max(30, ...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy))) + 10, v = views[views.length - 1], dir = keep != null ? camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), keep).normalize() : new THREE.Vector3(...VP.dir).normalize();
-    if (keep != null) { VP.k = 1.15; VP.min = 180; }   // 같은 방향·비슷한 거리에서 세 안을 비교
-    let d = VP.min;
-    if (v) { const fh = v.cam.view ? v.cam.view.fullHeight : v.h, f = fh / 2 / Math.tan(v.cam.fov * Math.PI / 360), wv = v.vis.x1 - v.vis.x0, hv = v.vis.y1 - v.vis.y0; d = Math.min(850, Math.max(d, VP.k * Rr * f / (.5 * Math.min(wv, hv * 1.25)))); }
-    // 건물에 가리지 않는 방향 고르기: 기본 방향을 45°씩 돌리고(필요하면 더 높이) 거점·시설 묶음이 몇 개 가리는지 셈
-    const inP = (x, y, P) => { let c = false; for (let i = 0, k = P.length - 1; i < P.length; k = i++) if ((P[i][1] > y) !== (P[k][1] > y) && x < (P[k][0] - P[i][0]) * (y - P[i][1]) / (P[k][1] - P[i][1]) + P[i][0]) c = !c; return c; };
-    const T = [[cx, cy], [h.x, h.y]].concat(pl ? pl.G.map(g => g.at) : []);
-    const occ = dv => { let n = 0; for (const q of T) for (let s = 1; s <= 16; s++) { const u = s / 16 * .95, x = q[0] + dv.x * d * u, y = q[1] - dv.z * d * u, z = 2 + dv.y * d * u; if (BLD.some(b => z < b.h && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && inP(x, y, b.p))) { n++; break; } } return n; };
-    let best = { dv: dir, n: BLD.length ? occ(dir) : 0, k: 0 };
-    if (best.n && keep == null) for (const up of [1, 1.7]) for (let k = 1; k < 8; k++) { const a = (k <= 4 ? k : 4 - k) * Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a), dv = new THREE.Vector3(dir.x * c - dir.z * s2, dir.y * up, dir.x * s2 + dir.z * c).normalize(), n = occ(dv), sc = n * 10 + Math.abs(k <= 4 ? k : 8 - k) + (up > 1 ? 3 : 0); if (sc < best.n * 10 + best.k) best = { dv, n, k: Math.abs(k <= 4 ? k : 8 - k) + (up > 1 ? 3 : 0) }; }
+    const Rr = Math.max(30, ...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy))) + 10, v = views[views.length - 1];
+    let d = 190;
+    if (v) { const fh = v.cam.view ? v.cam.view.fullHeight : v.h, f = fh / 2 / Math.tan(v.cam.fov * Math.PI / 360), wv = v.vis.x1 - v.vis.x0, hv = v.vis.y1 - v.vis.y0; d = Math.min(850, Math.max(d, 1.1 * Rr * f / (.5 * Math.min(wv, hv * 1.25)))); }
+    const tgt = pl => [[cx, cy], [h.x, h.y]].concat(pl ? pl.G.map(g => g.at) : []);
+    const occ = (dv, T) => { let n = 0; for (const q of T) for (let s = 1; s <= 16; s++) { const u = s / 16 * .95, x = q[0] + dv.x * d * u, y = q[1] - dv.z * d * u, z = 2 + dv.y * d * u; if (BLD.some(b => z < b.h && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && inP(x, y, b.p))) { n++; break; } } return n; };
+    // 기준 방향(거점당 한 번): 15° 간격 방위 × 높이 40·52·65°, 세 안 시설이 덜 가리고 기본 방위(남동쪽에서 내려다봄)에 가깝고 너무 높지 않은 것
+    let B = VBASE[h.id];
+    if (!B || B.n !== all.length) {
+      const Tall = [].concat(...all.map(tgt)), az0 = Math.atan2(-110, 170), EL = [[.70, 1], [.91, 0], [1.13, 2]];
+      B = { az: az0, el: .91, n: all.length, sc: Infinity };
+      for (let k = 0; k < 24; k++) for (const [el, pe] of EL) {
+        const az = az0 + (k <= 12 ? k : k - 24) * Math.PI / 12, o = BLD.length ? occ(camDir(az, el), Tall) : 0, sc = o * 10 + pe + Math.abs(k <= 12 ? k : 24 - k) * .35;
+        if (sc < B.sc) B = { az, el, n: all.length, sc };
+      }
+      VBASE[h.id] = B;
+    }
+    // 이 안: 기준 방위 + 12°(가리면 ±10° 안에서 조금 더 비킴)
+    const T = tgt(plans[h.id]), r0 = ROT[alt] || 0;
+    let best = null;
+    for (const dr of [0, .17, -.17, .35, -.35]) { const dv = camDir(B.az + r0 + dr, B.el), sc = (BLD.length ? occ(dv, T) : 0) * 10 + Math.abs(dr) * 6; if (!best || sc < best.sc) best = { dv, sc }; }
     return { t: new THREE.Vector3(cx, 0, -cy), p: new THREE.Vector3(cx, 0, -cy).addScaledVector(best.dv, d) };
   }
   function flyTo(to, dur, done) { fly = { a: { t: controls.target.clone(), p: camera.position.clone() }, b: to, t0: performance.now(), dur, done }; controls.enabled = false; }
@@ -2007,7 +2019,7 @@ export async function openTwin(o) {
     const el = $('.tw-abcl'); if (!el) return;
     const set = SETS[sel.id];
     if (!set) { el.innerHTML = '<h3>대안 A·B·C <small>' + esc(sel.name) + '</small></h3><p class="tw-note">' + (set === null ? '분석 범위 밖' : '대안 산정 중…') + '</p>'; return; }
-    const G = glanceData(set), V = { A: '눈높이 시점', B: '측면 시점', C: '조감 시점' };
+    const G = glanceData(set), V = { A: ALT.A.strategy, B: ALT.B.strategy, C: ALT.C.strategy };
     el.innerHTML = '<h3>대안 A·B·C <small>구청 선택</small></h3><div class="tw-abcc">' + KS0.map(k => {
       const g = G[k], c = String(g.cost).split(' + ')[0];
       return '<button type="button" class="tw-ac ac-' + k + (alt === k ? ' on' : '') + '" data-t="alt" data-a="' + k + '" title="' + esc(V[k]) + '"><span class="nm"><b>' + k + '안 · ' + esc(ALT[k].short) + '</b><em>' + f1(g.g) + '점</em></span>' +
@@ -2251,8 +2263,8 @@ export async function openTwin(o) {
       '<div class="tw-popcta"><button type="button" class="tw-cta" data-t="report">' + PRINT_ICO + '<span><b>' + picked + '안 검토 자료 인쇄</b><small>보고 공문 · 검토 보고서 · 설계도 · 의견서 — ' + picked + '안만 담김</small></span><i aria-hidden="true">→</i></button></div>';
   }
   function pickAlt(k) {
-    const prev = picked; picked = k && ALT[k] ? k : null; if (picked) alt = picked; split = !!picked; root.classList.toggle('tw-picked', !!picked);
-    showPlan(); layoutBlocks(); if (!fly) flyTo(picked ? planView(sel, prev ? (ROT[picked] || 0) - (ROT[prev] || 0) : undefined) : { t: controls.target.clone(), p: controls.target.clone().add(new THREE.Vector3(-260, 300, 420)) }, .9);
+    picked = k && ALT[k] ? k : null; if (picked) alt = picked; split = !!picked; root.classList.toggle('tw-picked', !!picked);
+    showPlan(); layoutBlocks(); if (!fly) flyTo(picked ? planView(sel) : { t: controls.target.clone(), p: controls.target.clone().add(new THREE.Vector3(-260, 300, 420)) }, .9);
   }
   function panelHTML() {
     if (REVIEW) { reviewHTML(); return; }
@@ -2328,7 +2340,7 @@ export async function openTwin(o) {
   function showPlan() {
     clearItems(); const pl = plans[sel.id];
     if (pl && bare()) { scatter('L', pl.stay0.map(i => [i, Math.max(40, (1 - TR[i]) * CELL_M2)]), 101 + hubs.indexOf(sel)); scatter('R', pl.stay0.map(i => [i, Math.max(40, (1 - TR[i]) * CELL_M2)]), 101 + hubs.indexOf(sel)); shadowDirty(); numsHTML(); refresh(); labDirty = true; return; }
-    { const vr = ui.querySelector('.tw-vl[data-s="R"]'); if (vr) { vr.textContent = altFor(alt).name + ' · ' + (altFor(alt).site && alt === 'A' ? (((plans[sel.id] || {}).ribbons || []).some(rb => rb.hide) ? '진입축 시점' : '조감 시점') : '') + ({ A: altFor(alt).site ? '' : '눈높이 시점', B: '측면 시점', C: '조감 시점' })[alt]; vr.style.background = { A: '#78c8ff', B: '#ffc440', C: '#6af5b0' }[alt]; vr.style.color = '#0c1714'; } }
+    { const vr = ui.querySelector('.tw-vl[data-s="R"]'); if (vr) { vr.textContent = altFor(alt).name; vr.style.background = { A: '#78c8ff', B: '#ffc440', C: '#6af5b0' }[alt]; vr.style.color = '#0c1714'; } }
     if (pl) {
       pl.yards.forEach(y => { if (y.surf === 'deck' && pl.site) { const m = model('dyard', { seed: y.cell + 3 }); m.position.set(y.x, 0, -y.y); itemsG.add(m); return; } if (y.surf === 'deck') { itemsG.add(yardMesh(y)); return; } if (!pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, glade: true }); m.position.set(y.x, 0, -y.y); itemsG.add(m); if (!y.depave) { const g2 = new THREE.Group(); bench(g2, -3.2, 1.5, 0); bench(g2, 3.2, -1.5, Math.PI); g2.position.set(y.x, 0, -y.y); itemsG.add(g2); } return; } if (!pl.site) { itemsG.add(yardMesh(y)); return; } if (pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, floor: !!y.depave, glade: !y.depave }); m.position.set(y.x, 0, -y.y); itemsG.add(m); return; } itemsG.add(yardMesh(y)); itemsG.add(haloMesh(y.x, y.y, 21, 21, 0)); });
       (pl.ribbons || []).forEach(rb => { if (rb.hide) return; itemsG.add(ribbonMesh(rb.pts, rb.w + .9, MEADOW, .045, 3)); if (rb.deck) { const dk = ribbonMesh(rb.pts, rb.w, DECKS, .42, 0), ed = ribbonMesh(rb.pts, rb.w + .25, DECKE, .3, 0); dk.castShadow = ed.castShadow = true; itemsG.add(ed, dk); } else itemsG.add(ribbonMesh(rb.pts, rb.w, PATHF, .08, 4)); });
@@ -2391,7 +2403,7 @@ export async function openTwin(o) {
     if (a === 'one' || a === 'split') { split = a === 'split'; ui.querySelector('[data-t="one"]').setAttribute('aria-pressed', !split); ui.querySelector('[data-t="split"]').setAttribute('aria-pressed', split); layoutViews(); if (!fly) flyTo(planView(sel), .8); }
     if (a === 'hq') { hqWant = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', hqWant); if (hqWant) ensureHQ(); dirty = true; }
     if (a === 'exit') exit();
-    if (a === 'alt' && ALT[t.dataset.a]) { const pa = alt; alt = t.dataset.a; showPlan(); lowHTML(); if (!fly) flyTo(planView(sel, (ROT[alt] || 0) - (ROT[pa] || 0)), .7); }
+    if (a === 'alt' && ALT[t.dataset.a]) { alt = t.dataset.a; showPlan(); lowHTML(); if (!fly) flyTo(planView(sel), .7); }
     if (a === 'report') report();
     if (a === 'pick') pickAlt(t.dataset.v === picked ? null : t.dataset.v);
     if (a === 'unpick') pickAlt(null);
