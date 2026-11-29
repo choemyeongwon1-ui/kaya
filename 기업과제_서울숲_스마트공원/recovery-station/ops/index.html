@@ -1088,7 +1088,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     if (ENGERR) return '<section><h3>A·B·C안 추천</h3><div class="note" style="color:var(--bad)">' + esc(ENGERR) + '</div></section>';
     if (!ENG) return '<section><h3>A·B·C안 추천</h3><div class="note">디지털트윈 산정 모듈 로딩 중…</div></section>';
     var all = S.hubs.filter(function (h) { return h.envN; }), done = all.filter(function (h) { return abcOf(h.id) !== undefined; }), cnt = { A: [], B: [], C: [], none: [] }, lo = 0, hi = 0, unk = 0, gc = {}, model = 0;
-    done.forEach(function (h) { var set = abcOf(h.id); if (!set) return; var gr = ENG.gradeOf(h.id); (gc[gr.key] = gc[gr.key] || []).push(h.name); var k = ENG.gainOf(set.C) < .5 ? 'none' : ENG.finalAlt(set, h.id); if (k !== 'none' && ENG.recAlt(set) !== k) model++; cnt[k].push(h.name); if (k !== 'none') { var c = ENG.costOf(set[k]); lo += c.lo; hi += c.hi; unk += c.unknown; } });
+    done.forEach(function (h) { var set = abcOf(h.id); if (!set) return; var gr = ENG.gradeOf(h.id); (gc[gr.key] = gc[gr.key] || []).push(h.name); var k = (gr.key === 'ok' || ENG.gainOf(set.C) < .5) ? 'none' : ENG.finalAlt(set, h.id); if (k !== 'none' && ENG.recAlt(set) !== k) model++; cnt[k].push(h.name); if (k !== 'none') { var c = ENG.costOf(set[k]); lo += c.lo; hi += c.hi; unk += c.unknown; } });
     var gtab = ['confirmed', 'perception', 'suspect', 'latent', 'ok', 'few'].filter(function (k) { return gc[k]; }).map(function (k) { return '<div class="abc-r"><span class="abc-b gr ' + ENG.GRADE[k].cls + '">' + ENG.GRADE[k].label + '</span><b>' + gc[k].length + '곳</b><small>' + esc(gc[k].join(' · ')) + '</small></div>'; }).join('');
     var tot = { A: [0, 0, 0, 0], B: [0, 0, 0, 0], C: [0, 0, 0, 0] }, nset = 0;
     done.forEach(function (h) { var set = abcOf(h.id); if (!set) return; nset++; ['A', 'B', 'C'].forEach(function (k) { var c = ENG.costOf(set[k]); tot[k][0] += ENG.gainOf(set[k]); tot[k][1] += c.lo; tot[k][2] += c.hi; tot[k][3] += c.unknown; }); });
@@ -1107,12 +1107,12 @@ body.tw-full>*:not(.tw){visibility:hidden}
     if (set === undefined) return '<section class="abc"><h4>개선안 A·B·C</h4><div class="note">디지털트윈 동일 산정식으로 대안 산정 중…</div></section>';
     if (!set) return '';
     // 요약만: 판정 한 줄 + A·B·C 한 줄씩(평균 효과 · 비용 · 기간). 자세한 비교·근거·수목·제안서는 디지털트윈에서
-    var gC = ENG.gainOf(set.C), gr = ENG.gradeOf(h.id), rec = gC < .5 ? null : ENG.finalAlt(set, h.id);
+    var gC = ENG.gainOf(set.C), gr = ENG.gradeOf(h.id), isOk = gr.key === 'ok', rec = (isOk || gC < .5) ? null : ENG.finalAlt(set, h.id);
     var row = function (k) { var pl = set[k], g = ENG.gainOf(pl);
       return '<button type="button" class="abc-s' + (k === rec ? ' rec' : '') + '" data-tw="' + h.id + '" data-alt="' + k + '"><span class="abc-b k' + k + '">' + k + ' ' + esc(ENG.ALT[k].short) + '</span><b class="' + (g > .5 ? 'up' : '') + '">' + f1s(g) + '점</b><small>' + esc(ENG.costTxt(ENG.costOf(pl))) + ' · ' + esc(ENG.ALT[k].period) + '</small>' + (k === rec ? '<em>추천</em>' : '') + '</button>'; };
     return '<section class="abc"><h4>개선안 요약 <span class="abc-b gr ' + gr.cls + '">' + esc(gr.label) + '</span></h4>' +
       ['A', 'B', 'C'].map(row).join('') +
-      '<div class="note">' + (gC < .5 ? 'C안도 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
+      '<div class="note">' + (isOk ? '만족이 확인된 곳이라 추천안 없음 — 아래 안은 참고용. ' : gC < .5 ? 'C안도 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
   }
 
   // ---------- 계산·갱신 ----------
