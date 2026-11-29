@@ -740,7 +740,7 @@ export async function openTwin(o) {
     const parkOf = dU => { if (!org) return null; const Uo = org.g.pull, U0 = h0.pull, U1 = h0.pull + dU, share = LURE_FLEX * (U1 / (Uo + U1) - U0 / (Uo + U0)), n = share * org.r * org.g.cap; return { from: org.g, dU, share, n, r0: org.r, r1: org.r * (1 - share) }; };
     let park = null;
     if (key === 'A' && ST.char === 'eco') {
-      near(h, 100).filter(i => !blocked[i] && !pl.stay0.includes(i) && dist(i) > 15).sort((a, b) => R[b] - R[a]).slice(0, 2).forEach(i => yards.push({ k: 'yard', cell: i, x: CX[i], y: CY[i], surf: 'lawn', cap: dens * CELL_M2 * YARD_USE * .5, B: B[i], T: TR[i] }));
+      near(h, 60).filter(i => !blocked[i] && !pl.stay0.includes(i) && dist(i) > 15).sort((a, b) => R[b] - R[a]).slice(0, 2).forEach(i => yards.push({ k: 'yard', cell: i, x: CX[i], y: CY[i], surf: 'lawn', cap: dens * CELL_M2 * YARD_USE * .5, B: B[i], T: TR[i] }));
       // 숲길: 박물관 → 숲 속 쉼터들을 굽이쳐 잇는 마사토 길(폭 2.2m)
       { const rooms = yards.filter(y => !y.depave).sort((p, q) => Math.hypot(p.x - h.x, p.y - h.y) - Math.hypot(q.x - h.x, q.y - h.y)), pts = [[h.x, h.y]].concat(rooms.map(y => [y.x, y.y]));
         if (pts.length > 1) { const cp = [pts[0]]; let L = 0; for (let k2 = 1; k2 < pts.length; k2++) { const ax = pts[k2 - 1][0], ay = pts[k2 - 1][1], bx = pts[k2][0], by = pts[k2][1], l = Math.hypot(bx - ax, by - ay) || 1, w = (k2 % 2 ? 1 : -1) * Math.min(6, l * .22); cp.push([(ax + bx) / 2 - (by - ay) / l * w, (ay + by) / 2 + (bx - ax) / l * w], pts[k2]); L += l * 1.08; }
@@ -820,7 +820,7 @@ export async function openTwin(o) {
     }
     const forested = key === 'B' && (SITE[h0.id] || {}).char === 'eco';
     if (key === 'B' && !forested) {
-      const pool = near(h, 115).filter(i => !blocked[i] && TR[i] < .6 && dist(i) > OPEN_CORE - 6).sort((a, b) => dist(a) - dist(b));
+      const pool = near(h, ENV_R).filter(i => !blocked[i] && TR[i] < .6 && dist(i) > OPEN_CORE - 6).sort((a, b) => dist(a) - dist(b));
       for (const i of pool) { if (shade.length >= 55) break; const r = rngOf(i * 5 + 3); for (let n = 0; n < 7 && shade.length < 55; n++) { const q = offPath(CX[i] + (r() - .5) * 18, CY[i] + (r() - .5) * 18, 3); if (okPt(q.x, q.y) && far(shade, q.x, q.y, 5.6 + RN() * 1.5) && Math.hypot(q.x - h.x, q.y - h.y) > OPEN_CORE - 6) shade.push(natT({ k: 'tree', x: q.x, y: q.y, cell: i })); } }
       shade.forEach((t, j) => { if (j % 2) return; const a = RN() * 6.2832, d = 3 + RN() * 2.5, x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d; if (okPt(x, y)) deco.push({ k: 'shrub', x, y, rot: 0, n: 2 + Math.floor(RN() * 4), seed: j * 11 + 3 }); });
       const usedC = [...new Set(shade.map(t => t.cell))];
