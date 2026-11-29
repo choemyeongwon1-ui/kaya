@@ -23,6 +23,9 @@ const SCN = {
 const OPT_HRS = [10, 12, 14, 16];
 const STAY_R = 40, ENV_R = 80, NB_R = 450;
 const CANOPY_TARGET = .40, MAX_GROVE = 24, MAX_DEPAVE = 4;
+// 식재 배치: 거점 중앙 반경 22m(지름 44m)는 행사·피크닉·놀이용으로 비우고, 나무는 가장자리에 무리 지어(군식) 불규칙하게 — 격자로 심지 않음
+const OPEN_CORE = 22;
+const rngOf = seed => { let v = (Math.abs(Math.round(seed)) * 2654435761 >>> 0) % 2147483646 + 1; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
 // B안 쿨링포그: 체류공간 체감온도 −2℃(보수 가정 — 서울시 설명 2~3℃, 습도 70% 이상이면 가동 정지) · 이미 운영 중인 거점은 추가하지 않음(거울연못: 서울시 2024 소개)
 const COOL_DT = 2, HAS_FOG = { 'mirror-pond': 1 };   // B안 목표: 거점 둘레 80m 수관 피복 40%(3-30-300 동네 기준 30%보다 높게 — 공원 팀 가정), 열섬 칸 우선
 const CROWD_CUT = .7, NB_FREE = .55, SHIFT = .15, REACH = .2, YARD_USE = .85, MAX_YARD = 6, SHADE_TARGET = .5, MAX_SHADE = 8;   // 가정값(패널·보고서에 표시)
@@ -575,7 +578,7 @@ export async function openTwin(o) {
     if (h.type === 'outdoor' && (opt.sail || opt.tree || opt.tent)) {
       // C안(sailPerYard): 차양은 새로 펼친 조립식 쉼터 한 칸마다 1개, 그 칸 위에만 — 기존 잔디 전체에 그늘을 까는 건 B안(미기후)의 몫
       const own = opt.sailPerYard ? yards.map(y => y.cell) : stay;
-      const C = []; own.forEach(i => { if (!opt.sailPerYard && TR[i] >= (opt.sailFixed ? .95 : .7)) return; const p = offPath(CX[i], CY[i], 6); if (opt.sail) C.push({ k: 'sail', x: p.x, y: p.y, rot: p.rot, cell: i }); if (opt.tent) C.push({ k: 'tent', x: p.x, y: p.y, rot: p.rot, cell: i }); if (opt.tree) [[-6, -6], [6, 6], [-6, 6]].forEach(([ox, oy]) => { const q = offPath(CX[i] + ox, CY[i] + oy, 4); C.push({ k: 'tree', x: q.x, y: q.y, rot: 0, cell: i }); }); });
+      const C = []; own.forEach(i => { if (!opt.sailPerYard && TR[i] >= (opt.sailFixed ? .95 : .7)) return; const p = offPath(CX[i], CY[i], 6); if (opt.sail) C.push({ k: 'sail', x: p.x, y: p.y, rot: p.rot, cell: i }); if (opt.tent) C.push({ k: 'tent', x: p.x, y: p.y, rot: p.rot, cell: i }); if (opt.tree) { const r = rngOf(i + 7); for (let n = 0; n < 5; n++) { const a = r() * 6.2832, d = 2 + r() * 8, q = offPath(CX[i] + Math.cos(a) * d, CY[i] + Math.sin(a) * d, 4); if (Math.hypot(q.x - h.x, q.y - h.y) >= OPEN_CORE) C.push({ k: 'tree', x: q.x, y: q.y, rot: 0, cell: i }); } } });
       const CC = C.filter(t => okPt(t.x, t.y)), NS = stay.length, NH = SDH.length;
       CC.forEach(t => { t.mk = new Uint16Array(NS * NH); stay.forEach((i, j) => SDH.forEach((sd, k) => { t.mk[j * NH + k] = maskOf(t, i, sd); })); });
       const cur = new Uint16Array(NS * NH), mean = mk => { let s = 0; for (let j = 0; j < NS; j++) { const i = stay[j]; for (let k = 0; k < NH; k++) s += Math.min(1, TR[i] + POP[mk[j * NH + k]] / 16 * (1 - TR[i])); } return s / (NS * NH); };
@@ -585,7 +588,7 @@ export async function openTwin(o) {
       while (shade.length < capS && (noTarget || shareAt(stay, shade, sd14) < target)) {
         let best = null;
         for (const t of CC) { if (t.used || shade.some(u => Math.hypot(u.x - t.x, u.y - t.y) < (t.k === 'sail' || u.k === 'sail' ? 9 : 7))) continue;
-          const tmp = new Uint16Array(cur.length); for (let q = 0; q < cur.length; q++) tmp[q] = cur[q] | t.mk[q]; const v = mean(tmp) - base; if (!best || v > best.v) best = { t, v, tmp }; }
+          const tmp = new Uint16Array(cur.length); for (let q = 0; q < cur.length; q++) tmp[q] = cur[q] | t.mk[q]; const v = mean(tmp) - base, grp = t.k === 'tree' && shade.some(u => u.k === 'tree' && Math.hypot(u.x - t.x, u.y - t.y) < 13) ? 1.4 : 1; if (!best || v * grp > best.sc) best = { t, v, sc: v * grp, tmp }; }
         if (!best || (!noTarget && best.v < .004)) break; best.t.used = true; best.t.gain = best.v; shade.push(best.t); cur.set(best.tmp); base += best.v;
       }
     }
@@ -594,11 +597,11 @@ export async function openTwin(o) {
     if (opt.grove && h.type === 'outdoor') {
       const add = new Map(); shade.filter(t => t.k === 'tree').forEach(t => { const c = cellAt(t.x, t.y); if (c >= 0) add.set(c, (add.get(c) || 0) + 1); });
       const cov = () => cells.reduce((s2, i) => s2 + Math.min(1, TR[i] + (add.get(i) || 0) * CANOPY_M2 / CELL_M2), 0) / cells.length;
-      const pool = cells.filter(i => !blocked[i] && TR[i] < .45 && Math.hypot(CX[i] - h.x, CY[i] - h.y) > 10).sort((a, b) => (A[b] + B[b]) - (A[a] + B[a]));
+      const pool = cells.filter(i => !blocked[i] && TR[i] < .45 && Math.hypot(CX[i] - h.x, CY[i] - h.y) > OPEN_CORE).sort((a, b) => (A[b] + B[b]) - (A[a] + B[a]));
       const cap = opt.maxGrove != null ? opt.maxGrove : MAX_GROVE; let placed = 0;
       for (let pass = 0; pass < 2 && cov() < CANOPY_TARGET && placed < cap; pass++)
         for (const i of pool) { if (cov() >= CANOPY_TARGET || placed >= cap) break; if ((add.get(i) || 0) >= 2 || TR[i] + ((add.get(i) || 0) + 1) * CANOPY_M2 / CELL_M2 > .95) continue;
-          const o = pass ? [5, -5] : [-5, 5], q = offPath(CX[i] + o[0], CY[i] + o[1], 4);
+          const r = rngOf(i * 3 + pass + 11), a = r() * 6.2832, d = 2 + r() * 7, q = offPath(CX[i] + Math.cos(a) * d, CY[i] + Math.sin(a) * d, 4);
           if (!okPt(q.x, q.y) || shade.some(u => Math.hypot(u.x - q.x, u.y - q.y) < 7.5)) continue;
           shade.push({ k: 'tree', x: q.x, y: q.y, rot: 0, cell: i, grove: true }); add.set(i, (add.get(i) || 0) + 1); placed++; }
       diag.canopy1 = cov(); diag.grove = placed;
@@ -1436,6 +1439,12 @@ export async function openTwin(o) {
   // ---------- 카메라 ----------
   const controls = new OrbitControls(camera, cvs);
   controls.maxPolarAngle = 1.4; controls.minDistance = 18; controls.maxDistance = 2600; controls.screenSpacePanning = false; controls.enableDamping = true; controls.dampingFactor = .12;
+  // 지도처럼: 왼쪽 드래그 = 옮기기, 오른쪽 드래그·Shift/Ctrl+드래그 = 돌리기, 휠 = 확대, 방향키 = 옮기기 · 터치: 한 손가락 옮기기, 두 손가락 확대·회전
+  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  controls.panSpeed = 1.2; controls.keyPanSpeed = 25;
+  cvs.tabIndex = 0; cvs.style.outline = 'none'; cvs.addEventListener('pointerdown', () => cvs.focus({ preventScroll: true })); controls.listenToKeyEvents(cvs);
+  if (!o.headless) { const hint = document.createElement('div'); hint.className = 'tw-movehint'; hint.textContent = '드래그: 옮기기 · 오른쪽 드래그(또는 Shift+드래그): 돌리기 · 휠: 확대 · 방향키: 옮기기'; hint.style.cssText = 'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(10,20,16,.72);color:#e8f3ee;font:600 12px Pretendard Variable,sans-serif;pointer-events:none;z-index:5;white-space:nowrap;transition:opacity .6s'; (cvs.parentElement || root).appendChild(hint); setTimeout(() => { hint.style.opacity = '0'; }, 7000); }
   let dirty = true, fly = null, labDirty = true, shL = true, shR = true;
   function shadowDirty() { shL = shR = true; dirty = true; }
   controls.addEventListener('end', () => treeLOD());
