@@ -1033,7 +1033,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     var base = location.pathname; if (review && history.replaceState) history.replaceState(null, '', base + '?review=' + encodeURIComponent(h.id));
     document.body.classList.add('tw-go'); $('tip').style.opacity = 0;
     var hr0 = S.hour >= 7 && S.hour <= 19 ? S.hour : 14, coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-    import('./sim3d.js?v=85').then(function (m) {
+    import('./sim3d.js?v=86').then(function (m) {
       return m.openTwin({ hub: h, hubs: S.hubs, xy: xy, toLL: toLL, city: CITY, rings: RINGS, hour: hr0, predict: predict, auto: !!auto, alt: alt, review: !!review,
         model: { tp: tp, wxf: wxf, densScore: densScore, wxScore: wxScore, sat: sat },
         mobile: W < 760 || coarse, low: W < 760 || coarse || (navigator.hardwareConcurrency || 8) <= 4,
@@ -1061,7 +1061,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
   function engStart() {
     if (ENG || engStart.busy) return; engStart.busy = true;
     var coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-    import('./sim3d.js?v=85').then(function (m) {
+    import('./sim3d.js?v=86').then(function (m) {
       return m.openTwin({ headless: true, hub: S.hubs[0], hubs: S.hubs, xy: xy, toLL: toLL, city: CITY, rings: RINGS, hour: 14, predict: predict, model: { tp: tp, wxf: wxf, densScore: densScore, wxScore: wxScore, sat: sat }, low: true, mobile: W < 760 || coarse });
     }).then(function (e) {
       ENG = e; ENG.done = {};
@@ -1089,7 +1089,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     if (ENGERR) return '<section><h3>A·B·C안 추천</h3><div class="note" style="color:var(--bad)">' + esc(ENGERR) + '</div></section>';
     if (!ENG) return '<section><h3>A·B·C안 추천</h3><div class="note">디지털트윈 산정 모듈 로딩 중…</div></section>';
     var all = S.hubs.filter(function (h) { return h.envN; }), done = all.filter(function (h) { return abcOf(h.id) !== undefined; }), cnt = { A: [], B: [], C: [], none: [] }, lo = 0, hi = 0, unk = 0, gc = {}, model = 0;
-    done.forEach(function (h) { var set = abcOf(h.id); if (!set) return; var gr = ENG.gradeOf(h.id); (gc[gr.key] = gc[gr.key] || []).push(h.name); var k = (gr.key === 'ok' || ENG.gainOf(set.C) < .5) ? 'none' : ENG.finalAlt(set, h.id); if (k !== 'none' && ENG.recAlt(set) !== k) model++; cnt[k].push(h.name); if (k !== 'none') { var c = ENG.costOf(set[k]); lo += c.lo; hi += c.hi; unk += c.unknown; } });
+    done.forEach(function (h) { var set = abcOf(h.id); if (!set) return; var gr = ENG.gradeOf(h.id); (gc[gr.key] = gc[gr.key] || []).push(h.name); var k = (gr.key === 'ok' || ENG.gainMax(set) < .5) ? 'none' : ENG.finalAlt(set, h.id); if (k !== 'none' && ENG.recAlt(set) !== k) model++; cnt[k].push(h.name); if (k !== 'none') { var c = ENG.costOf(set[k]); lo += c.lo; hi += c.hi; unk += c.unknown; } });
     var gtab = ['confirmed', 'perception', 'suspect', 'latent', 'ok', 'few'].filter(function (k) { return gc[k]; }).map(function (k) { return '<div class="abc-r"><span class="abc-b gr ' + ENG.GRADE[k].cls + '">' + ENG.GRADE[k].label + '</span><b>' + gc[k].length + '곳</b><small>' + esc(gc[k].join(' · ')) + '</small></div>'; }).join('');
     var tot = { A: [0, 0, 0, 0], B: [0, 0, 0, 0], C: [0, 0, 0, 0] }, nset = 0;
     done.forEach(function (h) { var set = abcOf(h.id); if (!set) return; nset++; ['A', 'B', 'C'].forEach(function (k) { var c = ENG.costOf(set[k]); tot[k][0] += ENG.gainOf(set[k]); tot[k][1] += c.lo; tot[k][2] += c.hi; tot[k][3] += c.unknown; }); });
@@ -1098,7 +1098,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     return '<section><h3>객관 근거 판정 <span class="n ok">만족도 + 3단 확인</span></h3>' + gtab +
       '<div class="note">① 만족도 95% 신뢰구간 위쪽 끝도 60점 아래(평가 5건 이상) ② 불만이 평가 시각 실시간 측정과 일치(공원 전체 Fisher) ③ 공인 기준(혼잡 「약간 붐빔」↑·체감 35℃↑) 초과 상황의 불만 2건↑. 판정은 구청 검토 참고용.</div></section>' +
       '<section><h3>대안 수립 현황 <span class="n ok">' + done.length + '/' + all.length + '곳 계산</span></h3>' +
-      row2('A', 'A 운영 개선') + row2('B', 'B 시설 보강') + row2('C', 'C 공간 재조성') +
+      row2('A', 'A 실시간 운영') + row2('B', 'B 경관 재설계') + row2('C', 'C 공간 재편') +
       '<div class="note">거점별 3개 대안 일괄 제출, 선택 주체는 구청. 수치는 평균 효과(붐비는 날·더운 날 14시 모형 예상 점수, 거점 평균)와 출처 있는 단가만 더한 개략 비용' + (ENG.demo ? ' · 방문객 평가는 시연용 가상 데이터' : '') + '.</div></section>';
   }
   // 거점 상세: A/B/C 카드 + 나무 현황(추정)
@@ -1108,12 +1108,12 @@ body.tw-full>*:not(.tw){visibility:hidden}
     if (set === undefined) return '<section class="abc"><h4>개선안 A·B·C</h4><div class="note">디지털트윈 동일 산정식으로 대안 산정 중…</div></section>';
     if (!set) return '';
     // 요약만: 판정 한 줄 + A·B·C 한 줄씩(평균 효과 · 비용 · 기간). 자세한 비교·근거·수목·제안서는 디지털트윈에서
-    var gC = ENG.gainOf(set.C), gr = ENG.gradeOf(h.id), isOk = gr.key === 'ok', rec = (isOk || gC < .5) ? null : ENG.finalAlt(set, h.id);
+    var gC = ENG.gainMax(set), gr = ENG.gradeOf(h.id), isOk = gr.key === 'ok', rec = (isOk || gC < .5) ? null : ENG.finalAlt(set, h.id);
     var row = function (k) { var pl = set[k], g = ENG.gainOf(pl);
       return '<button type="button" class="abc-s' + (k === rec ? ' rec' : '') + '" data-tw="' + h.id + '" data-alt="' + k + '"><span class="abc-b k' + k + '">' + k + ' ' + esc(ENG.ALT[k].short) + '</span><b class="' + (g > .5 ? 'up' : '') + '">' + f1s(g) + '점</b><small>' + esc(ENG.costTxt(ENG.costOf(pl))) + ' · ' + esc(ENG.ALT[k].period) + '</small>' + (k === rec ? '<em>추천</em>' : '') + '</button>'; };
     return '<section class="abc"><h4>개선안 요약 <span class="abc-b gr ' + gr.cls + '">' + esc(gr.label) + '</span><small style="font-weight:500;font-size:11px;opacity:.6;margin-left:6px">방문객 평가 기준</small></h4>' +
       ['A', 'B', 'C'].map(row).join('') +
-      '<div class="note">' + (isOk ? '만족이 확인된 곳이라 추천안 없음 — 아래 안은 참고용. ' : gC < .5 ? 'C안도 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
+      '<div class="note">' + (isOk ? '만족이 확인된 곳이라 추천안 없음 — 아래 안은 참고용. ' : gC < .5 ? '세 안 모두 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
   }
 
   // ---------- 계산·갱신 ----------

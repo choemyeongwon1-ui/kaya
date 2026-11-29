@@ -231,6 +231,7 @@
 .tw-n{font-size:11.5px!important;color:#5b6b63;margin-top:4px!important}
 @media print{.tw-doc{break-after:page}.tw-tw table{font-size:10px}}
 .tw-alt .same{color:#f5d58a!important}
+.tw-alt .strat{color:rgba(190,240,215,.85)!important;font-weight:600}
 .tw-ct{text-align:center;font-size:11.5px!important;color:#5b6b63;border-top:1px solid #d7dfdb;padding-top:8px;margin-top:4px!important}
 .tw-prop>.tw-tw:first-of-type table tbody th{width:90px}
 .tw-bd p{margin:0 0 4px!important}.tw-bd p.sub{padding-left:22px}
