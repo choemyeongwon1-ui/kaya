@@ -384,7 +384,7 @@ function glowTex() {
 export async function openTwin(o) {
   applyAltEdits(loadAltEdits());
   const xy = o.xy, low = !!o.low, M = o.model;
-  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=60'; document.head.appendChild(l); }
+  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=62'; document.head.appendChild(l); }
   const root = document.createElement('div'); root.className = 'tw'; root.innerHTML = '<div class="tw-load"><i></i><span>디지털트윈을 불러오는 중…</span></div>'; if (!o.headless) document.body.appendChild(root);
   if (!M || !M.sat) { root.remove(); throw new Error('만족도 모형(model) 수신 실패'); }
 
@@ -1773,7 +1773,7 @@ export async function openTwin(o) {
     const pl = set[picked], E = evalNow(pl), c = costOf(pl), sv = sensOf(pl), tb = t => '<table class="tw-ct"><tr>' + t.head.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr>' + t.rows.map(r => '<tr>' + r.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') + '</table>';
     const sat = (lbl, e) => '<div class="tw-kp"><small>' + lbl + '</small><span>' + e.b.raw.toFixed(0) + '<i>→</i><b class="' + (e.a.raw - e.b.raw > .5 ? 'up' : '') + '">' + e.a.raw.toFixed(0) + '</b><em>점</em></span></div>';
     const M = evalMix(pl, hour), dC = E.crowd.a.raw - E.crowd.b.raw, dH = E.heat.a.raw - E.heat.b.raw, dM = M.a.raw - M.b.raw, sg = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
-    const verdict = dC > .5 && dC > dH * 2 ? '붐빌 때 효과가 크고, 더위에는 효과가 작아요' : dH > .5 && dH > dC * 2 ? '더울 때 효과가 크고, 붐빌 때는 효과가 작아요' : dM > .5 ? '붐빌 때도, 더울 때도 좋아져요' : '눈에 띄는 개선은 없어요';
+    const verdict = dC > .5 && dC > dH * 2 ? '혼잡 완화 중심 효과' : dH > .5 && dH > dC * 2 ? '폭염 완화 중심 효과' : dM > .5 ? '혼잡·폭염 동시 개선' : '유의미한 개선 없음(±0.5점 이내)';
     const gl = glanceData(set)[picked];
     // 이야기 순서: 결론 → 이곳의 문제 → 수단마다 [왜 → 효과 → 근거 → 비용 → 원래 의도] → 남는 문제 → (자세히)
     const R = critRows(pl), PROB = { '혼잡': ['sign', 'yard', 'lure'], '더위': ['sail', 'tree', 'fog', 'tent'], '지표 열': ['depave'], '쉴 곳': ['bench', 'yard', 'chair'], '볼거리': ['garden', 'photo'], '편의': ['toilet'] };
@@ -1799,21 +1799,29 @@ export async function openTwin(o) {
       : gap > 15 ? '모형 예상(' + M.b.raw.toFixed(0) + '점)이 실제 평가(' + Math.round(ci0.m) + '점, ' + ci0.n + '건)보다 ' + Math.round(gap) + '점 낮음 — 모형이 이곳의 문제를 과대평가했을 수 있어 ①의 현장 측정으로 먼저 확인' : '';
     pop.innerHTML = bar + '<div class="tw-popb">' + (warn0 ? '<p class="tw-note" style="border-left:3px solid #f5d58a;padding-left:9px">' + esc(warn0) + '</p>' : '') +
       // ① 결론
-      '<section class="tw-hero"><small>예측 만족도 · 붐비는 여름 주말 ' + hm(hour) + '</small><div class="n"><span>' + M.b.raw.toFixed(0) + '</span><i>→</i><b>' + M.a.raw.toFixed(0) + '</b><em>점</em><u class="' + (dM > .5 ? 'up' : '') + '">' + sg(dM) + '</u></div>' +
-      '<p>' + verdict + '</p><div class="two"><span>붐빌 때 <b class="' + (dC > .5 ? 'up' : '') + '">' + sg(dC) + '</b></span><span>더울 때 <b class="' + (dH > .5 ? 'up' : '') + '">' + sg(dH) + '</b></span></div>' +
+      '<section class="tw-hero"><small>예측 만족도 · 혼잡·폭염 시나리오 평균 · ' + hm(hour) + '</small><div class="n"><span>' + M.b.raw.toFixed(0) + '</span><i>→</i><b>' + M.a.raw.toFixed(0) + '</b><em>점</em><u class="' + (dM > .5 ? 'up' : '') + '">' + sg(dM) + '</u></div>' +
+      '<p>' + verdict + '</p><div class="two"><span>혼잡 시나리오 <b class="' + (dC > .5 ? 'up' : '') + '">' + sg(dC) + '</b></span><span>폭염 시나리오 <b class="' + (dH > .5 ? 'up' : '') + '">' + sg(dH) + '</b></span></div>' +
       '<div class="meta"><span>비용 <b>' + esc(tot) + '</b></span>' + (perPt ? '<span>1점당 <b>' + esc(perPt) + '</b></span>' : '') + '<span>기간 <b>' + esc(A.period.replace('(가정)', '').trim()) + '</b></span></div></section>' +
       // ①-2 한눈에 보는 논리 — 문제 → 접근 → 처방 → 효과 → 확인 (아래 세부 내용도 같은 순서)
       (() => { const M0 = mechOf(pl), dS = eh.a.s - eh.b.s, dR = ec.b.ratio - ec.a.ratio, dRest = pl.cmp.b.rest - pl.cmp.a.rest, dF = eh.b.feels - eh.a.feels;
-        const chip = (t, c) => '<i class="chip' + (c ? ' ' + c : '') + '">' + esc(t) + '</i>', chips = a => a.length ? '<div class="chips">' + a.join('') + '</div>' : '', sm = t => t ? '<small>' + esc(t) + '</small>' : '';
-        const phys = [dR > .02 ? '혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) : '', dS > .02 ? '그늘 ' + pc(eh.b.s) + ' → ' + pc(eh.a.s) : '', dF > .2 ? '체감 ' + eh.b.feels + ' → ' + eh.a.feels + '℃' : '', dRest > 10 ? '쉴 곳 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' : ''].filter(Boolean);
-        const steps = [
-          ['문제', probs.length ? '기준을 넘은 문제 ' + probs.length + '가지' : '기준을 넘는 문제 없음', chips(probs.slice(0, 4).map(r => chip(r.now, 'bad'))) + (!probs.length && rate ? sm('이용자 만족 ' + rate.now.replace('만족 ', '')) : '')],
-          ['접근', String(A.strategy).split(' — ')[0], sm(A.q + '를 바꿈 · 움직이는 요인 ' + String(A.lever).split(' — ')[0])],
-          ['처방', pl.G.length ? '수단 ' + gk.length + '가지 · ' + tot : '바꾸지 않음', chips(gk.map(k => { const g = pl.G.find(x => x.k === k); return chip(NUM[pl.G.indexOf(g)] + ' ' + groupText(g, pl).t.replace(/\s*\([^)]*\)/g, '')); })) + sm('기간 ' + A.period.replace('(가정)', '').trim())],
-          ['효과', '만족 ' + M.b.raw.toFixed(0) + ' → ' + M.a.raw.toFixed(0) + '점', chips(phys.map(t => chip(t, 'good'))) + sm('붐빌 때 ' + sg(dC) + '점 · 더울 때 ' + sg(dH) + '점')],
-          ['확인', String(M0.what).split(' — ')[0], sm(M0.fit === false ? M0.need : M0.when)]
+        const SRC = { '혼잡': '서울시 실시간 도시데이터(OA-21285)·거점 수용 인원', '더위': '태양 위치 계산(NOAA)·수관 피복(ESA WorldCover)', '지표 열': 'ESA WorldCover 포장률·Landsat 지표온도', '쉴 곳': 'OpenStreetMap 휴게시설', '볼거리': '이용자 도착 평가 응답', '편의': '서울시 공중화장실 위치정보' };
+        const STRAT = { A: '이용 관리(수요 측) — 혼잡 시간대 이용 분산, 이동식 시설의 시간대별 운용', B: '환경 질 개선 — 녹음·증발냉각·투수면에 의한 미기후 조절, 유인 거점 신설로 이용 분산', C: '공급 확대 — 체류 공간 수용력 및 편의시설 확충' };
+        const ln = t => '<div class="ln">' + t + '</div>';
+        const pbL = probs.length ? probs.slice(0, 4).map(r => ln(esc(r.now) + ' <span class="cut">(기준 ' + esc(String(r.cut).replace(/[이가]? (넘으면|안 되면|있으면).*$/, '')) + ')</span>')).join('') : ln('기준 초과 항목 없음' + (rate ? ' · 이용자 만족 ' + esc(rate.now.replace('만족 ', '')) : ''));
+        const pbS = [...new Set(probs.map(r => SRC[r.k]).filter(Boolean))].slice(0, 3).join(' · ') || '도착 평가';
+        const mL = pl.G.length ? gk.map(k => { const g = pl.G.find(x => x.k === k); return ln(NUM[pl.G.indexOf(g)] + ' ' + esc(groupText(g, pl).t.replace(/\s*\([^)]*\)/g, ''))); }).join('') : ln('해당 없음');
+        const mS = [...new Set(gk.map(k => WHY[k] && WHY[k].ev[0] ? WHY[k].ev[0][1] : null).filter(Boolean))].map(k => CITE[k] ? CITE[k].s : k).join(' · ') || '—';
+        const phys = [dR > .02 ? '피크 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) : '', dS > .02 ? '폭염일 그늘률 ' + pc(eh.b.s) + ' → ' + pc(eh.a.s) : '', dF > .2 ? '체감온도 ' + eh.b.feels + ' → ' + eh.a.feels + '℃' : '', dRest > 10 ? '휴게시설 거리 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' : ''].filter(Boolean);
+        const nSrc = c.lines.filter(l => l.lo != null && !l.est).length, nEst = c.estN || 0, nUnk = c.unknown || 0;
+        const rows = [
+          ['문제 진단', pbL, '측정 — ' + pbS + ' · 기준값은 팀 설정(현장 계수로 보정 예정)'],
+          ['개선 전략', ln(esc(STRAT[picked] || A.strategy)), '관리 전략 분류 — ' + CITE.manning.s + ' 야외 휴양지 관리 전략 분류 응용(분류 명칭 원문 확인 필요)'],
+          ['주요 수단', mL, '수단별 근거 — ' + mS],
+          ['기대 효과', '<div class="ln big">만족도 ' + M.b.raw.toFixed(0) + ' → ' + M.a.raw.toFixed(0) + '점 (' + sg(dM) + ')</div>' + phys.map(t => ln(esc(t))).join(''), '대시보드 만족도 식(혼잡 .35·기상 .30·환경 .35 가중) · 혼잡 시나리오 ' + sg(dC) + ' / 폭염 시나리오 ' + sg(dH)],
+          ['사업비·기간', ln(esc(tot)) + ln(esc(A.period.replace('(가정)', '').trim())), '단가 출처 확인 ' + nSrc + '건' + (nEst ? ' · 팀 어림값 ' + nEst + '건' : '') + (nUnk ? ' · 견적 필요 ' + nUnk + '건' : '') + ' — 항목별 출처는 「자세히」'],
+          ['효과 검증', ln(esc(String(M0.what).split(' — ')[0])), M0.fit === false ? M0.need : '시행 전후 · 비교 거점 대비 이중차분(DiD), 95% 신뢰구간']
         ];
-        return '<h4 class="tw-h4">한눈에 보는 논리</h4><ol class="tw-flow">' + steps.map((st, n) => '<li><span>' + st[0] + '</span><div><b' + (n === 3 ? ' class="big"' : '') + '>' + esc(st[1]) + '</b>' + st[2] + '</div></li>').join('') + '</ol>'; })() +
+        return '<h4 class="tw-h4">검토 요약</h4><table class="tw-sum"><tbody>' + rows.map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '<p class="ev">' + esc(r[2]) + '</p></td></tr>').join('') + '</tbody></table>'; })() +
       // ② 이곳의 문제
       '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '점 · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
       (probs.length ? probs.map(r => '<li><b>' + r.k + ' — ' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></li>').join('') : '<li><b>기준을 넘는 문제 없음</b></li>') + '</ul>' +
