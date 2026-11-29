@@ -25,7 +25,9 @@ const STAY_R = 40, ENV_R = 80, NB_R = 450;
 const CANOPY_TARGET = .40, MAX_GROVE = 24, MAX_DEPAVE = 4;
 // B안 쿨링포그: 체류공간 체감온도 −2℃(보수 가정 — 서울시 설명 2~3℃, 습도 70% 이상이면 가동 정지) · 이미 운영 중인 거점은 추가하지 않음(거울연못: 서울시 2024 소개)
 const COOL_DT = 2, HAS_FOG = { 'mirror-pond': 1 };   // B안 목표: 거점 둘레 80m 수관 피복 40%(3-30-300 동네 기준 30%보다 높게 — 공원 팀 가정), 열섬 칸 우선
-const CROWD_CUT = .7, NB_FREE = .55, SHIFT = .15, YARD_USE = .85, MAX_YARD = 6, SHADE_TARGET = .5, MAX_SHADE = 8;   // 가정값(패널·보고서에 표시)
+const CROWD_CUT = .7, NB_FREE = .55, SHIFT = .15, REACH = .2, YARD_USE = .85, MAX_YARD = 6, SHADE_TARGET = .5, MAX_SHADE = 8;   // 가정값(패널·보고서에 표시)
+// 분산은 시민 화면으로만 안내 → 실제로 옮기는 비율 = 시민 화면 이용률(REACH, 자료 없음 — 팀 가정 20%) × 추천을 따르는 비율(SHIFT 15%) = 3%
+const SHIFT_E = SHIFT * REACH;
 
 const FAC = {
   yard: { label: '체류공간 확충' }, sign: { label: '혼잡 분산 유도 안내' },
@@ -42,7 +44,7 @@ const ALT = {
   A: { key: 'A', name: 'A안 · 실시간 적응 운영', short: '실시간 운영', strategy: '수요 관리 — 오는 때·곳을 나눔(공사 없음)', who: '운영자(공원 관리사무소)',
     use: { key: 'A', shift: true, timeShift: true, sign: 'app', bench: false, sail: false, tree: false, yard: false, garden: false, toilet: false },
     q: '언제·어디로 오는가', lever: '붐빔 — 수요 쪽(오는 사람을 나눔)',
-    kpi: [['토요일 15시 혼잡률', '70% 아래', '서울시 실시간 도시데이터 + 현장 표본 계수'], ['「붐볐어요」 응답 비율', '시행 전 4주보다 낮게', '도착 평가 4주 전후 비교'], ['분산 추천 호응률', '15% 이상(모형 가정값)', '시민 화면 추천 뒤 추천 거점 도착 평가 수']],
+    kpi: [['토요일 15시 혼잡률', '70% 아래', '서울시 실시간 도시데이터 + 현장 표본 계수'], ['「붐볐어요」 응답 비율', '시행 전 4주보다 낮게', '도착 평가 4주 전후 비교'], ['시민 화면 이용률', '20% 이상(모형 가정값)', '피크 시간 현장 계수 인원 대비 시민 화면 접속 수'], ['분산 추천 호응률', '15% 이상(모형 가정값)', '시민 화면 추천 뒤 추천 거점 도착 평가 수']],
     maint: '실시간 데이터(서울시 도시데이터·도착 평가) 연동, 안내 문구 운영 — 시설 유지비 작음', pick: '불만이 특정 시간대(주말 오후·폭염 한낮)에 몰리고, 공간 자체보다 수요 집중이 원인으로 보일 때', period: '2~4주(가정)', proc: '시설 설치 없음 → 공원 관리 주체의 운영 결정(확인 필요)',
     pros: ['시설 없음·0원: 팀이 만든 시민 화면(코스 추천)이 붐비는 시간에 이 거점 대신 여유 거점·다른 시간대를 추천하고 혼잡 알림을 보냄 — 안내판은 설치 기준(위치·개수 근거)이 없어 넣지 않음', '한산한 시간 방문 혜택을 성수동 제휴 상점과 묶어, 피크를 옮기는 동시에 공원 방문을 상권 소비로 이어 줌', '피크 시간 수요를 인근 여유 거점·다른 시간대로 분산(공사 0)', '폭염·미세먼지 때 실내 대체 시설·그늘 동선 안내와 함께 운영', '설치 전후 비교가 쉬워 효과 검증이 빠름'], cons: ['공간의 질·수용력은 그대로 — 반복되는 문제는 B·C로 넘겨야 함', '분산 효과가 이용자 호응(가정 15%)에 좌우됨'] },
   B: { key: 'B', name: 'B안 · 경관·미기후 재설계', short: '경관·미기후', strategy: '환경 질 개선 — 녹음·물·투수면으로 같은 공간의 미기후와 경험을 바꿈', who: '설계자(조경)',
@@ -523,11 +525,11 @@ export async function openTwin(o) {
     if (crowdOn) {
       // ① 분산: 450m 안, 같은 시각 혼잡률 55% 이하인 거점으로 실시간 안내
       const nb = hubs.filter(g => g !== h && g.cap > 0).map(g => ({ g, r: demand(g, SCN.crowd, SCN.crowd.hr, 0), d: Math.hypot(g.x - h.x, g.y - h.y) })).filter(q => q.d < NB_R && q.r <= NB_FREE).sort((a, b) => a.r - b.r || a.d - b.d)[0];
-      if (nb && opt.shift) { const n = Math.min(SHIFT * ppl14, (CROWD_CUT - nb.r) * nb.g.cap); if (n >= 5) { const rt = route(h, nb.g); shift = { to: nb.g, n, share: n / ppl14, rTo: nb.r, rTo1: nb.r + n / nb.g.cap, len: rt.len, pts: rt.pts }; } }
+      if (nb && opt.shift) { const n = Math.min(SHIFT_E * ppl14, (CROWD_CUT - nb.r) * nb.g.cap); if (n >= 5) { const rt = route(h, nb.g); shift = { to: nb.g, n, share: n / ppl14, rTo: nb.r, rTo1: nb.r + n / nb.g.cap, len: rt.len, pts: rt.pts }; } }
       // ①' 450m 안에 여유 거점이 없으면: 혼잡 예보·앱 알림으로 피크(15시 전후) 방문을 다른 시간대로 분산(비율은 같은 가정값)
-      if (!shift && opt.shift && opt.timeShift && ppl14 * SHIFT >= 5) shift = { to: null, time: true, n: SHIFT * ppl14, share: SHIFT, len: 0, pts: [[h.x, h.y]] };
+      if (!shift && opt.shift && opt.timeShift && ppl14 * SHIFT_E >= 5) shift = { to: null, time: true, n: SHIFT_E * ppl14, share: SHIFT_E, len: 0, pts: [[h.x, h.y]] };
       // ①'' 두 경로 동시: 인근 거점 안내를 받고도 남은 인원 중 같은 비율(가정)을 혼잡 예보로 다른 시간대에 — 서로 다른 이용자 집단(현장 안내 vs 사전 예보)
-      else if (shift && shift.to && opt.timeShift) { const t2 = SHIFT * (1 - shift.share); shift.tShare = t2; shift.n += t2 * ppl14; shift.share += t2; }
+      else if (shift && shift.to && opt.timeShift) { const t2 = SHIFT_E * (1 - shift.share); shift.tShare = t2; shift.n += t2 * ppl14; shift.share += t2; }
       // ② 체류공간 확충: 지금 이곳 수용 밀도 그대로, 붙어 있는 칸(숲 제외)을 데크·잔디 쉼터로
       const need = (ppl14 - (shift ? shift.n : 0)) / CROWD_CUT - h.cap;
       if (need > 0 && h.type !== 'indoor' && opt.yard) {
@@ -655,7 +657,8 @@ export async function openTwin(o) {
   const SHADE_EQ = .4 * Math.max(0, SCN.heat.w.feels - 26);   // 그늘 거점 계수(더위 감점 ×.6)를 폭염 시나리오 체감온도 감소로 환산: 1℃당 7점 × 40% ÷ 7 = .4℃/℃
   const WALT = [{ n: '같은 가중치(⅓씩)', w: { dens: 1 / 3, wx: 1 / 3, env: 1 / 3 } }, { n: '붐빔 중시(.45/.25/.30)', w: { dens: .45, wx: .25, env: .30 } }, { n: '날씨 중시(.25/.45/.30)', w: { dens: .25, wx: .45, env: .30 } }, { n: '환경 중시(.30/.25/.45)', w: { dens: .30, wx: .25, env: .45 } }];
   const SENS = [
-    { k: 'shift', label: '분산 유도 안내를 따르는 비율', base: pc(SHIFT), alts: [{ n: '10%', v: { shift: .10 / SHIFT } }, { n: '20%', v: { shift: .20 / SHIFT } }], why: '팀 가정 — 테마파크 현장연구에서 다수가 안내에 따라 동선을 바꿀 의향을 보임(Brown 외 2013), 서울숲 실측 없음' },
+    { k: 'reach', label: '시민 화면 이용률(분산 추천을 보는 방문객 비율)', base: pc(REACH), alts: [{ n: '10%', v: { shift: .10 / REACH } }, { n: '40%', v: { shift: .40 / REACH } }], why: '팀 가정 — 시민 화면 이용 자료 없음. 분산 효과는 이 값에 거의 비례' },
+    { k: 'shift', label: '추천을 따르는 비율(시민 화면 이용자 중)', base: pc(SHIFT), alts: [{ n: '10%', v: { shift: .10 / SHIFT } }, { n: '20%', v: { shift: .20 / SHIFT } }], why: '팀 가정 — 테마파크 현장연구에서 다수가 안내에 따라 동선을 바꿀 의향을 보임(Brown 외 2013), 서울숲 실측 없음' },
     { k: 'yard', label: '새 쉼터 사용률', base: pc(YARD_USE), alts: [{ n: '70%', v: { yard: .70 / YARD_USE } }, { n: '100%', v: { yard: 1 / YARD_USE } }], why: '팀 가정 — 지금 거점의 수용 밀도를 새 칸에 적용' },
     { k: 'shade', label: '그늘 효과 크기', base: '완전 그늘 = 체감 약 ' + SHADE_EQ.toFixed(1) + '℃↓(그늘 거점 계수)', alts: [{ n: '절반(약 ' + (SHADE_EQ / 2).toFixed(1) + '℃↓)', v: { shade: .5 } }, { n: '문헌 하한(5℃↓)', v: { shade: 5 / SHADE_EQ } }, { n: '문헌 상한(7℃↓)', v: { shade: 7 / SHADE_EQ } }], why: '문헌 범위로 점검 — 나무 그늘은 흑구온도를 5~7℃ 낮춤(Armson 외 2012), 수목 그늘은 PET를 21.2~31.3% 낮춤(조상만 외 2017). 흑구온도 감소를 체감온도 감소로 본 것은 근사(검증 필요). 팀 계수는 문헌 하한보다 작아 보수적' },
     { k: 'env', label: '환경 점수 변화', base: '트윈 지표온도 계수(수관 −0.839)', alts: [{ n: '절반', v: { env: .5 } }, { n: '팀 단순회귀 −1.61 적용(×1.9)', v: { env: 1.61 / .839 } }], why: '트윈 계수는 산출 스크립트가 저장소에 없어 확인 필요 · 팀 산출 단순회귀는 −1.61(R² 0.175)' },
@@ -1452,7 +1455,7 @@ export async function openTwin(o) {
     if (g.k === 'fog') return { t: '쿨링포그 ' + n + '칸(체류공간 ' + pc(pl.cool.cov) + ')', d: '고압 미스트 노즐 라인 · 체감 31℃ 이상·습도 70% 미만일 때 자동 가동 · 체감 ' + SCN.heat.w.feels + ' → ' + (SCN.heat.w.feels - pl.cool.dt * pl.cool.cov).toFixed(1) + '℃(보수 가정)' };
     if (g.k === 'depave') return { t: '포장 걷어내기 ' + n + '칸 → 잔디·초화', d: '거점 둘레 포장률 높은 뜨거운 칸(지표온도 편차 상위)을 투수 녹지로 · 수용 인원 변화 없음' };
     if (g.k === 'yard') { const nd = g.items.filter(y => y.surf === 'deck').length, nl = n - nd; return { t: '체류공간 확충 ' + n + '칸(' + (n * CELL_M2).toLocaleString() + '㎡)', d: '거점에 붙은 ' + [nd ? '포장 광장 ' + nd + '칸 → 그늘 데크' : '', nl ? '빈 땅 ' + nl + '칸 → 잔디 쉼터' : ''].filter(Boolean).join(', ') + ' · 앉음벽·벤치 · 수용 +' + Math.round(pl.added) + '명' + (pl.alt === 'C' ? ' · 데크는 조립식(5~9월 설치, 비수기 철거)' : '') }; }
-    if (g.k === 'sign') { const s = pl.shift, how = '시민 화면 실시간 분산 추천·혼잡 알림'; const where = ' · 시설 없음 — 시민 화면(코스 추천)이 붐비는 시간에 대신 갈 곳·시간을 추천'; if (!s.to) return { t: '혼잡 시간대 분산 안내(' + how + ')', d: '450m 안 여유 거점 없음 → 혼잡 예보로 피크(15시 전후) 방문 ' + pc(s.share) + '를 다른 시간대로 분산(가정) · 약 ' + Math.round(s.n) + '명' + where }; return { t: '혼잡 분산 유도 안내(' + how + (s.tShare ? ' + 혼잡 예보' : '') + ')', d: '붐빌 때 ' + s.to.name + '(같은 시각 ' + pc(s.rTo) + ', 길 따라 ' + Math.round(s.len) + 'm)에 ' + pc(s.share - (s.tShare || 0)) + ' 안내 · 그곳은 ' + pc(s.rTo) + ' → ' + pc(s.rTo1) + (s.tShare ? ' + 남은 인원 중 ' + pc(s.tShare) + '를 예보로 다른 시간대에' : '') + ' · 합계 ' + Math.round(s.n) + '명' + where }; }
+    if (g.k === 'sign') { const s = pl.shift, how = '시민 화면 실시간 분산 추천·혼잡 알림'; const where = ' · 시설 없음 — 시민 화면(코스 추천)이 붐비는 시간에 대신 갈 곳·시간을 추천 · 옮기는 비율 = 시민 화면 이용률 ' + pc(REACH) + '(가정) × 따르는 비율 ' + pc(SHIFT) + '(가정)'; if (!s.to) return { t: '혼잡 시간대 분산 안내(' + how + ')', d: '450m 안 여유 거점 없음 → 혼잡 예보로 피크(15시 전후) 방문 ' + pc(s.share) + '를 다른 시간대로 분산(가정) · 약 ' + Math.round(s.n) + '명' + where }; return { t: '혼잡 분산 유도 안내(' + how + (s.tShare ? ' + 혼잡 예보' : '') + ')', d: '붐빌 때 ' + s.to.name + '(같은 시각 ' + pc(s.rTo) + ', 길 따라 ' + Math.round(s.len) + 'm)에 ' + pc(s.share - (s.tShare || 0)) + ' 안내 · 그곳은 ' + pc(s.rTo) + ' → ' + pc(s.rTo1) + (s.tShare ? ' + 남은 인원 중 ' + pc(s.tShare) + '를 예보로 다른 시간대에' : '') + ' · 합계 ' + Math.round(s.n) + '명' + where }; }
     if (g.k === 'sail') return { t: '대형 차양(그늘막) ' + n + '개', d: '8×8m · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 아래 벤치' };
     if (g.k === 'tree') { const ng = g.items.filter(t => t.grove).length, dg = pl.diag || {}; return { t: '녹음수 ' + n + '그루' + (ng ? '(체류공간 ' + (n - ng) + ' + 녹음 네트워크 ' + ng + ')' : ''), d: (ng ? '둘레 80m 수관 피복 ' + pc(dg.canopy0) + ' → ' + pc(dg.canopy1) + '(목표 ' + pc(CANOPY_TARGET) + ') · 지표온도 높은 칸부터 · ' : '') + '수관 지름 9m로 자랐을 때 · ' + g.items.filter(t => !t.grove).map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') }; }
     if (g.k === 'bench') return { t: '쉼터 벤치 ' + n * 2 + '개', d: '휴게시설 원거리 격자(평균 ' + Math.round(pl.stay0.reduce((s, i) => s + R[i], 0) / pl.stay0.length) + 'm)에' };
@@ -1635,7 +1638,9 @@ export async function openTwin(o) {
     const k = pl.alt, ec = pl.d14.crowd, eh = pl.d14.heat;
     if (k === 'A') {
       const d = ec.b.ratio > 0 ? 1 - ec.a.ratio / ec.b.ratio : 0, n = d >= .05 ? 2 * Math.ceil(2 * Math.pow(ZA + ZB, 2) * COUNT.cv * COUNT.cv / (d * d)) : null;
-      if (!n) return { what: '거점 체류 인원', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio), need: '예측 감소가 5% 미만 — 이 거점은 A안이 노리는 요인(수요 분산)의 여지가 작음, A안 부적합', when: '지금 계산으로 판단 완료', fit: false };
+      // 옮겨 갈 여유 거점·시간대가 없을 때만 부적합. 효과가 작은 건 시민 화면 이용률 탓 — 원리는 시민 화면 기록으로 확인
+      if (!pl.shift) return { what: '거점 체류 인원', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' — 옮겨 갈 곳 없음', need: '450m 안 여유 거점도, 시간대를 옮길 인원도 없음 — A안 부적합', when: '지금 계산으로 판단 완료', fit: false };
+      if (!n) return { what: '시민 화면 이용률·추천 호응률 — 시민 화면 기록(피크 시간 접속 수 ÷ 현장 계수 인원, 추천 뒤 추천 거점 도착 평가 수)', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '(−' + Math.round(d * 100) + '%, 이용률 ' + pc(REACH) + ' 가정 — 40%면 약 −' + Math.round(d * 100 * .4 / REACH) + '%)', need: '혼잡 변화가 작아 현장 계수로는 가려내기 어려움 → 효과의 두 고리(이용률 ' + pc(REACH) + '·호응률 ' + pc(SHIFT) + ')에 실제로 이르는지 시민 화면 기록으로 확인 · 이용률이 낮으면 한산 시간 혜택(성수 상권 제휴)으로 끌어올림', when: '추천 거점 도착 평가는 지금 쌓임 · 피크 시간 접속 수 집계는 시민 화면에 추가 필요' };
       return { what: '거점 체류 인원 — 현장 표본 계수(13~17시 15분 간격), 시범 거점과 비교 거점을 같은 날 함께', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '(−' + Math.round(d * 100) + '%)',
         need: n ? '전·후 각 ' + n + '회 계수 = 주말 ' + Math.ceil(n / COUNT.perDay) + '일씩(변동계수 ' + Math.round(COUNT.cv * 100) + '% 가정, 비교 거점 보정 2배)' : '예측 감소가 5% 미만이라 계수로 가려내기 어려움 — 이 거점에선 A안 우선순위 낮음',
         when: '지금 가능 — 주말 오후면 계절과 관계없이 분산 안내 호응을 볼 수 있음(혼잡 수준은 여름보다 낮음)' };
@@ -1797,7 +1802,7 @@ export async function openTwin(o) {
         : '<p class="ef mute">' + (sel.type === 'indoor' ? '실내 시설 — 차양 대응 해당 없음.' : '수림 내 거점 — 차양 효과 미미, 미적용.') + '</p>') + '</section>';
     const envCard = '<section class="tw-lv"><h5><span>환경</span>반경 80m · 팀 20m 격자 점수</h5><p class="ef">환경 점수 ' + pl.env0.toFixed(1) + ' → <b class="' + (pl.env1 > pl.env0 + .05 ? 'up' : '') + '">' + pl.env1.toFixed(1) + '</b> · 휴게시설까지 평균 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' + (pl.cmp.a.dLst < -.005 ? ' · 지표온도 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '') + '</p>' + (pl.benches.length || pl.yards.some(y => y.depave) ? '<ol class="tw-plan">' + gl(['bench', 'depave']) + '</ol>' : '') + '</section>';
     const exCard = pl.extra.length ? '<section class="tw-lv"><h5><span>경관·편의</span>점수 외 · 이용자 불만 대응</h5><ol class="tw-plan ex">' + gl(['garden', 'photo', 'toilet']) + '</ol></section>' : '';
-    const asm = ['수용 인원·끌림은 대시보드 가정값(현장 계수로 보정 예정)', '새 쉼터 수용 = 지금 이곳 수용 밀도(' + (pl.open0 / Math.max(1, sel.cap)).toFixed(1) + '㎡/명, 나무 그늘 아닌 열린 땅 기준) × 칸의 ' + pc(YARD_USE), '분산 유도 안내로 옮겨 가는 비율 ' + pc(SHIFT) + ' · 옮겨 갈 곳은 ' + NB_R + 'm 안 혼잡률 ' + pc(NB_FREE) + ' 이하', '그늘 목표 = 체류공간(거점 ' + STAY_R + 'm 안) 14시 그늘 ' + pc(SHADE_TARGET), '그늘 비율만큼 야외 거점의 날씨 영향을 대시보드의 「그늘 거점」 계수 쪽으로 섞음', '혼잡 70% = 대시보드 「혼잡」 기준 · 혼잡 시나리오 날씨는 가정, 폭염 시나리오은 재분석 모델값(' + SCN.heat.wTxt.split('— ')[1] + ')'];
+    const asm = ['수용 인원·끌림은 대시보드 가정값(현장 계수로 보정 예정)', '새 쉼터 수용 = 지금 이곳 수용 밀도(' + (pl.open0 / Math.max(1, sel.cap)).toFixed(1) + '㎡/명, 나무 그늘 아닌 열린 땅 기준) × 칸의 ' + pc(YARD_USE), '분산으로 옮겨 가는 비율 ' + pc(SHIFT_E) + ' = 시민 화면 이용률 ' + pc(REACH) + ' × 추천을 따르는 비율 ' + pc(SHIFT) + ' · 옮겨 갈 곳은 ' + NB_R + 'm 안 혼잡률 ' + pc(NB_FREE) + ' 이하', '그늘 목표 = 체류공간(거점 ' + STAY_R + 'm 안) 14시 그늘 ' + pc(SHADE_TARGET), '그늘 비율만큼 야외 거점의 날씨 영향을 대시보드의 「그늘 거점」 계수 쪽으로 섞음', '혼잡 70% = 대시보드 「혼잡」 기준 · 혼잡 시나리오 날씨는 가정, 폭염 시나리오은 재분석 모델값(' + SCN.heat.wTxt.split('— ')[1] + ')'];
     syncAltSeg(); const moreOpen = !!ui.querySelector('.tw-pred .tw-more[open]');
     $('.tw-pred').innerHTML = '<h3>' + esc(sel.name) + ' 개선 대안 <small>좌: 현황 / 우: ' + ALT[alt].name + ' · ' + esc(sel.zone || '') + '</small></h3>' +
       gradeBox(gradeOf(sel.id), 'tw-grade') + compHTML() +
@@ -2123,7 +2128,7 @@ export async function openTwin(o) {
       ['④ 평가', ...KS.map(k => { const n = needN(gainOf(set ? set[k] : null)); return '설치 후 같은 거점 평가를 전후 비교' + (n ? '(전·후 각 약 ' + n.toLocaleString() + '건)' : '') + ' — 붐빔은 「약간 붐빔」 이상 시각, 더위는 체감 31℃ 이상 시각끼리'; })],
       ['⑤ 재점검', ...KS.map(() => '6개월·1년 뒤 재평가, 여름·주말 평가로 모형 계수(붐빔·더위) 다시 맞추고 유지관리 점검')]
     ] };
-    const check = ['수용 인원·끌림·분산 비율 ' + pc(SHIFT) + '·그늘 목표 ' + pc(SHADE_TARGET) + '·쉼터 사용률 ' + pc(YARD_USE) + '·혼잡 기준 ' + pc(CROWD_CUT) + '은 가정값 — 현장 계수와 설문으로 보정', '단가는 출처가 확인된 값만 넣은 개략값 — 실제 사업비는 설계·견적으로 확정', '녹음수 효과는 수관 지름 9m로 자랐을 때 기준, 심은 직후에는 그늘막이 먼저 효과', '나무 수종·그루 수는 알고리즘 추정값이라 실측(매목조사)이 필요함', '계절 정원 ' + GARDEN_M2 + '㎡·그루당 수관 ' + CANOPY_M2 + '㎡(지름 9m)·공사 기간은 가정값', '폭염 시나리오 날씨(체감 36.3℃)는 관측소 실측이 아니라 ERA5 재분석 모델값', '지표온도 변화는 트윈 계수(수관 −0.839·포장 +1.345, R² 0.21)로 계산 — 산출 스크립트가 저장소에 없어 확인 필요(팀 단순회귀: 수관 −1.61, R² 0.175)', '현재 실측 평가는 모두 「여유·보통」 혼잡과 체감 30℃ 미만에서 나와 붐빔·더위 계수를 평가로 맞추지 못함', '설계도는 기본구상 수준의 개략 설계도이며 실시설계·측량 도면이 아님'];
+    const check = ['수용 인원·끌림·시민 화면 이용률 ' + pc(REACH) + '·추천을 따르는 비율 ' + pc(SHIFT) + '·그늘 목표 ' + pc(SHADE_TARGET) + '·쉼터 사용률 ' + pc(YARD_USE) + '·혼잡 기준 ' + pc(CROWD_CUT) + '은 가정값 — 현장 계수와 설문으로 보정', '단가는 출처가 확인된 값만 넣은 개략값 — 실제 사업비는 설계·견적으로 확정', '녹음수 효과는 수관 지름 9m로 자랐을 때 기준, 심은 직후에는 그늘막이 먼저 효과', '나무 수종·그루 수는 알고리즘 추정값이라 실측(매목조사)이 필요함', '계절 정원 ' + GARDEN_M2 + '㎡·그루당 수관 ' + CANOPY_M2 + '㎡(지름 9m)·공사 기간은 가정값', '폭염 시나리오 날씨(체감 36.3℃)는 관측소 실측이 아니라 ERA5 재분석 모델값', '지표온도 변화는 트윈 계수(수관 −0.839·포장 +1.345, R² 0.21)로 계산 — 산출 스크립트가 저장소에 없어 확인 필요(팀 단순회귀: 수관 −1.61, R² 0.175)', '현재 실측 평가는 모두 「여유·보통」 혼잡과 체감 30℃ 미만에서 나와 붐빔·더위 계수를 평가로 맞추지 못함', '설계도는 기본구상 수준의 개략 설계도이며 실시설계·측량 도면이 아님'];
     const sheets = set ? drawingSet(set, date) : [];
     const gainsTxt = set ? KS.map(k => k + ' ' + f1(gainOf(set[k]))).join(' · ') : '';
     const lead = (p && p.n ? '이용자 만족도 ' + Math.round(pct) + '점(' + p.n + '건)' : '이용자 평가 부족') + (C ? ', 혼잡 시나리오 예상 혼잡률 ' + pc(C.b.ratio) : '') + (Hh && sel.type === 'outdoor' ? ', 폭염 시나리오 체류공간 그늘 비율 ' + pc(Hh.b.s) : '');
