@@ -2687,7 +2687,7 @@ export async function openTwin(o) {
         ...(set ? KS.map(k => ({ apx: 1, h: k + '안 점수 상승 근거 — ' + ALT[k].name, table: basisTable(set[k]) })) : []),
         sens && { apx: 1, h: '가정 민감도 분석', table: sens, note: '한 번에 가정 하나씩 바꾼 평균 효과(혼잡 시나리오 15시·폭염 시나리오 14시). 근거 등급: 측정 · 계산 · 문헌 대조 · 가정(팀이 정한 값).' },
         
-        { apx: 1, h: '분석 방법 및 근거 검증', list: gradeLines(gr).concat(tech, ['혼잡 시나리오: 5월 토요일 15시(서울숲 보행 계수 주말 최대 시각 — 조현민·권태경 2025 Figure 3, 날씨 감점 없는 날은 가정) · 폭염 시나리오: 체감 ' + SCN.heat.w.feels + '℃(2026-08-07 15시, Open-Meteo ERA5 재분석값)', '그늘 비율: 태양 위치(NOAA 식)와 햇빛 광선 4×4 표본으로 체류공간(거점 ' + STAY_R + 'm 이내) 계산', '주변 환경 점수: 팀 20m 격자(Landsat 지표온도·ESA WorldCover·OSM) 취약도 식 재현(최대 오차 0.015)'].concat(northNote(base) ? [northNote(base)] : [])) },
+        { apx: 1, h: '분석 방법 및 근거 검증', list: gradeLines(gr).concat(tech, ['혼잡 시나리오: 5월 토요일 15시(서울숲 보행 계수 주말 최대 시각 — 조현민·권태경 2025 Figure 3, 날씨 감점 없는 날은 가정) · 폭염 시나리오: 체감 ' + SCN.heat.w.feels + '℃(2026-08-07 15시, Open-Meteo ERA5 재분석값)', '그늘 비율: 태양 위치(NOAA 식)와 햇빛 광선 4×4 표본으로 체류공간(거점 ' + STAY_R + 'm 이내) 계산', '주변 환경 점수: 팀 20m 격자(Landsat 지표온도·ESA WorldCover·OSM) 취약도 식 재현(최대 오차 0.015)', '끌어오는 인원 상한(팀 가정): 정원·가로수 등으로 옆 거점에서 끌어오는 인원은 늘어난 수용 + 혼잡 기준(' + pc(CROWD_CUT) + ')까지 남은 자리만큼만 셈 — 작은 거점이 오히려 붐비는 것을 막는 설계 전제. 실제 유입은 조성 후 주말 15시 현장 계수로 확인 필요', '기존 체류 칸의 그늘 녹음마당(팀 가정): 이미 머무는 칸이면 수용은 새 벤치 2개 × 3명만 더함(칸 전체 밀도를 다시 더하지 않음) · 새 칸은 지금 수용 밀도 × 사용률 × 0.6'].concat(northNote(base) ? [northNote(base)] : [])) },
         { apx: 1, h: '한계 및 확인 사항', list: check },
         { apx: 1, h: '참고문헌·자료', list: REFS.map((x, i) => '[' + (i + 1) + '] ' + x).concat(Object.values(CITE).map((x, i) => '[' + (REFS.length + i + 1) + '] ' + x.s + ' — ' + x.f)) }
       ].filter(Boolean)
