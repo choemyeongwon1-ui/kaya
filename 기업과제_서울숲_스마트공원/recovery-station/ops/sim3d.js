@@ -235,7 +235,7 @@ Object.assign(CITE, {
   scannell: { s: 'Scannell·Gifford 2010', f: 'Scannell, L., Gifford, R. (2010). Defining place attachment: A tripartite organizing framework. Journal of Environmental Psychology 30(1), 1–10' }
 });
 Object.assign(WHY, {
-  walk: { chain: '주 산책로에서 박물관 쪽 길이 보이고 그늘이 이어짐 → 들어오는 사람 ↑, 붐비는 거점 인원이 나뉨 → 공원 전체 「붐빔」 ↓', ev: [['보행량은 길이 얼마나 잘 보이고 이어져 있는가(공간 배치)에 크게 좌우됨 — 공간구문론', 'hillier'], ['선택 확률은 끌림에 비례 — 끌림의 분포를 바꾸면 이용 분포가 바뀜', 'huff']] },
+  walk: { chain: '주 산책로에서 목적지 쪽 길이 보이고 그늘이 이어짐 → 그쪽으로 걷는 사람 ↑, 붐비는 거점 인원이 나뉨 → 공원 전체 「붐빔」 ↓', ev: [['보행량은 길이 얼마나 잘 보이고 이어져 있는가(공간 배치)에 크게 좌우됨 — 공간구문론', 'hillier'], ['선택 확률은 끌림에 비례 — 끌림의 분포를 바꾸면 이용 분포가 바뀜', 'huff']] },
   gate: { chain: '공원 쪽에서 입구가 보임 → 「찾기 어려움」 해소 — 점수 계산 밖', ev: [['보행량은 길이 얼마나 잘 보이는가에 좌우됨', 'hillier']] },
   rgarden: { chain: '빗물이 모래·자갈·식물로 걸러지는 과정을 정원으로 보여 줌 → 볼거리·학습 ↑ · 포장 → 투수 녹지로 땅 온도 ↓ → 「환경」 ↑', ev: [['레인가든은 빗물을 모아 식물·토양층으로 거르는 정원 — 물 순환을 눈에 보이게 하는 경관 수단', 'dunnett'], ['장소의 고유한 의미가 드러날수록 장소 애착이 커짐', 'scannell']] },
   fgarden: { chain: '공원 쪽에서 보이는 꽃 → 첫인상·끌림 ↑', ev: [['이용자가 느끼는 식물 다양성이 클수록 심리적 편익이 커짐', 'fuller']] }
@@ -722,11 +722,12 @@ export async function openTwin(o) {
     const benchBy = (p, off, sd) => benchAt(p.x - Math.sin(p.a) * off * sd, p.y + Math.cos(p.a) * off * sd, sd > 0 ? p.a : p.a + Math.PI);
     const dens = h.cap / pl.open0, dist = i => Math.hypot(CX[i] - h.x, CY[i] - h.y);
     const org = hubs.filter(g => g.id !== h0.id && g.cap > 0 && g.type === 'outdoor' && Math.hypot(g.x - h.x, g.y - h.y) < 800).map(g => ({ g, r: demand(g, SCN.crowd, SCN.crowd.hr, 0) })).sort((a, b) => b.r - a.r)[0];
+    const ST = SITE[h0.id] || {}, nbH = ST.out ? hubs.find(g => g.id === ST.nbId) : null, ppl0 = h.cap > 0 ? demand(h, SCN.crowd, SCN.crowd.hr, 0) * h.cap : 0; let outflow = null, lureO = null;
     // Huff: 출발 거점(붐빔) 방문객 중 목적지 미정 몫(LURE_FLEX)이 끌림 비율대로 박물관을 고름 — 끌림이 dU만큼 오르면 옮겨 오는 몫
     const parkOf = dU => { if (!org) return null; const Uo = org.g.pull, U0 = h0.pull, U1 = h0.pull + dU, share = LURE_FLEX * (U1 / (Uo + U1) - U0 / (Uo + U0)), n = share * org.r * org.g.cap; return { from: org.g, dU, share, n, r0: org.r, r1: org.r * (1 - share) }; };
     let park = null;
-    if (key === 'A' && org) {
-      const P = route(h, org.g).pts, seg = []; let tot = 0;
+    if (key === 'A' && (nbH || org)) {
+      const P = route(h, nbH || org.g).pts, seg = []; let tot = 0;
       for (let i = 1; i < P.length; i++) { const L = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (L > .01) { seg.push([P[i - 1], P[i], tot, L]); tot += L; } }
       const at = d => { const sg = seg.find(q => d <= q[2] + q[3]) || seg[seg.length - 1], u = Math.max(0, Math.min(1, (d - sg[2]) / sg[3])); return { x: sg[0][0] + (sg[1][0] - sg[0][0]) * u, y: sg[0][1] + (sg[1][1] - sg[0][1]) * u, a: Math.atan2(sg[1][1] - sg[0][1], sg[1][0] - sg[0][0]) }; };
       const LEN = Math.min(160, tot);
@@ -738,8 +739,9 @@ export async function openTwin(o) {
       shade.forEach((t, j) => { if (j % 2) return; deco.push({ k: 'patch', floor: true, r: 3.2 + RN() * 1.2, seed: j * 7 + 1, x: t.x, y: t.y, rot: RN() * 6.28 }); });
       { const g2 = at(LEN), x = g2.x - Math.sin(g2.a) * 7, y = g2.y + Math.cos(g2.a) * 7; if (okPt(x, y)) deco.push({ k: 'fgarden', drift: true, m2: 30, r: 2.6, sx: 1.6, x, y, rot: RN() * 6.28, cell: cellAt(x, y) }); }
       for (let d = 24, j = 0; d <= LEN - 10; d += 44, j++) benchBy(at(d), 3.3, j % 2 ? -1 : 1);
-      const g = at(LEN); deco.push({ k: 'gate', x: g.x, y: g.y, rot: g.a, cell: cellAt(g.x, g.y) });
-      park = parkOf(.15);
+      const g = at(nbH ? Math.min(9, LEN) : LEN); deco.push({ k: 'gate', x: g.x, y: g.y, rot: g.a, cell: cellAt(g.x, g.y), label: (nbH ? nbH.name : h0.name) + ' →' });
+      if (nbH) { const cs = []; for (let d = 6; d <= LEN; d += 6) { const p = at(d), c = cellAt(p.x, p.y); if (c >= 0 && !blocked[c] && !pl.stay0.includes(c) && !cs.includes(c)) cs.push(c); } cs.slice(0, 3).forEach(c => { stayAdd.push(c); capAdd += dens * CELL_M2 * YARD_USE * .35; }); outflow = { pocket: true, n: cs.slice(0, 3).length, cap: cs.slice(0, 3).length * dens * CELL_M2 * YARD_USE * .35, to: nbH }; for (let d = 14, j2 = 0; d <= LEN - 6; d += 22, j2++) benchBy(at(d), 3.3, j2 % 2 ? 1 : -1); }
+      else park = parkOf(.15);
     }
     if (key === 'B') {
       const pool = near(h, 115).filter(i => !blocked[i] && TR[i] < .6 && dist(i) > OPEN_CORE - 6).sort((a, b) => dist(a) - dist(b));
@@ -760,7 +762,18 @@ export async function openTwin(o) {
           ribbons.push({ pts: cp, w: 2.2 }); deco.push({ k: 'walk', trail: true, x: (pts[0][0] + pts[pts.length - 1][0]) / 2, y: (pts[0][1] + pts[pts.length - 1][1]) / 2, rot: 0, len: L, w: 2.2 }); } }
       yards.filter(y => !y.depave).forEach((y, j) => { let n = 0; for (let k3 = 0; k3 < 12 && n < 2; k3++) { const a = (j * 1.7 + k3 * 2.4) % 6.2832; if (benchAt(y.x + Math.cos(a) * 6.5, y.y + Math.sin(a) * 6.5, a - Math.PI / 2, y.cell)) n++; } });
     }
-    if (key === 'C') {
+    if (key === 'C' && ST.gen) {
+      // 붐비면: 거점에 붙은 칸을 데크 그늘 쉼터로(상설 그늘막) + 바깥 한산한 자리에 유인 정원(Huff) / 아니면: 거점 옆 꽃 정원(유입)
+      if (ST.crowded) { const p2 = buildPlan(h, { key: 'C', yard: true, sail: true, sailPerYard: true, lure: true, maxYard: 3 }); if (p2) { p2.yards.forEach(y => yards.push(Object.assign(y, { surf: 'deck' }))); p2.shade.filter(t => t.k === 'sail').forEach(t => shade.push(t)); if (p2.lure) lureO = p2.lure; } }
+      if (!lureO) { const pool = near(h, 95).filter(i => !blocked[i] && TR[i] < .5 && dist(i) > 22 && !yards.some(y => y.cell === i)).sort((a, b) => (pl.stay0.includes(a) - pl.stay0.includes(b)) || dist(a) - dist(b)), c = pool[0];
+        if (c != null) { const p = offPath(CX[c], CY[c], 8), rt = route(h, p); lureO = { to: null, n: 0, share: 0, share0: 0, u: LURE_U, len: rt.len, pts: rt.pts, quiet: true, item: { k: 'lure', x: p.x, y: p.y, rot: RN() * 6.28, cell: c } }; lawnAdd.add(c); stayAdd.push(c); capAdd += dens * CELL_M2 * YARD_USE * .3; if (!ST.crowded) park = parkOf(LURE_U); } }
+      if (lureO) { const L = lureO.item, d0 = Math.hypot(L.x - h.x, L.y - h.y) || 1, ex = L.x - (L.x - h.x) / d0 * 8.5, ey = L.y - (L.y - h.y) / d0 * 8.5, sx = h.x + (L.x - h.x) / d0 * 6, sy = h.y + (L.y - h.y) / d0 * 6, Ld = Math.hypot(ex - sx, ey - sy);
+        if (Ld > 6 && Ld < 75) { const w = Math.min(5, Ld * .18), mx = (sx + ex) / 2 - (ey - sy) / Ld * w, my = (sy + ey) / 2 + (ex - sx) / Ld * w; ribbons.push({ pts: [[sx, sy], [mx, my], [ex, ey]], w: 2.4, deck: true }); deco.push({ k: 'walk', deck: true, x: mx, y: my, rot: Math.atan2(ey - sy, ex - sx), len: Ld * 1.05, w: 2.5 });
+          [[.3, 1], [.6, -1], [.8, 1]].forEach(([u, sd]) => benchBy(along([[sx, sy], [mx, my], [ex, ey]], u), 2.7, sd)); }
+        if (!(Ld > 6 && Ld < 75)) [0, 2.1, 4.2].forEach(a => benchAt(L.x + Math.cos(a) * 9, L.y + Math.sin(a) * 9, a - Math.PI / 2, L.cell));
+        for (let j = 0; j < 12 && shade.filter(t => t.k === 'tree').length < 7; j++) { const a = j / 12 * 6.2832 + .3, x = L.x + Math.cos(a) * 11.5, y = L.y + Math.sin(a) * 11.5; if (okPt(x, y) && far(shade, x, y, 6) && ribbons.every(rb => segD(x, y, rb.pts) > 4)) shade.push(natT({ k: 'tree', x: x + (RN() - .5) * 2, y: y + (RN() - .5) * 2, cell: cellAt(x, y) })); } }
+    }
+    if (key === 'C' && !ST.gen) {
       const pool = near(h, 95).filter(i => !blocked[i] && TR[i] < .5 && dist(i) > 14).sort((a, b) => (pl.stay0.includes(a) - pl.stay0.includes(b)) || dist(a) - dist(b));
       const rg = pool[0], fgc = pool.find(i => i !== rg && Math.hypot(CX[i] - CX[rg], CY[i] - CY[rg]) < 30);
       if (rg != null) { deco.push({ k: 'rgarden', nat: true, x: CX[rg], y: CY[rg], rot: RN() * 6.2832, cell: rg, m2: CELL_M2 }); lawnAdd.add(rg); stayAdd.push(rg); capAdd += dens * CELL_M2 * YARD_USE * .8;   // 정원 안 데크·잔디 머묾 자리(지금 수용 밀도 × 사용률, 화단 몫 20% 뺌)
@@ -776,18 +789,19 @@ export async function openTwin(o) {
     // 마무리: 바뀐 체류공간·환경(80m)·번호 묶음
     const stay = pl.stay0.concat(yards.filter(y => !y.depave && y.cap).map(y => y.cell), stayAdd);
     const added = yards.reduce((a, y) => a + (y.cap || 0), 0) + capAdd;
-    const tc = new Map(); shade.forEach(t => { const c = cellAt(t.x, t.y); if (c >= 0) tc.set(c, (tc.get(c) || 0) + 1); });
+    const tc = new Map(); shade.filter(t => t.k === 'tree').forEach(t => { const c = cellAt(t.x, t.y); if (c >= 0) tc.set(c, (tc.get(c) || 0) + 1); });
     const lawn = new Set(yards.filter(y => y.surf === 'lawn').map(y => y.cell)); lawnAdd.forEach(i => lawn.add(i));
-    const md = { tc, lawn, rests: yards.filter(y => !y.depave).map(y => [y.x, y.y]).concat(benches.map(t => [t.x, t.y]), stayAdd.map(i => [CX[i], CY[i]])), cast: shade };
+    const md = { tc, lawn, rests: yards.filter(y => !y.depave).map(y => [y.x, y.y]).concat(benches.map(t => [t.x, t.y]), shade.filter(t => t.k === 'sail').map(t => [t.x, t.y]), stayAdd.map(i => [CX[i], CY[i]])), cast: shade };
     const eb = envEval(pl.cells, EMPTY, SDH), ea = envEval(pl.cells, md, SDH), env1 = clamp(h.env0 + ea.env - eb.env, 20, 98);
     const diag = Object.assign({}, pl.diag, { canopy1: pl.cells.reduce((a, i) => a + Math.min(1, TR[i] + (tc.get(i) || 0) * CANOPY_M2 / CELL_M2), 0) / pl.cells.length });
     const cen = L => [L.reduce((a, t) => a + t.x, 0) / L.length, L.reduce((a, t) => a + t.y, 0) / L.length], G = [], grp = (k, items, z) => { if (items.length) G.push({ k, items, at: cen(items), z }); };
     const of = k => deco.filter(t => t.k === k), trees = shade.filter(t => t.k === 'tree');
     if (key === 'A') { grp('walk', of('walk'), 1.2); grp('tree', trees, 10); grp('fgarden', of('fgarden'), 2.5); grp('bench', benches, 1.6); grp('gate', of('gate'), 5); }
     if (key === 'B') { grp('walk', of('walk'), 1.2); grp('fgarden', of('fgarden'), 2); grp('tree', trees, 10); grp('depave', yards.filter(y => y.depave), 1.2); grp('yard', yards.filter(y => !y.depave), 1.5); grp('bench', benches, 1.6); }
-    if (key === 'C') { grp('rgarden', of('rgarden'), 2); grp('fgarden', of('fgarden'), 2); grp('walk', of('walk'), 1.2); grp('tree', trees, 10); grp('bench', benches, 1.6); }
+    if (key === 'C' && ST.gen) { if (lureO) G.push({ k: 'lure', items: [lureO.item], at: [lureO.item.x, lureO.item.y], z: 3 }); grp('yard', yards.filter(y => !y.depave), 1.5); grp('sail', shade.filter(t => t.k === 'sail'), 5.5); grp('walk', of('walk'), 1.2); grp('tree', trees, 10); grp('bench', benches, 1.6); }
+    else if (key === 'C') { grp('rgarden', of('rgarden'), 2); grp('fgarden', of('fgarden'), 2); grp('walk', of('walk'), 1.2); grp('tree', trees, 10); grp('bench', benches, 1.6); }
     const ppl = demand(h, SCN.crowd, SCN.crowd.hr, 0) * h.cap;
-    Object.assign(pl, { ribbons: ribbons.length ? ribbons : null, h, alt: key, site: true, shade, benches, yards, deco, extra: [], fog: [], cool: null, chairs: [], lure: null, shift: null, stay, added, md, env1, cmp: { b: eb, a: ea }, G, diag, park, inflow: park && ppl > 0 ? { n: park.n, share: park.n / ppl } : null });
+    Object.assign(pl, { ribbons: ribbons.length ? ribbons : null, h, alt: key, site: true, perYard: false, shade, benches, yards, deco, extra: [], fog: [], cool: null, chairs: [], shift: null, stay, added, md, env1, cmp: { b: eb, a: ea }, G, diag, park, outflow, lure: lureO, inflow: park && ppl > 0 ? { n: park.n, share: park.n / ppl } : null });
     pl.d14 = { crowd: evalHub(pl, SCN.crowd, SCN.crowd.hr), heat: evalHub(pl, SCN.heat, SCN.heat.hr) };
     return pl;
   }
@@ -797,12 +811,51 @@ export async function openTwin(o) {
     v = v || {}; const fs = v.shift == null ? 1 : v.shift, fy = v.yard == null ? 1 : v.yard, fh = v.shade == null ? 1 : v.shade, fe = v.env == null ? 1 : v.env, fl = v.lure == null ? 1 : v.lure;
     const h = pl.h, sd = sunDir(hr, sc.doy), s0 = shareAt(pl.stay0, [], sd), s1 = Math.min(1, s0 + (shareAt(pl.stay, pl.shade, sd) - s0) * fh);
     const fc = v.cool == null ? 1 : v.cool, cw = pl.cool && sc.w.feels > 26 ? Object.assign({}, sc.w, { feels: +(sc.w.feels - pl.cool.dt * pl.cool.cov * fc).toFixed(1) }) : sc.w, sc1 = cw === sc.w ? sc : Object.assign({}, sc, { w: cw });
-    const p0 = demand(h, sc, hr, s0) * h.cap, p1 = demand(h, sc1, hr, s1) * h.cap * (1 - Math.min(.9, (pl.shift ? pl.shift.share : 0) * fs + (pl.lure ? pl.lure.share : 0) * fl)) * (1 + (pl.inflow ? pl.inflow.share * fl : 0)), cap1 = h.cap + pl.added * fy;
+    const p0 = demand(h, sc, hr, s0) * h.cap, p1 = demand(h, sc1, hr, s1) * h.cap * (1 - Math.min(.9, (pl.shift ? pl.shift.share : 0) * fs + (pl.lure ? pl.lure.share : 0) * fl + (pl.outflow && pl.outflow.share ? pl.outflow.share * fl : 0))) * (1 + (pl.inflow ? pl.inflow.share * fl : 0)), cap1 = h.cap + pl.added * fy;
     const e1 = clamp(pl.env0 + (pl.env1 - pl.env0) * fe, 20, 98);
     const r0 = h.cap ? p0 / h.cap : 0, r1 = cap1 ? p1 / cap1 : 0, b = satOf(r0, wxS(h.type, sc.w, s0), pl.env0, v.w), a = satOf(r1, wxS(h.type, cw, s1), e1, v.w);
     return { b: Object.assign(b, { ratio: r0, ppl: p0, s: s0, cap: h.cap, feels: sc.w.feels }), a: Object.assign(a, { ratio: r1, ppl: p1, s: s1, cap: cap1, feels: cw.feels }) };
   }
+  function genSite(h) {
+    const base = buildPlan(Object.assign({}, h, { type: 'outdoor' }), { key: 'X' }); if (!base) return null;
+    const r = h.cap > 0 ? demand(h, SCN.crowd, SCN.crowd.hr, 0) : 0, crowded = r > CROWD_CUT, dg = base.diag;
+    const s14 = shareAt(base.stay0, [], sunDir(14, SCN.heat.doy)), rest = base.stay0.reduce((a, i) => a + R[i], 0) / base.stay0.length;
+    const oth = hubs.filter(g => g.id !== h.id && g.cap > 0 && g.type === 'outdoor').map(g => ({ g, r: demand(g, SCN.crowd, SCN.crowd.hr, 0), d: Math.hypot(g.x - h.x, g.y - h.y) }));
+    const nb = crowded ? oth.filter(q => q.d < 600).sort((a, b) => a.r - b.r || a.d - b.d)[0] : null, org = oth.filter(q => q.d < 800).sort((a, b) => b.r - a.r)[0];
+    const out = !!nb, tg = out ? nb : org, len = tg ? Math.round(Math.min(160, route(h, tg.g).len)) : 0, nm = h.name;
+    const D = [crowded ? ['붐빔', '15시 혼잡률 ' + pc(r) + '(기준 70%) — 지금 쉼터가 사람을 다 못 담음'] : ['덜 찾고 덜 머묾', '15시 혼잡률 ' + pc(r) + (org ? ' — 옆 ' + org.g.name + '(' + pc(org.r) + ')에 사람이 몰림' : '')],
+      [s14 < .5 || rest > 60 ? '그늘·쉴 곳 부족' : '그늘·쉴 곳', '폭염일 14시 체류공간 그늘 ' + pc(s14) + '(기준 50%) · 쉼터까지 평균 ' + Math.round(rest) + 'm(기준 60m)'],
+      [dg.canopy0 < CANOPY_TARGET ? '초록이 적음' : '초록·포장', '둘레 80m 수관 ' + pc(dg.canopy0) + '(목표 ' + pc(CANOPY_TARGET) + ') · 포장 ' + pc(dg.pave0)]];
+    const verD = ['조성 전후 주말 2일씩 같은 시각 현장 계수 — 비교 거점 대비 이중차분(DiD)'];
+    const A = out ? { short: '그늘 산책길', hint: '녹음 가로수 두 줄 + 초화 띠 + 길가 벤치 쉼터', strategy: '동선 변환 — ' + nm + '에서 ' + nb.g.name + ' 쪽으로 이어지는 기존 길 약 ' + len + 'm를 녹음 가로수 두 줄·초화 띠·길가 벤치 쉼터가 있는 산책길로 재조성. 한곳에 몰려 서 있던 사람이 길을 따라 그늘에 퍼져 머물게 함', stratEv: '공간 전략 — 주력 수단 1개(동선)에 집중 · 15시엔 둘레 거점도 모두 붐벼(혼잡률 ' + pc(Math.min(...oth.map(q => q.r))) + ' 이상) 옆으로 보내는 대신 길가에 머물 자리를 만듦 · 길가 쉼터 수용은 지금 수용 밀도 × 사용률(팀 가정)', who: '설계자(조경)·공원 관리 주체', q: '몰린 사람이 어디로 퍼져 머무는가', lever: '수용·그늘 — 동선 쪽', period: '4~6개월(가정, 가로수 그늘은 여러 해)', proc: '보행로 재포장·식재 → 공원조성계획 경미한 변경 해당 여부 검토(확인 필요)', pick: '거점 한가운데에 사람이 몰리고, 둘레 길이 볕에 노출돼 지나치기만 할 때', maint: '가로수 관수·전정, 투수 포장 청소, 벤치 점검',
+        verify: [nm + ' 15시 혼잡률 · 산책길 체류 인원', verD[0]],
+        kpi: [[nm + ' 15시 혼잡률', '조성 전 4주보다 낮게(모형 예측만큼)', '서울시 실시간 도시데이터 + 현장 표본 계수'], ['산책길 체류 인원', '모형 예측 수용만큼', '주말 15시 길가 쉼터 현장 계수'], ['산책길 폭염일 14시 그늘률', '50% 이상(가로수 성장 후)', '태양 위치 계산 + 현장 사진']],
+        pros: ['기존 길을 재조성 — 새 땅을 쓰지 않고 머물 자리를 늘림', '길 하나가 그늘(가로수 터널)·쉴 곳(길가 벤치)·볼거리(초화 띠)를 함께 해결', '거점 한가운데 열린 잔디·광장은 그대로 둠', '보행량은 길의 가시성·연결성에 좌우됨(Hillier 외 1993)'],
+        cons: ['가로수 그늘이 다 차기까지 여러 해', '늘어나는 수용은 길가 몇 칸뿐 — 큰 붐빔은 C가 더 잘 다룸', '길가 쉼터 사용률은 팀 가정 — 현장 계수로 확인'] }
+      : { short: '초록 진입축', hint: '녹음 가로수 두 줄 + 초화 띠 + 진입 게이트', strategy: '동선 변환 — ' + (org ? '붐비는 ' + org.g.name + '에서 ' : '주 산책로에서 ') + nm + '으로 들어오는 기존 길 약 ' + len + 'm를 녹음 가로수 두 줄·초화 띠의 진입축으로 재조성하고 갈림길에 게이트를 둠. 길 하나로 발견·그늘·볼거리를 함께 해결', stratEv: '공간 전략 — 주력 수단 1개(동선)에 집중 · 붐비는 거점 → 이곳 유입은 Huff 모형(끌림 +0.15는 팀 가정)', who: '설계자(조경)·공원 관리 주체', q: '어떻게 찾아오고 들어오는가', lever: '발견성·접근 — 동선 쪽', period: '4~6개월(가정, 가로수 그늘은 여러 해)', proc: '보행로 재포장·식재 → 공원조성계획 경미한 변경 해당 여부 검토(확인 필요)', pick: '덜 붐비는데 옆 거점에 사람이 몰리고, 주 동선에서 잘 안 보일 때', maint: '가로수 관수·전정, 투수 포장 청소',
+        verify: ['진입부 보행량 · 출발 거점 15시 혼잡률', verD[0]],
+        kpi: [['진입부 보행량', '조성 전보다 높게(모형 예측 유입 인원만큼)', '조성 전후 주말 13~17시 15분 간격 현장 계수'], ['출발 거점 15시 혼잡률', '조성 전 4주보다 낮게', '서울시 실시간 도시데이터 + 현장 표본 계수'], ['진입축 폭염일 14시 그늘률', '50% 이상(가로수 성장 후)', '태양 위치 계산 + 현장 사진']],
+        pros: ['길 하나가 발견(공원 쪽에서 보이는 초록 축)·그늘(가로수 터널)·볼거리(초화 띠)를 함께 해결', '기존 길을 재조성 — 새 땅을 쓰지 않음', '붐비는 거점의 인원을 이곳으로 나눔 — 공원 전체 효과', '보행량은 길의 가시성·연결성에 좌우됨(Hillier 외 1993)'],
+        cons: ['가로수 그늘이 다 차기까지 여러 해', '이곳 방문이 늘면 이곳 혼잡은 오를 수 있음', '끌림 상승 폭(+0.15)은 팀 가정 — 현장 계수로 확인'] };
+    const B = { short: '숲 그늘 쉼터', hint: '녹음수 숲 + 포장 걷기 + 숲 쉼터·숲길', strategy: '나무 추가 식재 — ' + nm + ' 둘레 115m 안 볕에 노출된 칸에 녹음수를 숲처럼 무리 지어 심고(최대 55주), 포장 일부를 걷어 숲 바닥으로, 숲 속 쉼터와 숲길을 둠. 숲 하나로 그늘·머물 곳·초록 경관을 함께 해결', stratEv: '공간 전략 — 주력 수단 1개(식재)에 집중 · 그늘 효과는 태양 위치 계산(10~16시)으로 산정', who: '설계자(조경)', q: '얼마나 쾌적하게 머무는가', lever: '그늘·휴식·환경 — 식재 쪽', period: '3~6개월(가정, 그늘이 다 차기까지는 여러 해)', proc: '식재·포장 철거 → 공원조성계획 경미한 변경 해당 여부, 지하 매설물 위치 확인(확인 필요)', pick: '볕에 노출된 공간이 넓고, 폭염일 체류가 짧을 때', maint: '녹음수 관수·전정(정착 3년), 숲 바닥 관리',
+      verify: ['폭염일 14시 체류공간 그늘률·흑구온도', '식재 전후 같은 체감온도 구간 비교 — 비교 거점 대비 이중차분(DiD)'],
+      kpi: [['폭염일 14시 체류공간 그늘', '50% 이상', '태양 위치 계산 + 현장 사진'], ['둘레 80m 수관 비율', '40% 이상(3-30-300 규칙의 30% 웃돎)', 'Sentinel-2·항공사진'], ['체류 시간', '식재 전보다 길게', '현장 관찰(체류 시간 표본 기록)']],
+      pros: ['볕 드는 공간이 숲 그늘로 — 나무 그늘은 차양보다 체감온도를 더 낮춤(Colter 외 2019)', '숲 속 쉼터·숲길로 머물 자리와 걷는 경험이 함께 늚', '포장 일부 철거로 땅 온도도 낮아짐', '자연이 풍부할수록 기분 회복이 큼(Yao 외 2021 메타분석)'],
+      cons: ['그늘이 다 차기까지 여러 해', '열린 잔디·행사 공간과 겹치지 않게 식재 구역 조정 필요', '수용 인원은 거의 그대로' + (crowded ? ' — 붐빔은 A·C가 더 잘 다룸' : '')] };
+    const C = crowded ? { short: '정원 쉼터', hint: '유인 정원 + 데크 그늘 쉼터 + 데크 길', strategy: '정원 추가 + 시설 설치 — ' + nm + ' 바깥 한산한 자리에 둥근 꽃 정원(약 ' + LURE_M2 + '㎡)을 만들어 피크 인원을 나누고, 거점에 붙은 칸을 데크 쉼터(상설 그늘막·벤치)로 넓혀 담는 양을 늘림. 정원과 쉼터를 데크 길로 이음', stratEv: '공간 전략 — 정원(끌림)과 쉼터(수용)를 한 동선으로 · 옮겨 가는 몫은 Huff 모형(목적지 미정 ' + pc(LURE_FLEX) + ', 팀 가정)', who: '설계자(조경)·공원 관리 주체', q: '어디서 보고 어디에 머무는가', lever: '볼거리·수용 — 정원·시설 쪽', period: '6~9개월(가정)', proc: '정원 조성·쉼터 설치 → 공원조성계획 변경(경미한 변경 해당 여부) 검토(확인 필요)', pick: '붐비는데 옆에 한산한 빈자리가 있고, 그늘·쉼터가 모자랄 때', maint: '정원 계절 초화 교체·관수, 데크·그늘막 점검(강풍 대비)',
+        verify: ['정원 체류 인원 · ' + nm + ' 15시 혼잡률', verD[0]],
+        kpi: [['정원 체류 인원', '모형 예측 몫만큼', '조성 전후 주말 15시 현장 계수'], [nm + ' 15시 혼잡률', '70% 아래', '서울시 실시간 도시데이터 + 현장 표본 계수'], ['데크 쉼터 폭염일 14시 그늘', '50% 이상', '태양 위치 계산 + 현장 사진']],
+        pros: ['새 볼거리(꽃 정원)가 사람을 나누고, 데크 쉼터가 남은 인원을 담음 — 끌림과 수용을 함께', '그늘막은 첫 여름부터 그늘(나무는 여러 해)', '이용자가 느끼는 식물 다양성이 클수록 심리적 편익↑(Fuller 외 2007)', '변화가 눈에 가장 뚜렷'],
+        cons: ['비용이 가장 큼 — 데크·그늘막 시공', '구조물이 열린 경관·행사 공간과 충돌하지 않게 위치 조정 필요', '정원 끌림 값은 팀 가정 — 현장 계수로 확인', '정원 계절 교체 인력 필요'] }
+      : { short: '정원 마당', hint: '꽃 정원 + 정원 데크 길 + 녹음수', strategy: '정원 추가 — ' + nm + ' 옆, 공원 쪽에서 보이는 자리에 둥근 꽃 정원(약 ' + LURE_M2 + '㎡)과 정원으로 이어지는 데크 길·벤치, 둘레 녹음수를 둠' + (org ? '. 붐비는 ' + org.g.name + '의 사람을 끌어 공원 전체 붐빔을 나눔' : ''), stratEv: '공간 전략 — 주력 수단 1개(정원)에 집중 · 유입은 Huff 모형(정원 끌림은 기존 거점 하위 25% 값, 팀 가정)', who: '설계자(조경)', q: '이곳에서 무엇을 보고 겪는가', lever: '볼거리·끌림 — 정원 쪽', period: '6~9개월(가정, 정원이 자리 잡기까지 1~2시즌)', proc: '정원 조성 → 공원조성계획 경미한 변경 해당 여부 검토(확인 필요)', pick: '덜 붐비고 볼거리가 약해 지나치는 곳일 때', maint: '계절 초화 교체·관수, 데크 점검',
+        verify: ['정원 체류 인원 · 출발 거점 15시 혼잡률', verD[0]],
+        kpi: [['정원 체류 인원', '모형 예측 유입 인원만큼', '조성 전후 주말 15시 현장 계수'], ['「볼거리가 좋았어요」 응답 비율', '조성 전보다 높게', '도착 평가 태그 비교'], ['투수 면적', '포장 → 정원 늘림', '설계 도면']],
+        pros: ['공원 쪽에서 보이는 꽃 정원이 끌림을 키워 붐비는 거점의 인원을 나눔(Huff 1963)', '이용자가 느끼는 식물 다양성이 클수록 심리적 편익↑(Fuller 외 2007)', '데크 길·벤치로 머무는 시간이 늘어남', '변화가 눈에 가장 뚜렷'],
+        cons: ['그늘은 둘레 녹음수뿐 — 폭염 대응은 B보다 약함', '정원 끌림 값은 팀 가정 — 현장 계수로 확인', '계절 교체 인력 필요'] };
+    return (SITE[h.id] = { gen: true, out, nbId: out ? nb.g.id : null, crowded, basis: '거점 둘레 야외 공간 기준', diag: D, diagTag: '측정', diagSrc: '대시보드 측정 — 서울시 실시간 도시데이터(혼잡, 수용 인원은 가정)·태양 위치 계산(그늘)·OpenStreetMap(쉼터)·ESA WorldCover(수관·포장) · 기준값은 팀 설정(현장 계수로 보정 예정)', whyOf: { walk: 0, gate: 0, lure: 0, yard: crowded ? 0 : 1, tree: 1, bench: 1, sail: 1, depave: 2, fgarden: 2 }, A, B, C });
+  }
   const planFor = h => {
+    if (!(h.id in SETS) && !SITE[h.id]) genSite(h);
     if (!(h.id in SETS) && SITE[h.id]) { const A = buildSite(h, 'A'), B = buildSite(h, 'B'), C = buildSite(h, 'C'); SETS[h.id] = A && B && C ? { A, B, C } : null; }
     if (!(h.id in SETS)) { const c = buildPlan(h, ALT.C.use); SETS[h.id] = c ? { A: buildPlan(h, ALT.A.use) || c, B: buildPlan(h, ALT.B.use) || c, C: c } : null; }
     return plans[h.id];
@@ -1551,7 +1604,7 @@ export async function openTwin(o) {
       [[MT.purple, 0], [MT.yellow, 1.05], [BLUEF, 2.1], [MT.white, 3.15], [MT.pink, 4.2], [MT.yellow, 5.25]].forEach(([mt, an], j) => { const g2 = new THREE.Group(); drift(g2, Math.cos(an + .5) * 3.6, Math.sin(an + .5) * 3.6, 1.7, 26, mt, 70 + j, .22); g2.position.y = .3; a(g2); });
       tufts(g, 0, 0, 5, 14, 77); const m = new THREE.Mesh(TREE_HI, TREE_V[2]); m.position.set(.8, .3, -1); m.castShadow = true; a(m); shrubs(g, -1.5, 1.2, 3, 79, 1); }
     if (k === 'walk') a(pt(BOX, t && t.deck ? MT.deck : PAVEL, t ? t.len : 8, .07, t ? t.w : 3.5, 0, .05, 0));
-    if (k === 'gate') { [-2.7, 2.7].forEach(z => a(pt(BOX, CORTEN, .22, 3.4, .5, 0, 1.7, z))); a(pt(BOX, CORTEN, .26, .55, 6, 0, 3.45, 0)); const sc = new THREE.Mesh(BOX, new THREE.MeshStandardMaterial({ color: 0xffffff, map: gateTex(), roughness: .8 })); sc.scale.set(.3, .4, 4.6); sc.position.set(0, 3.45, 0); a(sc); shrubs(g, 0, -3.6, 3, 41, 1); shrubs(g, 0, 3.6, 3, 43, 1); }
+    if (k === 'gate') { [-2.7, 2.7].forEach(z => a(pt(BOX, CORTEN, .22, 3.4, .5, 0, 1.7, z))); a(pt(BOX, CORTEN, .26, .55, 6, 0, 3.45, 0)); const sc = new THREE.Mesh(BOX, new THREE.MeshStandardMaterial({ color: 0xffffff, map: gateTex(t && t.label), roughness: .8 })); sc.scale.set(.3, .4, 4.6); sc.position.set(0, 3.45, 0); a(sc); shrubs(g, 0, -3.6, 3, 41, 1); shrubs(g, 0, 3.6, 3, 43, 1); }
     if (k === 'rgarden' && t && t.nat) { const sd = t.cell || 1; a(flatM(blobGeo(11, sd), MEADOW, .04)); a(ribbonMesh([[-10, -3], [-5, 1.5], [0, -1], [4.5, 3], [9.5, 1]], 3.4, GRAVF, .07, 5), ribbonMesh([[-10, -3], [-5, 1.5], [0, -1], [4.5, 3], [9.5, 1]], 1.5, WATF, .09, 6));
       [[-4, -6, 2.6], [5, -5, 2.2]].forEach(([x, z, r0], j) => { const m = flatM(blobGeo(r0, sd + j + 3), SANDF, .06, 7); m.position.set(x, .06, z); a(m); });
       [[-6, 5, BLUEF], [-1, 6.5, MT.purple], [4, 6, MT.white], [7, -3, MT.yellow], [-7.5, -1.5, MT.pink], [1, -6.5, MT.purple]].forEach(([x, z, mt], j) => drift(g, x, z, 2.2, 26, mt, sd * 7 + j, .23));
@@ -1568,7 +1621,8 @@ export async function openTwin(o) {
     if (k === 'photo') { const t2 = new THREE.Mesh(TOR, MT.yellow); t2.scale.setScalar(1.3); t2.position.y = 1.5; t2.castShadow = true; a(t2, pt(BOX, MT.concrete, 2.4, .12, 1.4, 0, .06, 0)); }
     return g;
   }
-  function gateTex() { return add(canvasTex(512, 48, (x, w, h) => { x.fillStyle = '#5e3420'; x.fillRect(0, 0, w, h); x.fillStyle = '#efe6d2'; x.font = '600 28px Pretendard Variable, sans-serif'; x.textAlign = 'center'; x.fillText('수도박물관 · 뚝도수원지 →', w / 2, 34); })); }
+  const GTX = {};
+  function gateTex(lb) { lb = lb || '수도박물관 · 뚝도수원지 →'; return GTX[lb] || (GTX[lb] = add(canvasTex(512, 48, (x, w, h) => { x.fillStyle = '#5e3420'; x.fillRect(0, 0, w, h); x.fillStyle = '#efe6d2'; x.font = '600 28px Pretendard Variable, sans-serif'; x.textAlign = 'center'; x.fillText(lb, w / 2, 34); }))); }
   function signTex(t) { return add(canvasTex(256, 160, (x, w, h) => { x.fillStyle = '#0c1714'; x.fillRect(0, 0, w, h); x.fillStyle = '#6af5b0'; x.font = '700 26px Pretendard Variable, sans-serif'; x.fillText('실시간 혼잡 안내', 16, 42); x.fillStyle = '#f1f7f3'; x.font = '600 22px Pretendard Variable, sans-serif'; x.fillText('여기 붐빔 → ', 16, 86); x.fillStyle = '#6af5b0'; x.fillText((t && t.to ? t.to.name : '').slice(0, 9), 16, 122); x.fillStyle = '#f1f7f3'; x.font = '500 18px Pretendard Variable, sans-serif'; x.fillText(t && t.to ? '여유 · 걸어서 ' + Math.max(1, Math.round(t.len / 70)) + '분' : '', 16, 150); })); }
   function yardMesh(y) {
     const i = y.cell, q = Q[i].map(p => [CX[i] + (p[0] - CX[i]) * .97, CY[i] + (p[1] - CY[i]) * .97]), g = new THREE.Group();
@@ -1692,15 +1746,16 @@ export async function openTwin(o) {
     const h = pl.h, n = g.items.length;
     if (g.k === 'fog') return { t: '쿨링포그 ' + n + '칸(체류공간 ' + pc(pl.cool.cov) + ')', d: '고압 미스트 노즐 라인 · 체감 31℃ 이상·습도 70% 미만일 때 자동 가동 · 체감 ' + SCN.heat.w.feels + ' → ' + (SCN.heat.w.feels - pl.cool.dt * pl.cool.cov).toFixed(1) + '℃(보수 가정)' };
     if (g.k === 'depave') return { t: '포장 걷어내기 ' + n + '칸 → 잔디·초화', d: '거점 둘레 포장률 높은 뜨거운 칸(지표온도 편차 상위)을 투수 녹지로 · 수용 인원 변화 없음' };
-    if (g.k === 'yard') { const nd = g.items.filter(y => y.surf === 'deck').length, nl = n - nd; return { t: '체류공간 확충 ' + n + '칸(' + (n * CELL_M2).toLocaleString() + '㎡)', d: '거점에 붙은 ' + [nd ? '포장 광장 ' + nd + '칸 → 그늘 데크' : '', nl ? '빈 땅 ' + nl + '칸 → 잔디 쉼터' : ''].filter(Boolean).join(', ') + ' · 앉음벽·벤치 · 수용 +' + Math.round(pl.added) + '명' + (pl.alt === 'C' ? ' · 데크는 조립식(5~9월 설치, 비수기 철거)' : '') }; }
+    if (g.k === 'yard') { const nd = g.items.filter(y => y.surf === 'deck').length, nl = n - nd; return { t: '체류공간 확충 ' + n + '칸(' + (n * CELL_M2).toLocaleString() + '㎡)', d: '거점에 붙은 ' + [nd ? '포장 광장 ' + nd + '칸 → 그늘 데크' : '', nl ? '빈 땅 ' + nl + '칸 → 잔디 쉼터' : ''].filter(Boolean).join(', ') + ' · 앉음벽·벤치 · 수용 +' + Math.round(pl.added) + '명' + (pl.alt === 'C' && !pl.site ? ' · 데크는 조립식(5~9월 설치, 비수기 철거)' : '') }; }
     if (g.k === 'sign') { const s = pl.shift, how = '시민 화면 실시간 분산 추천·혼잡 알림'; const where = ' · 시설 없음 — 시민 화면(코스 추천)이 붐비는 시간에 대신 갈 곳·시간을 추천 · 옮기는 비율 = 시민 화면 이용률 ' + pc(REACH) + '(가정) × 따르는 비율 ' + pc(SHIFT) + '(가정)'; if (!s.to) return { t: '혼잡 시간대 분산 안내(' + how + ')', d: '450m 안 여유 거점 없음 → 혼잡 예보로 피크(15시 전후) 방문 ' + pc(s.share) + '를 다른 시간대로 분산(가정) · 약 ' + Math.round(s.n) + '명' + where }; return { t: '혼잡 분산 유도 안내(' + how + (s.tShare ? ' + 혼잡 예보' : '') + ')', d: '붐빌 때 ' + s.to.name + '(같은 시각 ' + pc(s.rTo) + ', 길 따라 ' + Math.round(s.len) + 'm)에 ' + pc(s.share - (s.tShare || 0)) + ' 안내 · 그곳은 ' + pc(s.rTo) + ' → ' + pc(s.rTo1) + (s.tShare ? ' + 남은 인원 중 ' + pc(s.tShare) + '를 예보로 다른 시간대에' : '') + ' · 합계 ' + Math.round(s.n) + '명' + where }; }
     if (g.k === 'tent') return { t: '폭염일 이동식 그늘막 ' + n + '동(5×5m 천막)', d: '체감 31℃ 이상인 날(주제서 기준)만 아침에 펼치고 저녁에 거둠 · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 강풍주의보 땐 철수' };
     if (g.k === 'chair') { const np = g.items.filter(t => t.pop).length; return { t: '피크 시간 이동식 의자 ' + n * CHAIR_SET + '개(' + n + '묶음)', d: '주말 13~18시에만 꺼내 두고 저녁에 거둠 · ' + [np ? '거점 둘레 빈 잔디·광장에 팝업 좌석 ' + np * CHAIR_SET + '석(수용 +' + Math.round(np * CHAIR_SET * YARD_USE) + '명, 사용률 ' + pc(YARD_USE) + ' 가정)' : '', n - np ? '쉴 곳이 먼 칸에 ' + (n - np) + '묶음' : ''].filter(Boolean).join(' · ') + ' · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 2).join(', ') }; }
+    if (g.k === 'lure' && pl.lure && pl.lure.quiet) return { t: '꽃 정원(유인 정원 약 ' + LURE_M2 + '㎡)', d: '거점 옆, 공원 쪽에서 보이는 자리에 둥근 꽃 정원 · 자연석 테두리 · 데크 길로 이어짐' + (pl.park ? ' → ' + pl.park.from.name + '에서 약 ' + Math.round(pl.park.n) + '명 옮겨 옴(Huff 모형, 끌림은 팀 가정)' : '') };
     if (g.k === 'lure') { const L = pl.lure; return { t: '경관 유인 정원(계절 정원 약 ' + LURE_M2 + '㎡)', d: (L.to ? L.to.name + ' 옆 여유 자리' : '거점 바깥 한산한 자리') + '(길 따라 ' + Math.round(L.len) + 'm)에 새 볼거리 → 피크 인원 ' + pc(L.share) + '(약 ' + Math.round(L.n) + '명)가 옮겨 감 · Huff 모형: 목적지 미정 ' + pc(LURE_FLEX) + '(가정) × 끌림 ' + L.u.toFixed(2) + '÷(' + h.pull.toFixed(2) + '+' + L.u.toFixed(2) + ')' + (L.to ? ' · 그곳은 ' + pc(L.rTo) + ' → ' + pc(L.rTo1) : '') }; }
-    if (g.k === 'sail') return { t: '대형 차양(그늘막) ' + n + '개', d: (pl.perYard ? '새 쉼터 1칸에 1개(조립식 데크·차양·벤치 한 벌, 5~9월) · ' : '') + '8×8m · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 아래 벤치' };
+    if (g.k === 'sail') return { t: '대형 차양(그늘막) ' + n + '개', d: (pl.perYard ? '새 쉼터 1칸에 1개(조립식 데크·차양·벤치 한 벌, 5~9월) · ' : pl.site ? '데크 쉼터 위 상설 막구조 그늘막 · ' : '') + '8×8m · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 아래 벤치' };
     if (g.k === 'tree') { const ng = g.items.filter(t => t.grove).length, dg = pl.diag || {}; return { t: '녹음수 ' + n + '그루' + (ng ? '(체류공간 ' + (n - ng) + ' + 녹음 네트워크 ' + ng + ')' : ''), d: (ng ? '둘레 80m 수관 피복 ' + pc(dg.canopy0) + ' → ' + pc(dg.canopy1) + '(목표 ' + pc(CANOPY_TARGET) + ') · 지표온도 높은 칸부터 · ' : '') + '수관 지름 9m로 자랐을 때 · ' + g.items.filter(t => !t.grove).map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') }; }
-    if (g.k === 'walk') { const Lm = Math.round(g.items.reduce((a, t) => a + t.len, 0)), dk = g.items[0].deck; if (g.items[0].trail) return { t: '숲길 ' + Lm + 'm(폭 2.2m 마사토)', d: '박물관 → 숲 속 쉼터를 굽이쳐 잇는 산책길 · 전시물 사이를 숲 그늘로 걷게' }; return dk ? { t: '정원 데크 길 ' + Lm + 'm', d: '폭 2.5m · 거점 → 여과 정원 → 꽃 정원을 잇는 관람 동선' } : { t: '녹음 진입축 ' + Lm + 'm(폭 3.5m 투수 포장)', d: '주 산책로 갈림길 → 박물관 입구 · 양쪽 가로수 두 줄 · 길 따라 초화 띠' }; }
-    if (g.k === 'gate') return { t: '진입 게이트·안내 사인', d: '주 산책로 갈림길에 게이트 1 + 안내 사인 3 — 공원 쪽에서 입구가 보이게' };
+    if (g.k === 'walk') { const Lm = Math.round(g.items.reduce((a, t) => a + t.len, 0)), dk = g.items[0].deck; if (g.items[0].trail) return { t: '숲길 ' + Lm + 'm(폭 2.2m 마사토)', d: h.name + ' → 숲 속 쉼터를 굽이쳐 잇는 산책길 · 숲 그늘로 걷게' }; return dk ? { t: '정원 데크 길 ' + Lm + 'm', d: '폭 2.5m · ' + ((pl.deco || []).some(t => t.k === 'rgarden') ? '거점 → 여과 정원 → 꽃 정원' : '거점 → 꽃 정원') + '을 잇는 관람 동선 · 길가 벤치' } : pl.outflow ? { t: '그늘 산책길 ' + Lm + 'm(폭 3.5m 투수 포장)', d: h.name + ' → ' + pl.outflow.to.name + ' 쪽 · 양쪽 가로수 두 줄 · 길 따라 초화 띠 · 길가 쉼터 ' + pl.outflow.n + '칸(수용 +' + Math.round(pl.outflow.cap) + '명, 사용률 팀 가정)' } : { t: '녹음 진입축 ' + Lm + 'm(폭 3.5m 투수 포장)', d: '주 산책로 갈림길 → ' + h.name + ' 입구 · 양쪽 가로수 두 줄 · 길 따라 초화 띠' }; }
+    if (g.k === 'gate') return { t: '진입 게이트·안내 사인', d: '갈림길에 게이트 1 + 안내 사인 3 — 「' + (g.items[0].label || '') + '」 길이 멀리서 보이게' };
     if (g.k === 'rgarden') return { t: '여과 정원(레인가든) 약 ' + g.items.reduce((a, t) => a + t.m2, 0) + '㎡', d: '빗물 → 모래·자갈 여과층 → 습지 초화 · 단계별 해설 사인 · 완속여과지 바깥 주변부' };
     if (g.k === 'fgarden') { const m2 = g.items.reduce((a, t) => a + (t.m2 || GARDEN_M2), 0); return g.items[0].big ? { t: '진입 꽃 정원 약 ' + m2 + '㎡', d: '공원 쪽에서 먼저 보이는 계절 초화 — 첫인상·끌림' } : g.items[0].wood ? { t: '숲 가장자리 야생화 ' + n + '곳(' + m2 + '㎡)', d: '그늘에 강한 흰·파랑·보라 초화 — 숲과 잔디의 경계를 부드럽게' } : { t: '초화·그라스 띠 ' + n + '곳(' + m2 + '㎡)', d: '진입축 양쪽에 번갈아 이어지는 초화·그라스 — 가로수 아래를 꽃길로' }; }
     if (g.k === 'bench') return { t: '쉼터 벤치 ' + n * 2 + '개', d: '휴게시설 원거리 격자(평균 ' + Math.round(pl.stay0.reduce((s, i) => s + R[i], 0) / pl.stay0.length) + 'm)에' };
@@ -1814,8 +1869,9 @@ export async function openTwin(o) {
   function syncAltSeg() { ui.querySelectorAll('.tw-abc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === alt)); abcListHTML(); }
   function evalNow(pl) { return { crowd: evalHub(pl, SCN.crowd, hour), heat: evalHub(pl, SCN.heat, hour) }; }
   const SHORT = { chair: '이동식 의자', tent: '폭염일 천막', lure: '유인 정원', shift: '시민 화면 분산', bench: '벤치', sail: '차양', tree: '녹음수', grove: '녹음 네트워크', cool: '쿨링포그', depave: '포장 걷어내기', garden: '계절 정원', yard: '쉼터 확충', toilet: '화장실', extra: '편의' };
-  const altFor = k => { const st = SITE[sel.id]; return st && st[k] ? Object.assign({}, ALT[k], st[k], { name: k + '안 · ' + st[k].short, site: st }) : ALT[k]; };
-  const hintOf = k => SITE[sel.id] && SITE[sel.id][k] ? SITE[sel.id][k].hint : ['chair', 'tent', 'shift', 'yard', 'lure', 'grove', 'cool', 'tree', 'depave', 'sail', 'garden', 'bench', 'toilet', 'extra'].filter(m => ALT[k].use[m]).slice(0, 3).map(m => SHORT[m]).join(' + ') || '추가 수단 없음';
+  const siteOf = () => SITE[sel.id] || (sel && sel.id ? genSite(sel) : null);
+  const altFor = k => { const st = siteOf(); return st && st[k] ? Object.assign({}, ALT[k], st[k], { name: k + '안 · ' + st[k].short, site: st }) : ALT[k]; };
+  const hintOf = k => siteOf() && siteOf()[k] ? siteOf()[k].hint : ({ A: '녹음 가로수 + 초화 띠 + 길가 벤치', B: '녹음수 숲 + 포장 걷기 + 숲 쉼터', C: '꽃 정원 + 데크 그늘 쉼터' })[k];
   // ---------- 왜 만족도가 오르나 · 대상지 의도 점검 ----------
   const evS = k => CITE[k] ? CITE[k].s : k;
   function whyHTML(pl) {
@@ -1967,7 +2023,7 @@ export async function openTwin(o) {
     const costKeys = k => ({ walk: ['walk', 'wdeck'], gate: ['gate'], rgarden: ['rgarden'], fgarden: ['fgarden'], sign: [], yard: ['deck', 'lawn', 'bench'], bench: gk.includes('yard') ? [] : ['bench'], sail: ['sail'], tree: ['tree'], fog: ['fog'], tent: ['tent'], chair: ['chair'], lure: ['lure'], depave: ['depave', 'lawn'], garden: ['garden'], photo: ['photo'], toilet: ['toilet'] })[k] || [];
     const costG = k => { const ls = c.lines.filter(l => costKeys(k).includes(l.k) && l.lo != null); return ls.length ? wonR(ls.reduce((a, l) => a + l.lo, 0), ls.reduce((a, l) => a + l.hi, 0)) + (c.lines.some(l => costKeys(k).includes(l.k) && l.lo == null) ? ' + 견적' : '') : c.lines.some(l => costKeys(k).includes(l.k)) ? '견적 필요' : '0원'; };
     const ec = pl.d14.crowd, eh = pl.d14.heat, both = (a, b) => gk.includes(a) && gk.includes(b);
-    const PK = pl.park, pkTxt = PK ? PK.from.name + ' 15시 혼잡률 <b>' + pc(PK.r0) + ' → ' + pc(PK.r1) + '</b> · 박물관으로 약 ' + Math.round(PK.n) + '명' : '';
+    const PK = pl.park, pkTxt = PK ? PK.from.name + ' 15시 혼잡률 <b>' + pc(PK.r0) + ' → ' + pc(PK.r1) + '</b> · ' + pl.h.name + '(으)로 약 ' + Math.round(PK.n) + '명' : '';
     const effOf = k => k === 'walk' ? (PK ? pkTxt + ' (진입축·게이트 합친 효과)' : '데크 동선 — 점수 계산 밖') : k === 'gate' ? '발견성 — 점수 계산 밖, 진입부 보행 계수로 확인' : k === 'rgarden' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b>' + (PK ? ' · ' + pkTxt : '') : k === 'fgarden' ? (PK && !gk.includes('walk') ? pkTxt : '끌림·볼거리 — 점수 계산 밖') : k === 'sign' || k === 'yard' || k === 'lure' ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (both('sign', 'yard') ? ' (분산 안내·쉼터 확충 합친 효과)' : gk.includes('sign') && (pl.chairs || []).some(t => t.pop) ? ' (분산 안내·팝업 좌석 합친 효과)' : '') : k === 'sail' && pl.perYard ? '새로 펼친 쉼터 <b>' + pl.yards.length + '칸</b>을 차양 아래로 — 넓힌 자리가 한여름 땡볕 빈자리가 되지 않게(쉼터 한 칸 = 데크·차양·벤치 한 벌). 기존 잔디 전체 그늘은 B안 몫'
       : k === 'sail' || k === 'tree' || k === 'tent' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + (both('sail', 'tree') ? ' (그늘막·녹음수 합친 효과)' : '') : k === 'chair' && (pl.chairs || []).some(t => t.pop) ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (gk.includes('sign') ? ' (분산 안내와 합친 효과)' : '') + ' · 쉴 곳까지 평균 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm'
       : k === 'bench' || k === 'chair' ? '쉼터까지 평균 <b>' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm</b>' : k === 'fog' ? '폭염일 14시 체류공간 체감 <b>' + eh.b.feels + ' → ' + eh.a.feels + '℃</b> · 날씨 점수 ' + Math.round(eh.b.x) + ' → ' + Math.round(eh.a.x) + (gk.includes('tree') ? ' (녹음수 그늘과 합친 값)' : '') : k === 'depave' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b> · 지표온도 평균 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '점수 계산 밖 — 불만 대응';
@@ -2006,13 +2062,13 @@ export async function openTwin(o) {
           A.site ? ['개선 전략', ln(esc(A.strategy)), A.stratEv] : ['개선 전략', ln(esc(STRAT[picked] || A.strategy)), '관리 전략 분류 — ' + CITE.manning.s + ' 야외 휴양지 관리 전략 분류 응용(분류 명칭 원문 확인 필요)'],
           ['주요 수단', mL, '수단별 근거 — ' + mS],
           ['기대 효과', '<div class="ln big">만족도 ' + M.b.raw.toFixed(0) + ' → ' + M.a.raw.toFixed(0) + '점 (' + sg(dM) + ')</div>' + phys.map(t => ln(esc(t))).join(''), '대시보드 만족도 식(혼잡 .35·기상 .30·환경 .35 가중) · 혼잡 시나리오 ' + sg(dC) + ' / 폭염 시나리오 ' + sg(dH)],
-          ...(PK ? [['공원 전체 효과', ln(PK.from.name + ' 15시 혼잡률 ' + pc(PK.r0) + ' → ' + pc(PK.r1)) + ln('박물관으로 옮겨 오는 인원 약 ' + Math.round(PK.n) + '명'), 'Huff 모형 — 목적지 미정 ' + pc(LURE_FLEX) + '(팀 가정) × 끌림 비율 변화(박물관 끌림 ' + pl.h.pull.toFixed(2) + ' → ' + (pl.h.pull + PK.dU).toFixed(2) + ', 팀 가정) · 박물관 쪽 혼잡 증가는 위 만족도에 반영']] : []),
+          ...(PK ? [['공원 전체 효과', ln(PK.from.name + ' 15시 혼잡률 ' + pc(PK.r0) + ' → ' + pc(PK.r1)) + ln(pl.h.name + '(으)로 옮겨 오는 인원 약 ' + Math.round(PK.n) + '명'), 'Huff 모형 — 목적지 미정 ' + pc(LURE_FLEX) + '(팀 가정) × 끌림 비율 변화(끌림 ' + pl.h.pull.toFixed(2) + ' → ' + (pl.h.pull + PK.dU).toFixed(2) + ', 팀 가정) · 이곳 혼잡 증가는 위 만족도에 반영']] : []),
           ['사업비·기간', ln(esc(tot)) + ln(esc(A.period.replace('(가정)', '').trim())), '단가 출처 확인 ' + nSrc + '건' + (nEst ? ' · 팀 어림값 ' + nEst + '건' : '') + (nUnk ? ' · 견적 필요 ' + nUnk + '건' : '') + ' — 항목별 출처는 「자세히」'],
           A.site ? ['효과 검증', ln(esc(A.verify[0])), A.verify[1]] : ['효과 검증', ln(esc(String(M0.what).split(' — ')[0])), M0.fit === false ? M0.need : '시행 전후 · 비교 거점 대비 이중차분(DiD), 95% 신뢰구간']
         ];
         return '<h4 class="tw-h4">검토 요약</h4><table class="tw-sum"><tbody>' + rows.map(r => '<tr><th>' + r[0] + '</th><td>' + r[1] + '<p class="ev">' + esc(r[2]) + '</p></td></tr>').join('') + '</tbody></table>'; })() +
       // ② 이곳의 문제
-      '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (A.site ? A.site.diag.map(d => '<li><b>' + esc(d[0]) + '</b><small>' + esc(d[1]) + ' · 공개 자료 조사</small></li>').join('') + '<li><b>대시보드 측정값(참고)</b><small>' + esc(probs.map(r => r.now).join(' · ') || '기준 초과 없음') + ' — 혼잡률은 수용 150명 가정, 쉼터 거리는 OSM 벤치 누락 가능(현장 확인 필요)</small></li>' : '') + (A.site ? '' : rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '점 · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
+      '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (A.site ? A.site.diag.map(d => '<li><b>' + esc(d[0]) + '</b><small>' + esc(d[1]) + ' · ' + (A.site.diagTag || '공개 자료 조사') + '</small></li>').join('') + (A.site.gen ? '' : '<li><b>대시보드 측정값(참고)</b><small>' + esc(probs.map(r => r.now).join(' · ') || '기준 초과 없음') + ' — 혼잡률은 수용 150명 가정, 쉼터 거리는 OSM 벤치 누락 가능(현장 확인 필요)</small></li>') : '') + (A.site ? '' : rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '점 · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
       (A.site ? '' : probs.length ? probs.map(r => '<li><b>' + r.k + ' — ' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></li>').join('') : '<li><b>기준을 넘는 문제 없음</b></li>') + '</ul>' +
       // ③ 그래서 이렇게 — 수단마다 한 덩어리
       '<h4 class="tw-h4">그래서 이렇게 고칩니다 <small>번호 = 오른쪽 화면 번호</small></h4>' +
@@ -2095,7 +2151,7 @@ export async function openTwin(o) {
   function labelsHTML() { labs.innerHTML = hubs.map(h => '<button type="button" class="tw-lab' + (h.id === sel.id ? ' on' : '') + '" data-h="' + h.id + '">' + esc(h.name) + ' <em style="color:' + (h.pct == null ? '#aab' : pctCss(h.pct)) + '">' + (h.pct == null ? '평가 없음' : '😊' + Math.round(h.pct) + '점') + '</em> <b></b></button>').join(''); }
   function labelScores() { [...labs.children].forEach((el, k) => { const h = hubs[k], pl = plans[h.id]; let t = ''; if (h.id === sel.id && pl && !bare()) { const e = evNow(pl, hour); t = e.b.raw.toFixed(0) + '→' + e.a.raw.toFixed(0) + '점'; } else t = (scn === MIX ? (baseSat(h, SCN.crowd, hour) + baseSat(h, SCN.heat, hour)) / 2 : baseSat(h, scn, hour)).toFixed(0) + '점'; el.querySelector('b').textContent = t; el._w = 0; }); }
   const NAME = { yard: '쉼터 확충', depave: '포장 걷어내기', fog: '쿨링포그', sign: '시민 화면 분산', sail: '대형 차양', tree: '녹음수', tent: '폭염일 천막', chair: '이동식 의자', lure: '유인 정원', bench: '쉼터 벤치', garden: '계절 정원', photo: '포토존', toilet: '화장실', gate: '진입 게이트', rgarden: '여과 정원' };
-  const nameOf = g => g.k === 'walk' ? (g.items[0].trail ? '숲길' : g.items[0].deck ? '데크 길' : '녹음 진입축') : g.k === 'fgarden' ? (g.items[0].big ? '꽃 정원' : g.items[0].wood ? '숲 가장자리 야생화' : '초화·그라스 띠') : NAME[g.k] || (FAC[g.k] || {}).label || g.k;
+  const nameOf = g => g.k === 'walk' ? (g.items[0].trail ? '숲길' : g.items[0].deck ? '데크 길' : plans[sel.id] && plans[sel.id].outflow ? '그늘 산책길' : '녹음 진입축') : g.k === 'fgarden' ? (g.items[0].big ? '꽃 정원' : g.items[0].wood ? '숲 가장자리 야생화' : '초화·그라스 띠') : NAME[g.k] || (FAC[g.k] || {}).label || g.k;
   function numsHTML() { const pl = plans[sel.id]; nums.innerHTML = pl && !bare() ? pl.G.map((g, k) => '<span class="tw-num' + (['garden', 'photo', 'toilet'].includes(g.k) ? ' ex' : '') + '">' + NUM[k] + '<i class="nm">' + esc(nameOf(g)) + '</i></span>').join('') : ''; }
   let blocks = [];
   function layoutBlocks() { blocks = (REVIEW ? ['.tw-pop:not([hidden])', '.tw-top', '.tw-time'] : ['.tw-left', '.tw-right', '.tw-top', '.tw-time']).map(s => ui.querySelector(s)).filter(Boolean).map(e => e.getBoundingClientRect()); layoutViews(); }
@@ -2125,7 +2181,7 @@ export async function openTwin(o) {
     if (pl && bare()) { scatter('L', pl.stay0.map(i => [i, Math.max(40, (1 - TR[i]) * CELL_M2)]), 101 + hubs.indexOf(sel)); scatter('R', pl.stay0.map(i => [i, Math.max(40, (1 - TR[i]) * CELL_M2)]), 101 + hubs.indexOf(sel)); shadowDirty(); numsHTML(); refresh(); labDirty = true; return; }
     { const vr = ui.querySelector('.tw-vl[data-s="R"]'); if (vr) { vr.textContent = altFor(alt).name + ' · ' + (altFor(alt).site && alt === 'A' ? '진입축 시점' : '') + ({ A: altFor(alt).site ? '' : '눈높이 시점', B: '측면 시점', C: '조감 시점' })[alt]; vr.style.background = { A: '#78c8ff', B: '#ffc440', C: '#6af5b0' }[alt]; vr.style.color = '#0c1714'; } }
     if (pl) {
-      pl.yards.forEach(y => { if (!pl.site && y.surf !== 'deck') { const m = model('patch', { r: 10.5, seed: y.cell + 5, glade: true }); m.position.set(y.x, 0, -y.y); itemsG.add(m); if (!y.depave) { const g2 = new THREE.Group(); bench(g2, -3.2, 1.5, 0); bench(g2, 3.2, -1.5, Math.PI); g2.position.set(y.x, 0, -y.y); itemsG.add(g2); } return; } if (!pl.site) { itemsG.add(yardMesh(y)); return; } if (pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, floor: !!y.depave, glade: !y.depave }); m.position.set(y.x, 0, -y.y); itemsG.add(m); return; } itemsG.add(yardMesh(y)); itemsG.add(haloMesh(y.x, y.y, 21, 21, 0)); });
+      pl.yards.forEach(y => { if (y.surf === 'deck') { itemsG.add(yardMesh(y)); return; } if (!pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, glade: true }); m.position.set(y.x, 0, -y.y); itemsG.add(m); if (!y.depave) { const g2 = new THREE.Group(); bench(g2, -3.2, 1.5, 0); bench(g2, 3.2, -1.5, Math.PI); g2.position.set(y.x, 0, -y.y); itemsG.add(g2); } return; } if (!pl.site) { itemsG.add(yardMesh(y)); return; } if (pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, floor: !!y.depave, glade: !y.depave }); m.position.set(y.x, 0, -y.y); itemsG.add(m); return; } itemsG.add(yardMesh(y)); itemsG.add(haloMesh(y.x, y.y, 21, 21, 0)); });
       (pl.ribbons || []).forEach(rb => { itemsG.add(ribbonMesh(rb.pts, rb.w + .9, MEADOW, .045, 3)); if (rb.deck) { const dk = ribbonMesh(rb.pts, rb.w, DECKS, .42, 0), ed = ribbonMesh(rb.pts, rb.w + .25, DECKE, .3, 0); dk.castShadow = ed.castShadow = true; itemsG.add(ed, dk); } else itemsG.add(ribbonMesh(rb.pts, rb.w, PATHF, .08, 4)); });
       hidePlantsOnPaths(pl);
       pl.shade.concat(pl.benches, pl.chairs || [], pl.extra, pl.fog || [], pl.lure ? [pl.lure.item] : []).forEach(t => { if (t.k === 'tree' && !t.nat) { const hh = Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1; Object.assign(t, { nat: true, sz: .75 + hh * .5, tint: Math.floor(hh * 7) % 3, rot: hh * 6.28 }); } const m = model(t.k, t); m.position.set(t.x, 0, -t.y); m.rotation.y = t.rot; if (t.sz) m.scale.setScalar(t.sz); itemsG.add(m); if (t.k === 'tree' || pl.site || true) return; const s = t.k === 'sail' ? 11 : t.k === 'lure' ? 16 : t.k === 'garden' ? 10 : 7; itemsG.add(haloMesh(t.x, t.y, s, s, t.rot)); });
