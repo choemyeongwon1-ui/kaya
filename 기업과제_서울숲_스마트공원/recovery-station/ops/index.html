@@ -1110,7 +1110,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     var gC = ENG.gainOf(set.C), gr = ENG.gradeOf(h.id), isOk = gr.key === 'ok', rec = (isOk || gC < .5) ? null : ENG.finalAlt(set, h.id);
     var row = function (k) { var pl = set[k], g = ENG.gainOf(pl);
       return '<button type="button" class="abc-s' + (k === rec ? ' rec' : '') + '" data-tw="' + h.id + '" data-alt="' + k + '"><span class="abc-b k' + k + '">' + k + ' ' + esc(ENG.ALT[k].short) + '</span><b class="' + (g > .5 ? 'up' : '') + '">' + f1s(g) + '점</b><small>' + esc(ENG.costTxt(ENG.costOf(pl))) + ' · ' + esc(ENG.ALT[k].period) + '</small>' + (k === rec ? '<em>추천</em>' : '') + '</button>'; };
-    return '<section class="abc"><h4>개선안 요약 <span class="abc-b gr ' + gr.cls + '">' + esc(gr.label) + '</span></h4>' +
+    return '<section class="abc"><h4>개선안 요약 <span class="abc-b gr ' + gr.cls + '">' + esc(gr.label) + '</span><small style="font-weight:500;font-size:11px;opacity:.6;margin-left:6px">방문객 평가 기준</small></h4>' +
       ['A', 'B', 'C'].map(row).join('') +
       '<div class="note">' + (isOk ? '만족이 확인된 곳이라 추천안 없음 — 아래 안은 참고용. ' : gC < .5 ? 'C안도 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
   }
