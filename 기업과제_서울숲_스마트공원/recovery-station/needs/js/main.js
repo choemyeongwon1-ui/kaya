@@ -52,10 +52,9 @@ function renderShell() {
       h('div', { class: 'brand-mark' }, (() => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = '<path d="M12 2.5 19 13h-3.6l4.6 7.5H4L8.6 13H5z"/>'; return s; })()),
       h('div', null, h('div', { class: 'brand-title' }, '서울숲, 머무는 숲'), h('div', { class: 'brand-sub' }, '성수에서 사지 않아도 머물 수 있는 단 하나의 숲'))),
     h('nav', { class: 'tabs goals-nav', 'aria-label': '목표 선택' },
-      h('a', { class: 'tab', href: '../#home' }, '소개'),
-      h('a', { class: 'tab goal-tab g1', href: '../#citizen' }, h('span', { class: 'tab-n' }, '1'), '실시간 탐색'),
-      h('a', { class: 'tab goal-tab g2', href: '../#expert' }, h('span', { class: 'tab-n' }, '2'), '취약지역 개선'),
-      h('a', { class: 'tab goal-tab g3', href: './', 'aria-current': 'page', 'aria-selected': 'true' }, h('span', { class: 'tab-n' }, '3'), '맞춤형 추천')),
+      h('a', { class: 'tab', href: '../#home' }, '소개'),   // 메인 대시보드 위쪽 메뉴와 같게
+      h('a', { class: 'tab goal-tab g1', href: './tour.html' }, h('span', { class: 'tab-n' }, '1'), '맞춤 코스 추천'),
+      h('a', { class: 'tab goal-tab g2', href: '../ops/index.html' }, h('span', { class: 'tab-n' }, '2'), '만족도')),
     h('div', { class: 'spacer' }), h('div', { class: 'meta-bar' }, themeBtn)));
   const when = app.now.date.toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const live = app.scenario === 'live' && app.time === 'now';

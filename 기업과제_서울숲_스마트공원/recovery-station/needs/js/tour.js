@@ -21,7 +21,7 @@ import { mountBasics } from './basics.js?v=7';   // 지도 기본 정보(화장�
 import { fetchLiveCrowd, fmtPeople } from './live.js';
 import { fetchPrograms, upcomingPrograms, pickPrograms, genericPlace } from './programs.js';
 import { mountTreeCam, clearTreePins } from './trees.js?v=13';   // 「이 나무 뭐지?」 카메라로 수종 알아보기
-import { refreshFlow, drawFlow, clearFlow, soonBusy, surges, roadJam, recordAuto, autoCard, SURGE_MIN, SURGE_X } from './cityflow.js?v=23';   // 30분 뒤 예측(역 하차 급증·서울시 예측)
+import { refreshFlow, drawFlow, clearFlow, soonBusy, surges, roadJam, recordAuto, autoCard, SURGE_MIN, SURGE_X } from './cityflow.js?v=24';   // 30분 뒤 예측(역 하차 급증·서울시 예측)
 
 const L = window.L;
 const root = document.getElementById('tour');

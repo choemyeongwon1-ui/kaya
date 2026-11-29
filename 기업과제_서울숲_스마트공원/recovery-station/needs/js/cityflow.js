@@ -63,13 +63,14 @@ export const roadJam = () => {
  *  둘 다 아니면 '지금처럼'. 역 하차 → 공원 도착까지 20~30분으로 봄(잠정, 검증 필요) */
 export function soonBusy(live) {
   const sg = surges(), hits = sg.filter(s => s.hit);
+  const calm = sg.length && sg.every(s => Math.round(s.off10) === 0) ? '지금은 역에서 내리는 사람이 거의 없어요' : '역에서 내리는 사람이 평소 수준이에요';   // 새벽처럼 0명이면 '평소 수준'이 어색해서
   const subTxt = sg.length ? sg.map(s => `${s.name}역 ${Math.round(s.off10)}명`).join(' · ') + ' (10분간 내림)' : '';
   if (hits.length) return { hot: true, head: '30분 뒤 서울숲이 붐빌 수 있어요', text: hits.map(s => `${s.name}역에서 내리는 사람이 직전보다 ${(s.off10 / Math.max(s.before, 1)).toFixed(1)}배 늘었어요`).join(' · '), src: `${subTxt} · 서울시 실시간 도시데이터` };
-  if (!live?.level) return sg.length ? { hot: false, head: '30분 뒤에도 지금과 비슷해요', text: '역에서 내리는 사람이 평소 수준이에요', src: subTxt } : null;
+  if (!live?.level) return sg.length ? { hot: false, head: '30분 뒤에도 지금과 비슷해요', text: calm, src: subTxt } : null;
   const cur = LV.indexOf(live.level);
   const up = (live.forecast ?? []).slice(0, 3).find(f => LV.indexOf(f.level) > cur);
   if (up) return { hot: true, head: `${+String(up.time).slice(11, 13)}시쯤 서울숲이 붐빌 수 있어요`, text: `「${live.level}」 → 「${up.level}」`, src: `서울시 혼잡 예측${subTxt ? ` · ${subTxt}` : ''}` };
-  return { hot: false, head: `30분 뒤에도 「${live.level}」일 거예요`, text: sg.length ? '역에서 내리는 사람이 평소 수준이에요' : '서울시 예측에서도 더 붐비지 않아요', src: `${subTxt ? `${subTxt} · ` : ''}서울시 실시간 도시데이터` };
+  return { hot: false, head: `30분 뒤에도 「${live.level}」일 거예요`, text: sg.length ? calm : '서울시 예측에서도 더 붐비지 않아요', src: `${subTxt ? `${subTxt} · ` : ''}서울시 실시간 도시데이터` };
 }
 
 /* ---------- ① 성수 → 서울숲 흐름 ----------
