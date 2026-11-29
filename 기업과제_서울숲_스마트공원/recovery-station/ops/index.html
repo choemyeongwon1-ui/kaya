@@ -981,11 +981,11 @@ body.tw-full>*:not(.tw){visibility:hidden}
     var bars = day.map(function (v, i) { var hh = v / 100 * 56; return '<rect data-h="' + (i + 6) + '" x="' + (i * bw + .6).toFixed(2) + '" y="' + (60 - hh).toFixed(1) + '" width="' + (bw - 1.2).toFixed(2) + '" height="' + hh.toFixed(1) + '" rx="1" fill="' + satTone(v)[0] + '" opacity="' + (i + 6 === S.hour ? 1 : .4) + '"><title>' + (i + 6) + '시 ' + v + '점</title></rect>'; }).join('');
     function cb(label, v, why) { return '<div><span>' + label + '</span><span class="bar"><i style="width:' + v + '%;background:' + satTone(v)[0] + '"></i></span><b>' + v + '</b><span class="why">' + why + '</span></div>'; }
     var facts = zoneRow(h.legal) + (h.extra ? '<div><span>추가 거점</span><p><b>' + h.what + '</b><small>위치는 OpenStreetMap(' + h.src + ') · 수용 인원과 끌림은 가정값(현장 계수 뒤 보정)</small></p></div>' : '');
-    $('dBody').innerHTML = '<div class="comp">' +
+    $('dBody').innerHTML = (h.envN ? twinHTML(h).replace('<section class="tw-entry">', '<section class="tw-entry" style="margin:0 0 14px">') : '') + '<div class="comp">' +
       cb('밀도 쾌적', s.dens, h.people.toLocaleString() + ' / ' + h.capacity.toLocaleString() + '명 (' + crowdTone(h.ratio) + ' ' + Math.round(h.ratio * 100) + '%)' + (h.extra ? ' · 가정' : '')) +
       cb('날씨 쾌적', s.wx, wxWhyText(h, w)) +
       cb('주변 환경', s.env, h.envN ? '20m 칸 ' + h.envN + '개 · 취약도 ' + h.vuln.toFixed(1) + ' · 수목 ' + Math.round(h.tree * 100) + '%' : '격자 밖 · 기본값') +
-      '</div>' + (h.envN ? abcHTML(h) + twinHTML(h) : '') +
+      '</div>' + (h.envN ? abcHTML(h) : '') +
       '<svg class="spark" viewBox="0 0 100 62" preserveAspectRatio="none" role="img" aria-label="' + h.name + ' 시간대별 예상 만족도">' + bars + '<line x1="0" x2="100" y1="' + cutY.toFixed(1) + '" y2="' + cutY.toFixed(1) + '" stroke="#f1f7f3" stroke-opacity=".6" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>' +
       '<div class="note">6시~22시 예상 만족도 흐름 · 짙은 막대 = ' + S.hour + '시 · 점선 = 관리 기준(' + CUT + '점). 막대를 누르면 그 시각으로 옮깁니다.</div>' +
       (facts ? '<div class="facts">' + facts + '</div>' : '');
