@@ -384,7 +384,7 @@ function glowTex() {
 export async function openTwin(o) {
   applyAltEdits(loadAltEdits());
   const xy = o.xy, low = !!o.low, M = o.model;
-  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=57'; document.head.appendChild(l); }
+  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=58'; document.head.appendChild(l); }
   const root = document.createElement('div'); root.className = 'tw'; root.innerHTML = '<div class="tw-load"><i></i><span>디지털트윈을 불러오는 중…</span></div>'; if (!o.headless) document.body.appendChild(root);
   if (!M || !M.sat) { root.remove(); throw new Error('만족도 모형(model) 수신 실패'); }
 
@@ -1803,7 +1803,8 @@ export async function openTwin(o) {
       '<p>' + verdict + '</p><div class="two"><span>붐빌 때 <b class="' + (dC > .5 ? 'up' : '') + '">' + sg(dC) + '</b></span><span>더울 때 <b class="' + (dH > .5 ? 'up' : '') + '">' + sg(dH) + '</b></span></div>' +
       '<div class="meta"><span>비용 <b>' + esc(tot) + '</b></span>' + (perPt ? '<span>1점당 <b>' + esc(perPt) + '</b></span>' : '') + '<span>기간 <b>' + esc(A.period.replace('(가정)', '').trim()) + '</b></span></div></section>' +
       // ①-2 이 안의 논리 — 바꾸는 것 · 움직이는 요인 · 설치 뒤 확인 지표
-      '<h4 class="tw-h4">이 안의 논리 <small>' + esc(A.q) + '를 바꿈 · ' + esc(A.lever) + '</small></h4><ul class="tw-prob">' + (A.kpi || []).map(x => '<li><b>' + esc(x[0]) + ' → ' + esc(x[1]) + '</b><small>확인: ' + esc(x[2]) + '</small></li>').join('') + '</ul>' +
+      '<h4 class="tw-h4">이 안의 논리</h4><div class="tw-logic"><div><span>바꾸는 것</span><b>' + esc(A.q) + '</b></div><div><span>움직이는 요인</span><b>' + esc(String(A.lever).split(' — ')[0]) + '</b>' + (String(A.lever).includes(' — ') ? '<small>' + esc(String(A.lever).split(' — ').slice(1).join(' — ')) + '</small>' : '') + '</div></div>' +
+      '<div class="tw-kpih">설치 뒤 이렇게 확인 <small>성과지표 ' + (A.kpi || []).length + '개</small></div><ol class="tw-kpi">' + (A.kpi || []).map((x, i) => '<li><i>' + (i + 1) + '</i><div><b>' + esc(x[0]) + '</b><em>목표 · ' + esc(x[1]) + '</em><small>확인 · ' + esc(x[2]) + '</small></div></li>').join('') + '</ol>' +
       // ② 이곳의 문제
       '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '점 · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
       (probs.length ? probs.map(r => '<li><b>' + r.k + ' — ' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></li>').join('') : '<li><b>기준을 넘는 문제 없음</b></li>') + '</ul>' +
