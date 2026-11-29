@@ -472,7 +472,7 @@ export async function openTwin(o) {
     let shift = null, added = 0; const yards = [];
     if (crowdOn) {
       // ① 분산: 450m 안, 같은 시각 혼잡률 55% 이하인 거점으로 실시간 안내
-      const nb = hubs.filter(g => g !== h && g.cap > 0).map(g => ({ g, r: demand(g, SCN.crowd, 14, 0), d: Math.hypot(g.x - h.x, g.y - h.y) })).filter(q => q.d < NB_R && q.r <= NB_FREE).sort((a, b) => a.r - b.r || a.d - b.d)[0];
+      const nb = hubs.filter(g => g !== h && g.cap > 0).map(g => ({ g, r: demand(g, SCN.crowd, SCN.crowd.hr, 0), d: Math.hypot(g.x - h.x, g.y - h.y) })).filter(q => q.d < NB_R && q.r <= NB_FREE).sort((a, b) => a.r - b.r || a.d - b.d)[0];
       if (nb && opt.shift) { const n = Math.min(SHIFT * ppl14, (CROWD_CUT - nb.r) * nb.g.cap); if (n >= 5) { const rt = route(h, nb.g); shift = { to: nb.g, n, share: n / ppl14, rTo: nb.r, rTo1: nb.r + n / nb.g.cap, len: rt.len, pts: rt.pts }; } }
       // ①' 450m 안에 여유 거점이 없으면: 혼잡 예보·앱 알림으로 피크(15시 전후) 방문을 다른 시간대로 분산(비율은 같은 가정값)
       if (!shift && opt.shift && opt.timeShift && ppl14 * SHIFT >= 5) shift = { to: null, time: true, n: SHIFT * ppl14, share: SHIFT, len: 0, pts: [[h.x, h.y]] };
@@ -571,7 +571,7 @@ export async function openTwin(o) {
   const gainOf = pl => pl ? ((pl.d14.crowd.a.raw - pl.d14.crowd.b.raw) + (pl.d14.heat.a.raw - pl.d14.heat.b.raw)) / 2 : 0;
   const KS0 = ['A', 'B', 'C'];
   // ---------- 점수 상승 근거: 단계별 분해 · 가정 민감도 · 사후 검증 기준 ----------
-  const gainV = (pl, v) => { const c = evalHub(pl, SCN.crowd, 14, v), hh = evalHub(pl, SCN.heat, 14, v); return ((c.a.raw - c.b.raw) + (hh.a.raw - hh.b.raw)) / 2; };
+  const gainV = (pl, v) => { const c = evalHub(pl, SCN.crowd, SCN.crowd.hr, v), hh = evalHub(pl, SCN.heat, SCN.heat.hr, v); return ((c.a.raw - c.b.raw) + (hh.a.raw - hh.b.raw)) / 2; };
   const SHADE_EQ = .4 * Math.max(0, SCN.heat.w.feels - 26);   // 그늘 거점 계수(더위 감점 ×.6)를 폭염 시나리오 체감온도 감소로 환산: 1℃당 7점 × 40% ÷ 7 = .4℃/℃
   const WALT = [{ n: '같은 가중치(⅓씩)', w: { dens: 1 / 3, wx: 1 / 3, env: 1 / 3 } }, { n: '붐빔 중시(.45/.25/.30)', w: { dens: .45, wx: .25, env: .30 } }, { n: '날씨 중시(.25/.45/.30)', w: { dens: .25, wx: .45, env: .30 } }, { n: '환경 중시(.30/.25/.45)', w: { dens: .30, wx: .25, env: .45 } }];
   const SENS = [
