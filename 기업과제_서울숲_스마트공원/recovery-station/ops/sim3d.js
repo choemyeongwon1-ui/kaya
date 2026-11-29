@@ -80,7 +80,11 @@ const PILOT = [];
 // 검정력 80%·유의수준 5%(양측), 최소 의미 효과 = 만족 비율 +15%p(팀 가정) — 두 비율 비교 표본식(Fleiss 외 2003, 정규 근사)
 const MDE = .15, ZA = 1.96, ZB = .8416;
 const nTwoProp = (p1, p2) => Math.ceil(Math.pow(ZA * Math.sqrt(2 * ((p1 + p2) / 2) * (1 - (p1 + p2) / 2)) + ZB * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)), 2) / Math.pow(p2 - p1, 2));
-const FIELD = { hours: 3, perHour: 10 };   // 현장 설문 가정: 주말 하루 14~17시, 시간당 10명 응답(가정 — 첫 주말 실측으로 교체)
+const FIELD = { hours: 3, perHour: 10 };
+// 현장 표본 계수(주제서: 거점 수를 좁혀 표본 계수) — 13~17시 15분 간격 = 하루 16회, 계수 변동계수 25%(가정 — 첫 주말 계수로 교체)
+const COUNT = { perDay: 16, cv: .25 };
+// 만족 비율 95% 신뢰구간(Wilson) — 적은 표본에서도 구간이 0~1 밖으로 안 나감
+const wilson = (k, n) => { if (!n) return [0, 1]; const p = k / n, z = ZA, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, w = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - w), Math.min(1, c + w)]; };   // 현장 설문 가정: 주말 하루 14~17시, 시간당 10명 응답(가정 — 첫 주말 실측으로 교체)
 const GRADE = {
   confirmed: { label: '문제 확인', act: '측정치가 이용자 불만을 뒷받침함 — 시설 대안(B·C) 검토 근거 있음', cls: 'g-conf' },
   perception: { label: '인식 문제', act: '만족도는 낮으나 측정치는 정상 범위 — 운영·안내(A안) 중심 검토 권장', cls: 'g-perc' },
@@ -1627,17 +1631,44 @@ export async function openTwin(o) {
       : '시설이라 시범 설치는 어려움 → 설치 전 4주·설치 후 4주를 같은 계절에 비교(설치 시점 = 시행 첫날). 그 전에는 이미 그늘·쉼터가 있는 비슷한 거점과 같은 체감온도 구간 만족을 비교해 방향을 확인';
     return { h, k, p1, p2, n1, nCell, ctrl, recv, far: !!far.length, pace, appWeeks, fieldDays, pil, res, how, nNow: p ? p.n : 0 };
   }
+  // ① 원리 — 만족 자료 없이 지금 측정·계산할 수 있는 지표로, 이 안이 노리는 요인이 실제로 움직이는지
+  function mechOf(pl) {
+    const k = pl.alt, ec = pl.d14.crowd, eh = pl.d14.heat;
+    if (k === 'A') {
+      const d = ec.b.ratio > 0 ? 1 - ec.a.ratio / ec.b.ratio : 0, n = d >= .05 ? 2 * Math.ceil(2 * Math.pow(ZA + ZB, 2) * COUNT.cv * COUNT.cv / (d * d)) : null;
+      if (!n) return { what: '거점 체류 인원', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio), need: '예측 감소가 5% 미만 — 이 거점은 A안이 노리는 요인(수요 분산)의 여지가 작음, A안 부적합', when: '지금 계산으로 판단 완료', fit: false };
+      return { what: '거점 체류 인원 — 현장 표본 계수(13~17시 15분 간격), 시범 거점과 비교 거점을 같은 날 함께', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '(−' + Math.round(d * 100) + '%)',
+        need: n ? '전·후 각 ' + n + '회 계수 = 주말 ' + Math.ceil(n / COUNT.perDay) + '일씩(변동계수 ' + Math.round(COUNT.cv * 100) + '% 가정, 비교 거점 보정 2배)' : '예측 감소가 5% 미만이라 계수로 가려내기 어려움 — 이 거점에선 A안 우선순위 낮음',
+        when: '지금 가능 — 주말 오후면 계절과 관계없이 분산 안내 호응을 볼 수 있음(혼잡 수준은 여름보다 낮음)' };
+    }
+    if (k === 'B' && eh.a.s - eh.b.s < .05 && eh.b.feels - eh.a.feels < .5) return { what: '체류공간 그늘·체감', pred: '모형 예측: 폭염일 14시 그늘 ' + pc(eh.b.s) + ' · 체감 ' + eh.b.feels + '℃ — 거의 안 바뀜', need: '이 거점은 B안이 노리는 요인(그늘·체감)이 이미 충족되거나 더 낮출 여지가 없음 — B안 부적합, 다른 안 검토', when: '지금 계산으로 판단 완료', fit: false };
+    if (k === 'B') return { what: '체류공간 그늘·체감 — 맑은 날 13~15시, 기존 나무 그늘 3곳·양지 3곳에서 흑구온도 측정(15분 간격)', pred: '모형 예측: 폭염일 14시 그늘 ' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + ' · 체감 ' + eh.b.feels + ' → ' + eh.a.feels + '℃',
+      need: '하루 측정으로 그늘·양지 차이 확인 — 모형이 쓰는 그늘 효과가 이 자리에서도 맞는지 대조(서울숲 실측 선행연구: ' + CITE.cho22.s + ')',
+      when: '그늘 비율은 지금 계산 완료(태양 위치) · 흑구온도는 6~8월 맑은 날' };
+    return { what: '수용 인원·쉼터 거리 — 설계 도면으로 먼저 확인, 설치 뒤 현장 계수', pred: '모형 예측: 수용 ' + Math.round(ec.b.cap) + ' → ' + Math.round(ec.a.cap) + '명 · 쉼터까지 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm',
+      need: '도면 면적 ÷ 1인 면적(가정)으로 바로 계산 — 설치 뒤 피크 시간 계수 2일로 확인',
+      when: '지금 가능(도면 단계)' };
+  }
   function verifyHTML(pl) {
-    const V = verifyPlan(pl), pc0 = v => Math.round(v * 100) + '%', q = rat.quality;
+    const V = verifyPlan(pl), M0 = mechOf(pl), pc0 = v => Math.round(v * 100) + '%', q = rat.quality, p = P[pl.h.id];
     const li = (b, sm) => '<li><b>' + b + '</b><small>' + sm + '</small></li>';
-    return '<h4 class="tw-h4">효과 검증 설계 <small>예측이 아니라 측정으로 — 비교 거점을 둔 전후 비교(이중차분)</small></h4><ul class="tw-prob">' +
-      li('시범 방법', esc(V.how)) +
-      li('비교 거점 — ' + esc(V.ctrl ? V.ctrl.name : '없음'), esc(V.ctrl ? '같은 유형(' + ({ outdoor: '야외', shade: '숲 그늘', indoor: '실내' })[V.h.type] + ')·지금 만족 비율이 가장 비슷한 곳' + (V.far ? ', ' + NB_R + 'm 넘게 떨어져 분산 인원이 섞이지 않음' : ' (멀리 떨어진 후보가 없어 분산 인원이 섞일 수 있음)') + (V.recv ? ' · 분산을 받는 곳(' + (hubs.find(g => g.id === V.recv) || {}).name + ')은 제외' : '') + ' — 날씨·계절·요일 영향을 걸러냄' : '같은 유형의 평가 있는 거점이 없음')) +
-      li('필요한 표본 — 기간·거점마다 ' + V.nCell + '건', esc('지금 만족 ' + pc0(V.p1) + (V.nNow >= MIN_N ? '' : '(평가 ' + MIN_N + '건 미만이라 60% 가정)') + ' → ' + pc0(V.p2) + '(+' + Math.round(MDE * 100) + '%p, 팀이 정한 최소 의미 효과)를 검정력 80%·유의수준 5%로 가려내려면 두 비율 비교 ' + V.n1 + '건 × 비교 거점 보정 2배. 전·후 × 시범·비교 4칸 = 총 ' + V.nCell * 4 + '건')) +
-      li('걸리는 기간', esc((V.appWeeks ? '앱 도착 평가만으로: 칸마다 약 ' + V.appWeeks + '주(최근 28일 하루 ' + V.pace.toFixed(1) + '건 속도)' : '앱 도착 평가 속도를 아직 알 수 없음') + ' · 현장 설문을 함께 하면: 칸마다 주말 ' + V.fieldDays + '일(하루 ' + FIELD.hours + '시간 × 시간당 ' + FIELD.perHour + '명 가정)')) +
-      li('판정 규칙(미리 정함)', esc('효과 = (시범 거점 후−전) − (비교 거점 후−전). 95% 신뢰구간 아래 끝이 0보다 크면 「올랐다」, 0을 포함하면 「판단 불가」 — 결과를 보고 기준을 바꾸지 않음')) +
-      (V.res ? li('결과 — ' + esc(V.res.txt), esc(V.res.eff == null ? '전 ' + V.res.c.tPre.n + '·' + V.res.c.cPre.n + '건 / 후 ' + V.res.c.tPost.n + '·' + V.res.c.cPost.n + '건' : '효과 ' + (V.res.eff >= 0 ? '+' : '') + Math.round(V.res.eff * 100) + '%p (95% 구간 ' + Math.round(V.res.lo * 100) + ' ~ ' + Math.round(V.res.hi * 100) + '%p) · 가장 적은 칸 ' + V.res.minN + '건 / 필요 ' + V.nCell + '건' + (V.res.done ? '' : ' · 진행 중'))) : li('결과', '시범 시작 전 — sim3d.js의 PILOT에 시작일을 넣으면 여기서 자동 계산')) +
-      (q ? li('자료 품질', esc('최근 90일 평가 ' + q.all + '건 중 공원 안 ' + q.onsite + ' · 공원 밖 ' + q.offsite + '(분석 제외) · 위치 모름 ' + q.unknown + ' — 위치 모름이 많으면 시험 응답이 섞였을 수 있음')) : '') + '</ul>';
+    // ② 문제 확정: 만족 비율 95% 구간 위쪽 끝이 기준(60%) 아래인지 — 아니면 몇 건 더 필요한지
+    let st2;
+    if (!p || !p.n) st2 = ['평가 없음', '첫 평가부터 자동 집계 — 그 전까지는 ①의 측정 지표로만 판단'];
+    else { const ci = wilson(p.good, p.n), ph = p.good / p.n;
+      if (ci[1] < SAT_CUT / 100) st2 = ['문제 확정 — 만족 ' + pc0(ph) + ' (95% 구간 ' + pc0(ci[0]) + '~' + pc0(ci[1]) + ', ' + p.n + '건)', '구간 전체가 기준 ' + SAT_CUT + '% 아래 — 우연이 아닌 낮은 만족'];
+      else if (ph >= SAT_CUT / 100) st2 = ['기준 위 — 만족 ' + pc0(ph) + ' (' + p.n + '건)', '이용자 평가로는 문제 아님 — ①의 측정 지표가 기준을 넘을 때만 예방적으로 추진'];
+      else { let m = p.n; while (m < 600 && wilson(Math.round(ph * m), m)[1] >= SAT_CUT / 100) m++;
+        if (m >= 600) st2 = ['확정 어려움 — 만족 ' + pc0(ph) + ' (95% 구간 ' + pc0(ci[0]) + '~' + pc0(ci[1]) + ', ' + p.n + '건)', '기준 ' + SAT_CUT + '%와 거의 같아 평가를 더 모아도 결론이 잘 안 남 — ①의 측정 지표로 판단'];
+        else
+        st2 = ['아직 확정 못 함 — 만족 ' + pc0(ph) + ' (95% 구간 ' + pc0(ci[0]) + '~' + pc0(ci[1]) + ', ' + p.n + '건)', '같은 비율이 이어지면 약 ' + (m - p.n) + '건 더 모이면 확정' + (V.pace > 0 ? '(지금 속도로 약 ' + Math.ceil((m - p.n) / V.pace) + '일)' : '')]; } }
+    return '<h4 class="tw-h4">어떻게 확인하나 <small>만족 자료가 없어도 ①부터 시작 · 자료가 쌓이면 ②·③으로</small></h4><ul class="tw-prob">' +
+      li('① 원리 확인 — ' + esc(M0.what), esc(M0.pred + ' · ' + M0.need + ' · ' + M0.when)) +
+      li('② 문제 확정 — ' + esc(st2[0]), esc(st2[1] + ' · 공원 밖 응답 제외' + (q ? '(위치 모름 ' + q.unknown + '/' + q.all + '건)' : ''))) +
+      li('③ 효과 확정 — 비교 거점(' + esc(V.ctrl ? V.ctrl.name : '없음') + ')을 둔 전후 비교', esc((V.res ? V.res.txt + (V.res.eff != null ? ' · 효과 ' + (V.res.eff >= 0 ? '+' : '') + Math.round(V.res.eff * 100) + '%p (95% 구간 ' + Math.round(V.res.lo * 100) + '~' + Math.round(V.res.hi * 100) + '%p)' : '') + ' · ' : '') +
+        '만족 ' + pc0(V.p1) + '→' + pc0(V.p2) + '(+' + Math.round(MDE * 100) + '%p)를 가려내려면 칸마다 ' + V.nCell + '건(검정력 80%·유의수준 5%) — 현장 설문 병행 시 칸마다 주말 ' + V.fieldDays + '일. 판정: 95% 구간 아래 끝 > 0이면 「올랐다」(미리 정함)' +
+        (V.ctrl && !V.far ? ' · 비교 거점이 가까워 분산 인원이 섞일 수 있음' : ''))) +
+      li('시범 방법', esc(V.how)) + '</ul>';
   }
   function critRows(pl) {
     const h = pl.h, p = P[h.id], pct = satPct(p), rs = (p && p.reasons) || {}, c14 = pl.d14.crowd.b, h14 = pl.d14.heat.b, rest = pl.cmp.b.rest;
@@ -1697,7 +1728,6 @@ export async function openTwin(o) {
       '<div class="meta"><span>비용 <b>' + esc(tot) + '</b></span><span>기간 <b>' + esc(A.period.replace('(가정)', '').trim()) + '</b></span></div></section>' +
       // ①-2 이 안의 논리 — 바꾸는 것 · 움직이는 요인 · 설치 뒤 확인 지표
       '<h4 class="tw-h4">이 안의 논리 <small>' + esc(A.q) + '를 바꿈 · ' + esc(A.lever) + '</small></h4><ul class="tw-prob">' + (A.kpi || []).map(x => '<li><b>' + esc(x[0]) + ' → ' + esc(x[1]) + '</b><small>확인: ' + esc(x[2]) + '</small></li>').join('') + '</ul>' +
-      verifyHTML(pl) +
       // ② 이곳의 문제
       '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '% · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
       (probs.length ? probs.map(r => '<li><b>' + r.k + ' — ' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></li>').join('') : '<li><b>기준을 넘는 문제 없음</b></li>') + '</ul>' +
@@ -1715,6 +1745,8 @@ export async function openTwin(o) {
         const cst = sp.cost === 0 ? sp.costT : sp.cost === 'garden20' ? wonR(COST.garden.lo * 20, COST.garden.hi * 20) : sp.cost === 'bench2' ? wonR(COST.bench.lo * 2, COST.bench.hi * 2) : sp.cost === 'tree3' ? wonR(COST.tree.lo * 3, COST.tree.hi * 3) : sp.costT;
         return '<li><div class="hd"><span class="no">+</span><b>' + esc(sp.t) + '</b><em>' + esc(cst.split(' — ')[0]) + '</em></div><dl><dt>왜</dt><dd>' + esc(r.k + ' — ' + r.now + ' (기준 ' + r.cut + ')') + '</dd><dt>하는 일</dt><dd>' + esc(sp.d) + (cst.includes(' — ') ? ' <span class="weak">(' + esc(cst.split(' — ')[1]) + ')</span>' : '') + '</dd>' +
           (sp.ev ? '<dt>근거</dt><dd>' + esc(sp.ev[0]) + ' ' + cite(sp.ev[1]) + '</dd>' : '') + '<dt>원래 의도</dt><dd><span class="st ' + sp.intent[0] + '">' + ST[sp.intent[0]] + '</span>' + (sp.intent[1] ? ' ' + esc(sp.intent[1]) : '') + '</dd></dl></li>'; }).join('') + '</ol>' : '') +
+      // ④-2 어떻게 확인하나(처방 뒤)
+      verifyHTML(pl) +
       // ⑤ 자세히
       '<details class="tw-deep"><summary>자세히 보기<small>장점·단점 · 점수 계산 · 근거 전체 · 단가 출처 · 대상지 의도 · 왜 이곳인가</small></summary>' +
       '<p class="tw-why2"><b>이럴 때 고르세요</b>' + esc(A.pick) + '</p>' +
@@ -2121,7 +2153,7 @@ export async function openTwin(o) {
         { h: '⑤ 추진 일정 — 설치 · 평가 · 재점검', table: sched },
         effT && { h: '⑥ 기대효과 — 예측 만족도 변화 · 신규 그늘 면적', table: effT, note: '점수는 대시보드 만족도 모형의 예상 점수(실제 이용자 평가 아님). 그늘 면적 = 체류공간(거점 40m 안 + 넓힌 쉼터)의 14시 그늘 비율 × 넓이, 햇빛 광선 계산.' },
         { h: '⑦ 성과지표 — 설치 뒤 확인', table: { head: ['대안', '바꾸는 것', '움직이는 요인', '지표', '목표', '확인 방법'], rows: KS.flatMap(k => (ALT[k].kpi || []).map((x, i) => [i ? '' : ALT[k].name, i ? '' : ALT[k].q, i ? '' : ALT[k].lever, x[0], x[1], x[2]])) }, note: '세 안은 만족도 식의 서로 다른 요인을 움직입니다(A 수요 · B 미기후 · C 수용력). 목표값 70%·50%·60m·40%는 팀 가정이며, 3-30-300은 ' + CITE.k330.s + '. 시행 4주 뒤 같은 지표로 재점검합니다.' },
-        set && (() => { const rows = KS.map(k => { const V = verifyPlan(set[k]); return [ALT[k].name, V.how, V.ctrl ? V.ctrl.name : '없음', V.nCell + '건 × 4칸', (V.appWeeks ? '앱 ' + V.appWeeks + '주/칸 · ' : '') + '현장 설문 주말 ' + V.fieldDays + '일/칸', V.res ? V.res.txt : '시작 전']; }); return { h: '⑧ 효과 검증 계획 — 비교 거점을 둔 전후 비교', table: { head: ['대안', '시범 방법', '비교 거점', '필요 표본', '기간', '결과'], rows }, note: '효과 = (시범 거점 후−전) − (비교 거점 후−전), 95% 신뢰구간 아래 끝 > 0이면 효과 있음. 표본은 만족 비율 +' + Math.round(MDE * 100) + '%p를 검정력 80%·유의수준 5%로 가려내는 크기(두 비율 비교, 비교 거점 보정 2배). 공원 밖에서 누른 평가는 제외. 현장 설문 응답 속도(시간당 ' + FIELD.perHour + '명)는 가정.' }; })(),
+        set && (() => { const rows = KS.map(k => { const V = verifyPlan(set[k]); const M0 = mechOf(set[k]); return [ALT[k].name, M0.what + ' — ' + M0.need, V.ctrl ? V.ctrl.name : '없음', V.nCell + '건 × 4칸', (V.appWeeks ? '앱 ' + V.appWeeks + '주/칸 · ' : '') + '현장 설문 주말 ' + V.fieldDays + '일/칸', V.res ? V.res.txt : '시작 전']; }); return { h: '⑧ 효과 검증 계획 — ① 원리 → ② 문제 확정 → ③ 효과 확정', table: { head: ['대안', '① 원리 확인(지금 측정)', '③ 비교 거점', '③ 필요 표본', '③ 기간', '결과'], rows }, note: '① 원리는 만족 자료 없이 계수·온도·도면으로 먼저 확인하고, ② 만족 비율 95% 구간(Wilson)이 기준 60% 아래로 확정된 뒤, ③ 효과 = (시범 거점 후−전) − (비교 거점 후−전), 95% 신뢰구간 아래 끝 > 0이면 효과 있음. 표본은 만족 비율 +' + Math.round(MDE * 100) + '%p를 검정력 80%·유의수준 5%로 가려내는 크기(두 비율 비교, 비교 거점 보정 2배). 공원 밖에서 누른 평가는 제외. 현장 설문 응답 속도(시간당 ' + FIELD.perHour + '명)는 가정.' }; })(),
         ...(set ? KS.map(k => ({ apx: 1, h: k + '안 점수 상승 근거 — ' + ALT[k].name, table: basisTable(set[k]) })) : []),
         sens && { apx: 1, h: '가정 민감도 분석', table: sens, note: '한 번에 가정 하나씩 바꾼 평균 효과(혼잡 시나리오 15시·폭염 시나리오 14시). 근거 등급: 측정 · 계산 · 문헌 대조 · 가정(팀이 정한 값).' },
         
