@@ -424,6 +424,10 @@
 .tw-review:not(.tw-picked) .tw-vsw{border-color:#6af5b0;background:rgba(106,245,176,.12);animation:twGlow 2.2s ease-in-out infinite}
 .tw-review:not(.tw-picked) .tw-top .tw-vsw button{background:rgba(255,255,255,.06)}
 .tw-review:not(.tw-picked) .tw-top .tw-vsw button:hover{background:rgba(106,245,176,.22)}
+/* 선택된 탭은 마우스를 올려도 밝은 배경·진한 글자 유지(hover 배경이 덮어써 글자가 안 보이던 문제) */
+.tw-top .tw-vsw button[aria-pressed=true]:hover:not([disabled]),.tw-review:not(.tw-picked) .tw-top .tw-vsw button[aria-pressed=true]:hover{background:linear-gradient(140deg,#4fe3a2,#7df8be);color:#04261a}
+.tw-top .tw-vsw button[aria-pressed=true]:hover small{color:rgba(4,38,26,.8)}
+.tw-top .tw-vsw button:not([aria-pressed=true]):hover small{color:rgba(241,247,243,.88)}
 @keyframes twGlow{0%,100%{box-shadow:0 0 0 0 rgba(106,245,176,0)}50%{box-shadow:0 0 0 4px rgba(106,245,176,.18),0 0 24px rgba(106,245,176,.3)}}
 @media (prefers-reduced-motion:reduce){.tw-review:not(.tw-picked) .tw-vsw{animation:none}}
 .tw-pop{position:absolute;left:14px;top:88px;bottom:92px;width:380px;display:flex;flex-direction:column;overflow:hidden;padding:0;box-shadow:0 24px 60px -16px rgba(0,0,0,.7),0 0 0 1px rgba(106,245,176,.25)}
