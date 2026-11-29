@@ -392,6 +392,8 @@ function watchMe() {
     nav?.onPos?.();
   }, e => { if (!me.pos) me.err = e.code === 1 ? '위치 권한이 꺼져 있어서' : '위치를 찾지 못해서'; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
 }
+// 평가 순간 공원 안이었는지(예/아니오)만 보냄 — 좌표는 보내지 않음. 10분 넘은 위치·위치 없음은 모름(null)
+const onsiteNow = () => me.pos && Date.now() - me.pos.at < 600e3 ? !!app.model.inPark(me.pos.lon, me.pos.lat) : null;
 const waitMe = ms => new Promise(res => {
   if (me.pos || me.err) return res();
   const t0 = Date.now(), iv = setInterval(() => { if (me.pos || me.err || Date.now() - t0 > ms) { clearInterval(iv); res(); } }, 120);
@@ -2085,7 +2087,7 @@ function renderArrived(s) {
       stop();
       if (val) Object.assign(s, { rating: val, tags: [...tags], comment: note.value.trim() });
       s.done = true; trip.idx++;
-      if (val) { save(); if (!app.wx.scenario) { const h0 = app.wx.hourly[0]; sendComfort({ place: p.id, face: val, reasons: [...tags], feels: h0?.feels, pm25: h0?.pm25, crowd: live?.rank, company: st.company }); } }
+      if (val) { save(); if (!app.wx.scenario) { const h0 = app.wx.hourly[0]; sendComfort({ place: p.id, face: val, reasons: [...tags], feels: h0?.feels, pm25: h0?.pm25, crowd: live?.rank, company: st.company, onsite: onsiteNow() }); } }
       renderEnd();
     } }, '여기서 산책 마치기'),
   ]);
@@ -2121,7 +2123,7 @@ async function advance(s, v, tags, comment, skipped = false) {
   save();
   if (v && !skipped && !app.wx.scenario) {   // 시연 날씨일 땐 보내지 않음
     const h0 = app.wx.hourly[0];
-    sendComfort({ place: p.id, face: v, reasons: tags, feels: h0?.feels, pm25: h0?.pm25, crowd: live?.rank, company: st.company });
+    sendComfort({ place: p.id, face: v, reasons: tags, feels: h0?.feels, pm25: h0?.pm25, crowd: live?.rank, company: st.company, onsite: onsiteNow() });
   }
   const old = ahead();
   if (!old.length) return renderEnd();

@@ -2,6 +2,8 @@
 // - POST: 표정 한 건 저장. 값을 검사하고, 날짜·시각은 서버(서울 시각)가 정함. 개인 식별 정보(이름·기기·좌표·IP)는 저장하지 않음
 // - GET : 최근 N일(기본 90일) 합계만 돌려줌(개별 응답은 내보내지 않음) → 관리자 화면의 거점×시간대·상황별 쾌적도
 // - POST {kind:'course'}: 마침 화면의 코스 전체 평가 한 건(들른 곳 순서·까닭) → 관리자 화면 '코스 흐름'
+// - onsite: 평가 순간 공원 안이었는지(true/false/null) — 좌표는 받지 않음. 공원 밖(false) 응답은 합계에서 빼고 quality에 건수만 남김
+// - byDay: 장소×날짜 합계(전후 비교·이중차분 검증용, 개별 응답 아님)
 // - 표 public.comfort_votes · public.course_votes 는 RLS로 외부 접근이 막혀 있고, 이 서버만 service_role로 씀
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type' };
 const PLACES = new Set(['family-lawn', 'mirror-pond', 'horse-plaza', 'stage', 'courts', 'visitor', 'forest-play', 'insect', 'butterfly', 'deer', 'lake', 'wetland', 'culture-ctr', 'water-museum']);
@@ -60,6 +62,7 @@ Deno.serve(async req => {
         feels: num(b.feels, -30, 50), pm25: num(b.pm25, 0, 500),
         crowd: Number.isInteger(b.crowd) && b.crowd >= 0 && b.crowd <= 3 ? b.crowd : null,
         company: COMPANY.has(b.company) ? b.company : null,
+        onsite: typeof b.onsite === 'boolean' ? b.onsite : null,
       };
       const r = await fetch(`${URL_}/rest/v1/comfort_votes`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify(row) });
       if (!r.ok) return json({ error: 'save failed' }, 502);
@@ -71,9 +74,11 @@ Deno.serve(async req => {
     const key = String(days);
     if (cache && cache.key === key && Date.now() - cache.at < 60e3) return new Response(cache.body, { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
     const since = new Date(Date.now() + 9 * 3600e3 - days * 864e5).toISOString().slice(0, 10);
-    const r = await fetch(`${URL_}/rest/v1/comfort_votes?select=place,day,hour,face,reasons,feels,pm25,crowd,company&day=gte.${since}&limit=50000`, { headers: H });
+    const r = await fetch(`${URL_}/rest/v1/comfort_votes?select=place,day,hour,face,reasons,feels,pm25,crowd,company,onsite&day=gte.${since}&limit=50000`, { headers: H });
     if (!r.ok) return json({ error: 'read failed' }, 502);
-    const rows = await r.json() as { place: string; day: string; hour: number; face: number; reasons: string[]; feels: number | null; pm25: number | null; crowd: number | null; company: string | null }[];
+    const rows = await r.json() as { place: string; day: string; hour: number; face: number; reasons: string[]; feels: number | null; pm25: number | null; crowd: number | null; company: string | null; onsite: boolean | null }[];
+    const quality = { all: rows.length, onsite: rows.filter(v => v.onsite === true).length, offsite: rows.filter(v => v.onsite === false).length, unknown: rows.filter(v => v.onsite == null).length };
+    const byDay: Record<string, Record<string, { n: number; good: number; mid: number; bad: number; crowded: number; on: number }>> = {};
     const cell = () => ({ n: 0, good: 0, mid: 0, bad: 0 });
     const add = (c: ReturnType<typeof cell>, f: number) => { c.n++; f >= 4 ? c.good++ : f === 3 ? c.mid++ : c.bad++; };
     const places: Record<string, ReturnType<typeof cell> & { reasons: Record<string, number> }> = {};
@@ -93,6 +98,9 @@ Deno.serve(async req => {
       if (v.feels != null) hit(c.feels[Math.floor(v.feels / 5) * 5] ??= { n: 0, crowded: 0, weather: 0 });
     };
     for (const v of rows) {
+      if (v.onsite === false) continue;   // 공원 밖에서 누른 평가(시험·원격)는 분석에서 뺌
+      const dd = ((byDay[v.place] ??= {})[v.day] ??= { n: 0, good: 0, mid: 0, bad: 0, crowded: 0, on: 0 });
+      dd.n++; v.face >= 4 ? dd.good++ : v.face === 3 ? dd.mid++ : dd.bad++; if (v.reasons?.includes('crowded')) dd.crowded++; if (v.onsite) dd.on++;
       tally(check.total, v); tally(check.places[v.place] ??= chkNew(), v);
       add(all, v.face);
       const p = (places[v.place] ??= { ...cell(), reasons: {} });
@@ -121,7 +129,7 @@ Deno.serve(async req => {
         for (const x of v.reasons ?? []) leg.reasons[x] = (leg.reasons[x] ?? 0) + 1;
       }
     }
-    const body = JSON.stringify({ since, days, total: all, places, byHour, cond, company, courses, check, checked: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') });
+    const body = JSON.stringify({ since, days, total: all, places, byHour, cond, company, courses, check, quality, byDay, checked: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') });
     cache = { at: Date.now(), key, body };
     return new Response(body, { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
   } catch (e) {
