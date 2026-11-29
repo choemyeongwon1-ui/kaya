@@ -1030,16 +1030,16 @@ body.tw-full>*:not(.tw){visibility:hidden}
   function twinOpen(h, auto, alt, review) {
     if (TW || !h) return; TW = { err: '' };
     // 구청 검토 화면은 주소에 ?review=거점id 를 붙여, 그대로 복사해 보낼 수 있게 함(나가면 원래 주소로)
-    var base = location.pathname; if (review && history.replaceState) history.replaceState(null, '', base + '?review=' + encodeURIComponent(h.id));
+    var base = location.pathname, dbg = /[?&]debug3d\b/.test(location.search) ? '&debug3d' : ''; if (review && history.replaceState) history.replaceState(null, '', base + '?review=' + encodeURIComponent(h.id) + dbg);
     document.body.classList.add('tw-go'); $('tip').style.opacity = 0;
     var hr0 = S.hour >= 7 && S.hour <= 19 ? S.hour : 14, coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-    import('./sim3d.js?v=86').then(function (m) {
+    import('./sim3d.js?v=88').then(function (m) {
       return m.openTwin({ hub: h, hubs: S.hubs, xy: xy, toLL: toLL, city: CITY, rings: RINGS, hour: hr0, predict: predict, auto: !!auto, alt: alt, review: !!review,
         model: { tp: tp, wxf: wxf, densScore: densScore, wxScore: wxScore, sat: sat },
         mobile: W < 760 || coarse, low: W < 760 || coarse || (navigator.hardwareConcurrency || 8) <= 4,
         onReady: function () { document.body.classList.add('tw-full'); },
         onLeave: function () { document.body.classList.remove('tw-go', 'tw-full'); kick(); },
-        onHub: function (id) { if (review && history.replaceState) history.replaceState(null, '', base + '?review=' + encodeURIComponent(id)); },
+        onHub: function (id) { if (review && history.replaceState) history.replaceState(null, '', base + '?review=' + encodeURIComponent(id) + dbg); },
         onExit: function () { TW = null; document.body.classList.remove('tw-go', 'tw-full'); kick(); if (review && history.replaceState) history.replaceState(null, '', base); if (ENG) { ENG.reset(); ENG.done = {}; engNext(); left(); side(); } } });
     }).catch(function (e) { TW = null; document.body.classList.remove('tw-go'); twinOpen.err = '디지털트윈 실행 실패 (' + ((e && e.message) || e) + ')'; side(); left(); });
   }
@@ -1061,7 +1061,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
   function engStart() {
     if (ENG || engStart.busy) return; engStart.busy = true;
     var coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-    import('./sim3d.js?v=86').then(function (m) {
+    import('./sim3d.js?v=88').then(function (m) {
       return m.openTwin({ headless: true, hub: S.hubs[0], hubs: S.hubs, xy: xy, toLL: toLL, city: CITY, rings: RINGS, hour: 14, predict: predict, model: { tp: tp, wxf: wxf, densScore: densScore, wxScore: wxScore, sat: sat }, low: true, mobile: W < 760 || coarse });
     }).then(function (e) {
       ENG = e; ENG.done = {};
@@ -1098,7 +1098,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     return '<section><h3>객관 근거 판정 <span class="n ok">만족도 + 3단 확인</span></h3>' + gtab +
       '<div class="note">① 만족도 95% 신뢰구간 위쪽 끝도 60점 아래(평가 5건 이상) ② 불만이 평가 시각 실시간 측정과 일치(공원 전체 Fisher) ③ 공인 기준(혼잡 「약간 붐빔」↑·체감 35℃↑) 초과 상황의 불만 2건↑. 판정은 구청 검토 참고용.</div></section>' +
       '<section><h3>대안 수립 현황 <span class="n ok">' + done.length + '/' + all.length + '곳 계산</span></h3>' +
-      row2('A', 'A 실시간 운영') + row2('B', 'B 경관 재설계') + row2('C', 'C 공간 재편') +
+      row2('A', 'A 실시간 운영') + row2('B', 'B 경관·미기후') + row2('C', 'C 공간 재편') +
       '<div class="note">거점별 3개 대안 일괄 제출, 선택 주체는 구청. 수치는 평균 효과(붐비는 날 15시·더운 날 14시 모형 예상 점수, 거점 평균)와 출처 있는 단가만 더한 개략 비용' + (ENG.demo ? ' · 방문객 평가는 시연용 가상 데이터' : '') + '.</div></section>';
   }
   // 거점 상세: A/B/C 카드 + 나무 현황(추정)

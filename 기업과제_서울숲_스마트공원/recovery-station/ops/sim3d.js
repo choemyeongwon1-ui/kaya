@@ -22,36 +22,39 @@ const SCN = {
 };
 const OPT_HRS = [10, 12, 14, 16];
 const STAY_R = 40, ENV_R = 80, NB_R = 450;
+const CANOPY_TARGET = .40, MAX_GROVE = 24, MAX_DEPAVE = 4;
+// B안 쿨링포그: 체류공간 체감온도 −2℃(보수 가정 — 서울시 설명 2~3℃, 습도 70% 이상이면 가동 정지) · 이미 운영 중인 거점은 추가하지 않음(거울연못: 서울시 2024 소개)
+const COOL_DT = 2, HAS_FOG = { 'mirror-pond': 1 };   // B안 목표: 거점 둘레 80m 수관 피복 40%(3-30-300 동네 기준 30%보다 높게 — 공원 팀 가정), 열섬 칸 우선
 const CROWD_CUT = .7, NB_FREE = .55, SHIFT = .15, YARD_USE = .85, MAX_YARD = 6, SHADE_TARGET = .5, MAX_SHADE = 8;   // 가정값(패널·보고서에 표시)
 
 const FAC = {
   yard: { label: '체류공간 확충' }, sign: { label: '혼잡 분산 유도 안내' },
   sail: { label: '대형 차양(그늘막)', roof: { hx: 4, hy: 4, h: 4 } }, tree: { label: '녹음수' }, bench: { label: '쉼터 벤치' },
-  garden: { label: '계절 정원' }, photo: { label: '포토존' }, toilet: { label: '화장실' }
+  garden: { label: '계절 정원' }, photo: { label: '포토존' }, toilet: { label: '화장실' }, fog: { label: '쿨링포그' }, depave: { label: '포장 걷어내기' }
 };
-const BAD = { weather: '기상(더위·추위)', crowded: '혼잡', far: '접근성', boring: '경관·볼거리 부족', facility: '휴게·편의시설 부족' };
+const BAD = { weather: '기상(더위·추위)', crowded: '혼잡', far: '접근성', boring: '경관·볼거리 부족', facility: '휴게·편의시설 부족', unsafe: '안전(불안)', dirty: '청결·시설 상태', bike: '자전거 충돌', pet: '반려견' };
 // A/B/C안 — 같은 진단에서 '무엇을 바꾸는가'가 다른 세 전략(겹치지 않음). 공원 관리 전략 분류(Manning — 이용 조절·자원 질 개선·공급 확대)와
 //   팀 보고서 「만족 기반 공원 경로 추천」 3부(실시간 적응 운영 · 경관 경험 재설계 · 공간 구조 재편)에 맞춤
 //   A 실시간 적응 운영(수요 관리): 공사 없이 '언제·어디로' 오는지를 바꿈 — 실시간 분산 안내(인근 거점·시간대), 기후 반응형 프로그램 전환
-//   B 경관 경험 재설계(환경 질): 공간 크기는 그대로, '무엇을 겪는지'를 바꿈 — 녹음수(다층 그늘·회복감) + 계절 정원(체감 생물다양성)
+//   B 경관·미기후 재설계(환경 질): 공간 크기는 그대로, '무엇을 겪는지'를 바꿈 — 녹음(그늘) + 쿨링포그(증발 냉각) + 포장 걷어내기(지표온도) + 계절 정원(체감 생물다양성)
 //   C 공간 구조 재편(공급 확대): '얼마나 머물 수 있는지'를 바꿈 — 체류공간 확충(데크·잔디) + 대형 차양 + 벤치 + 편의시설
 const ALT = {
   A: { key: 'A', name: 'A안 · 실시간 적응 운영', short: '실시간 운영', strategy: '수요 관리 — 오는 때·곳을 나눔(공사 없음)', who: '운영자(공원 관리사무소)',
     use: { key: 'A', shift: true, timeShift: true, sign: 'digital', bench: false, sail: false, tree: false, yard: false, garden: false, toilet: false },
     maint: '실시간 데이터(서울시 도시데이터·도착 평가) 연동, 안내 문구 운영 — 시설 유지비 작음', pick: '불만이 특정 시간대(주말 오후·폭염 한낮)에 몰리고, 공간 자체보다 수요 집중이 원인으로 보일 때', period: '2~4주(가정)', proc: '시설 설치 없음 → 공원 관리 주체의 운영 결정(확인 필요)',
     pros: ['피크 시간 수요를 인근 여유 거점·다른 시간대로 분산(공사 0)', '폭염·미세먼지 때 실내 대체 시설·그늘 동선 안내와 함께 운영', '설치 전후 비교가 쉬워 효과 검증이 빠름'], cons: ['공간의 질·수용력은 그대로 — 반복되는 문제는 B·C로 넘겨야 함', '분산 효과가 이용자 호응(가정 15%)에 좌우됨'] },
-  B: { key: 'B', name: 'B안 · 경관 경험 재설계', short: '경관 재설계', strategy: '환경 질 개선 — 같은 공간에서 겪는 경험을 바꿈(식재)', who: '설계자(조경)',
-    use: { key: 'B', shift: false, timeShift: false, sign: null, bench: false, sail: false, tree: true, yard: false, garden: true, toilet: false },
-    maint: '녹음수 생육 관리(관수·전정), 계절 정원 교체 식재', pick: '붐빔보다 「볼거리 부족」·더위·환경 점수가 낮고, 공원이 있어도 회복감을 못 주는 곳일 때', period: '3~6개월(가정, 그늘이 다 차기까지는 여러 해)', proc: '식재 → 공원조성계획 경미한 변경 해당 여부 검토(확인 필요)',
-    pros: ['녹음수 그늘은 차양보다 체감온도를 더 낮춤(Colter 외 2019)', '자연·생물다양성이 높은 곳일수록 기분 회복이 큼 — 도시공원이라고 저절로 회복되지 않음(Yao 외 2021 메타분석)', '이용자가 느끼는 식물 다양성이 클수록 심리적 편익↑(Fuller 외 2007)'], cons: ['그늘이 다 차기까지 여러 해', '수용 인원은 늘지 않음 — 혼잡이 원인이면 효과 작음', '「볼거리」 효과는 점수식 밖(설치 후 평가로 확인)'] },
+  B: { key: 'B', name: 'B안 · 경관·미기후 재설계', short: '경관·미기후', strategy: '환경 질 개선 — 녹음·물·투수면으로 같은 공간의 미기후와 경험을 바꿈', who: '설계자(조경)',
+    use: { key: 'B', shift: false, timeShift: false, sign: null, bench: false, sail: false, tree: true, grove: true, depave: true, cool: true, yard: false, garden: true, toilet: false },
+    maint: '녹음수 생육 관리(관수·전정), 계절 정원 교체 식재, 쿨링포그 여름 운영(노즐 청소·수질 관리, 물·전기)', pick: '붐빔보다 「볼거리 부족」·더위·환경 점수가 낮고, 공원이 있어도 회복감을 못 주는 곳일 때', period: '3~6개월(가정, 그늘이 다 차기까지는 여러 해)', proc: '식재 → 공원조성계획 경미한 변경 해당 여부 검토(확인 필요)',
+    pros: ['진단: 폭염일(체감 36℃)엔 그늘을 100% 만들어도 날씨 점수 상한이 약 57점 → 그늘만으로는 부족', '처방: 녹음(체류공간 그늘 50%·둘레 80m 수관 40%) + 쿨링포그(증발 냉각, 체감 −2℃ 보수 가정) + 포장 걷어내기(지표온도)를 겹쳐 미기후 자체를 낮춤', '쿨링포그는 서울숲 거울연못에 이미 운영 중인 시설 유형 — 부산 과정공원 실측에서 가동 시 UTCI·PET 개선(2026)', '녹음수 그늘은 차양보다 체감온도를 더 낮춤(Colter 외 2019)', '자연·생물다양성이 높은 곳일수록 기분 회복이 큼 — 도시공원이라고 저절로 회복되지 않음(Yao 외 2021 메타분석)', '이용자가 느끼는 식물 다양성이 클수록 심리적 편익↑(Fuller 외 2007)'], cons: ['그늘이 다 차기까지 여러 해', '쿨링포그는 습도 70% 이상이면 가동 정지·효과 감소(서울시 운영 기준) — 장마 무더위엔 약함', '수용 인원은 늘지 않음 — 혼잡이 원인이면 효과 작음', '「볼거리」 효과는 점수식 밖(설치 후 평가로 확인)'] },
   C: { key: 'C', name: 'C안 · 공간 구조 재편', short: '공간 재편', strategy: '공급 확대 — 머물 공간·그늘·편의를 늘림(시설)', who: '계획가(공원 관리 주체·구청)',
     use: { key: 'C', shift: false, timeShift: false, sign: null, bench: true, sail: true, tree: false, yard: true, garden: false, toilet: true },
     maint: '데크·잔디 보수, 차양 강풍 대비 점검, 화장실 상시 관리', pick: '수요가 공간 용량을 구조적으로 넘고(분산할 여유 거점이 없음), 그늘·편의시설이 절대적으로 부족할 때', period: '6~12개월(가정)', proc: '쉼터 확장·시설 설치 → 공원조성계획 변경(경미한 변경 해당 여부) 검토(확인 필요)',
     pros: ['쉼터를 넓혀 수용 인원 자체가 늘어남', '대형 차양으로 첫 여름부터 그늘 확보', '화장실 등 편의시설 공백 해소'], cons: ['비용·공사 기간이 가장 큼, 공사 중 이용 제한', '구조물이 경관·행사 공간과 충돌할 수 있음(대상지 의도 확인)'] }
 };
 // 팀이 고친 A·B·C안 — 이 브라우저에 저장(localStorage). 기본값은 ALT_DEF
-const ALT_DEF = JSON.parse(JSON.stringify(ALT)), ALT_KEY = 'seoulforest-abc-v2';
-const MEAS = [['shift', '분산 유도 안내'], ['bench', '벤치(휴게시설 원거리 구간)'], ['sail', '대형 차양(그늘막)'], ['tree', '녹음수'], ['yard', '체류공간 확충(데크·잔디)'], ['garden', '계절 정원(체감 생물다양성)'], ['toilet', '화장실(250m 공백)']];
+const ALT_DEF = JSON.parse(JSON.stringify(ALT)), ALT_KEY = 'seoulforest-abc-v3';
+const MEAS = [['shift', '분산 유도 안내'], ['bench', '벤치(휴게시설 원거리 구간)'], ['sail', '대형 차양(그늘막)'], ['tree', '녹음수(체류공간 그늘)'], ['grove', '녹음 네트워크(둘레 80m 수관 목표)'], ['depave', '포장 걷어내기(잔디 전환)'], ['cool', '쿨링포그(체류공간 증발 냉각)'], ['yard', '체류공간 확충(데크·잔디)'], ['garden', '계절 정원(체감 생물다양성)'], ['toilet', '화장실(250m 공백)']];
 function loadAltEdits() { try { return JSON.parse(localStorage.getItem(ALT_KEY) || 'null'); } catch (e) { return null; } }
 function applyAltEdits(e) {
   ['A', 'B', 'C'].forEach(k => {
@@ -84,6 +87,8 @@ const COST = {
   signD: { label: '분산 유도 안내(디지털 안내판)', unit: '대', lo: 12000000, hi: 12950000, inc: '지자체 실제 취득가(화면 크기 미상)', src: '부산 남구의회 제342회 기획행정위원회 회의록 2025-12-05(디지털 안내판 11개소 1억4,250만원 → 대당 약 1,295만원, 답변 「1,200만원 정도」)' },
   sail: { label: '대형 차양(그늘막)(8×8m)', unit: '개', lo: 9500000, hi: 32000000, inc: '근거 약함 — 낮은 값은 파고라 1개소 교체 예산, 높은 값은 막구조 그늘막 30㎡ 1,500만원을 64㎡로 늘린 값', src: '대구 북구 2023 본예산 「파고라 9,500,000원×2개소」 · 부산시 주민참여예산 제안 「도심 속 테마공원 조성」 2021-03-31 「그늘막 15백만원(30㎡)」(제안자 산정)' },
   tree: { label: '녹음수(느티나무 H4.5×R15~R20)', unit: '주', lo: 499000, hi: 867000, inc: '수목값만(유통가), 식재 품 별도: 1주당 조경공 0.25인·보통인부 0.083인·굴착기 0.083대(2025 건설공사 표준품셈 4-3-5)', src: '한국농촌경제연구원(KREI) 임업관측 2025.12 조경수 가격조사 — 설계 가격으로는 부적절하다고 원문에 명시' },
+  depave: { label: '포장 걷어내기(투수 포장 철거)', unit: '㎡', lo: null, hi: null, where: '건설공사 표준시장단가·표준품셈 「포장 깨기·폐기물 처리」', inc: '철거·운반만, 잔디·초화는 별도 항목' },
+  fog: { label: '쿨링포그(노즐 라인·고압펌프)', unit: '칸(20×20m)', lo: null, hi: null, where: '조달청 나라장터 「쿨링포그」 설치 계약(구청 발주 사례)', inc: '배관·노즐·펌프·제어반, 상수도 인입·전기 별도' },
   garden: { label: '계절 정원(초화)', unit: '㎡', lo: 40000, hi: 128000, inc: '초화 자재비만(1,000~2,000원/본 × 40~64본/㎡), 식재 품 별도', src: '대구 북구 2023 본예산 「초화구입 1,000원/본」 · 대덕구 2026 본예산 「경관조성용초화류 2,000원/본」 · 수원시 저관리형 도시공원 숲 조성 매뉴얼(2021.12) 표3-4 식재밀도 40~64본/㎡' },
   photo: { label: '포토존', unit: '식', lo: 13360000, hi: 56070000, inc: '조형물 제작·설치 계약·예산 범위', src: '나주시 영산강 정원 조형물(뉴시스 2024-10-28, 1,336만~4,100만원) · 목포시 2023 추경 「평화광장 포토존 30,000,000원×1식」 · 평창군 겨울축제 포토존 제작·설치 계약 56,070,000원(2023-12-14)' },
   toilet: { label: '모듈형 화장실', unit: '동', lo: 77600000, hi: 200000000, inc: '관급자재 구입·제작 사례 범위(수량·유형 일부 불명확)', src: '고성군 거진체육공원 이동식화장실 관급자재 구입 77,600,000원(2021-12-20, 쇼핑몰 주문) · 당진시 차량형 공중화장실 2억원(중부매일 2025-05-18)' },
@@ -112,6 +117,9 @@ const REFS = [
 // ---------- 만족도가 오르는 이유·대상지 의도 근거 (원문 확인, 2026-11-28 조사) ----------
 // CITE: 근거 목록. 화면에는 짧은 이름(s), 검토 보고서 참고문헌에는 전체(f)
 const CITE = {
+  lee18: { s: '이재호·김순기 2018', f: '이재호·김순기(2018). 도시공원의 핵심 설계요소 도출 — 2017 서울시 공원이용 만족도 조사 분석을 바탕으로. 한국조경학회지 46(6):41–48. doi:10.9715/KILA.2018.46.6.041 (서울시 직영 23개 공원, N=3,000)' },
+  song23: { s: '송민아·윤희재 2023', f: '송민아·윤희재(2023). 서울숲 자전거·보행 이용 행태(한국조경학회 학술대회 논문집) — koreascience CFKO202332443334885' },
+  leeson21: { s: '이주경·손용훈 2021', f: '이주경·손용훈(2021). 한국조경학회지 49(4) — 서울숲 등 구글 리뷰 텍스트 분석' },
   zhan: { s: 'Zhan 외 2024', f: 'Zhan, P., Guo, Q., Chen, H.-L., Wu, Y. (2024). Landscape and Urban Planning 245, 105015. doi:10.1016/j.landurbplan.2024.105015' },
   np: { s: '국립공원 혼잡지각 연구 2016', f: '「국립공원 탐방객의 혼잡지각이 감정, 만족, 태도 및 행동의도에 미치는 영향」 관광연구저널 30(11):121–134, 2016 (치악산, 400명) — 저자·DOI 검증 필요' },
   lin09: { s: 'Lin 2009', f: 'Lin, T.-P. (2009). Building and Environment 44(10), 2017–2026. doi:10.1016/j.buildenv.2009.02.004' },
@@ -135,6 +143,11 @@ const CITE = {
   yao: { s: 'Yao 외 2021 메타분석', f: 'Yao, W., Chen, F., Wang, S., Zhang, X. (2021). Impact of Exposure to Natural and Built Environments on Positive and Negative Affect: A Systematic Review and Meta-Analysis. Frontiers in Public Health 9, 758457. doi:10.3389/fpubh.2021.758457' },
   fuller: { s: 'Fuller 외 2007', f: 'Fuller, R.A., Irvine, K.N., Devine-Wright, P., Warren, P.H., Gaston, K.J. (2007). Psychological benefits of greenspace increase with biodiversity. Biology Letters 3(4), 390–394. doi:10.1098/rsbl.2007.0149' },
   manning: { s: 'Manning 2011', f: 'Manning, R.E. (2011). Studies in Outdoor Recreation, 3rd ed. Oregon State Univ. Press · Anderson, D.H., Manning, R.E. (2012). Managing Outdoor Recreation — 관리 전략 4분류(이용 조절·공급 확대 등, 명칭 원문 확인 필요)' },
+  k330: { s: 'Konijnendijk 2023 (3-30-300)', f: 'Konijnendijk, C.C. (2023). Evidence-based guidelines for greener, healthier, more resilient neighbourhoods: Introducing the 3–30–300 rule. Journal of Forestry Research 34, 821–830. doi:10.1007/s11676-022-01523-z' },
+  ulpiani: { s: 'Ulpiani 2019 체계적 고찰', f: 'Ulpiani, G. (2019). Water mist spray for outdoor cooling: A systematic review of technologies, methods and impacts. Applied Energy 254 (ScienceDirect PII S0306261919313340, 12개국·7개 기후대 20년 연구 고찰)' },
+  gwajeong: { s: '부산 과정공원 실측 2026', f: '「Cooling-Fog Impacts on Microclimate and Thermal Comfort in Gwajeong Park, Busan」 Buildings 16(3), 503 (2026), 부경대 — 센서 5개로 보행 높이 기온·습도 실측, 가동 시 UTCI·PET 개선. 세부 수치·저자 원문 확인 필요 — https://www.mdpi.com/2075-5309/16/3/503' },
+  fog7017: { s: '서울시 쿨링포그 설명', f: '서울특별시 환경분야 누리집 — 쿨링포그는 분사된 물이 증발하며 주변 온도를 2~3℃ 낮춤, 기온 25℃ 이하·습도 70% 이상이면 자동 정지(서울시 발표 수치, 독립 실측 아님) — https://news.seoul.go.kr/env/?p=502480' },
+  armson: { s: 'Armson 외 2012', f: 'Armson, D., Stringer, P., Ennos, A.R. (2012). The effect of tree shade and grass on surface and globe temperatures in an urban area. Urban Forestry & Urban Greening 11(3), 245–255. doi:10.1016/j.ufug.2012.05.002' },
   law: { s: '도시공원법 제16조의2③', f: '「도시공원 및 녹지 등에 관한 법률」 제16조의2제3항 — 공원의 주제·특색을 바꾸지 않는 소규모 공원시설 설치 등은 위원회 심의·주민의견 청취 생략 가능(2009 판본 확인, 현행 문언 확인 필요)' }
 };
 // 수단마다: 무엇이 바뀌어 → 어느 요인이 → 왜 만족도가 오르나(근거)
@@ -145,6 +158,8 @@ const WHY = {
   tree: { chain: '그늘 + 땅 온도 ↓ + 초록 경관 → 「날씨」·「환경」 점수 ↑', ev: [['일사를 잘 막는 나무 그늘은 차양 구조물보다 체감온도(PET)를 2.9~4.3℃ 더 낮춤', 'colter'], ['나무가 늘수록 회복감이 커지지만 빽빽하면 포화', 'hassall'], ['수관이 많을수록 회복 효과, 단 안전감이 함께 중요', 'felappi']] },
   bench: { chain: '쉴 곳까지 거리 ↓ → 오래 머물 수 있음 → 「환경」 점수 ↑', ev: [['사람은 앉을 곳이 있는 곳에 머묾 — 광장 관찰 연구', 'whyte'], ['벤치가 고령자의 공원 이용·이동·만남을 가능하게 함', 'ottoni']] },
   garden: { chain: '계절 개화·수종 다양성 ↑ → 체감 생물다양성·볼거리 ↑ — 점수 계산에는 넣지 않음(설치 후 평가로 확인)', ev: [['이용자가 느끼는 식물 다양성이 클수록 심리적 편익이 커짐(셰필드 녹지 15곳, 312명)', 'fuller'], ['자연·생물다양성이 높은 환경에서 부정 정서가 더 크게 줄고, 일반 도시공원은 효과가 거의 없음(메타분석 20편)', 'yao']] },
+  fog: { chain: '물을 미세 입자로 분사 → 증발이 주변 열을 빼앗음 → 체류공간 체감온도 ↓(보수 가정 −' + COOL_DT + '℃) → 「날씨」 점수 ↑', ev: [['가동 시 보행 높이 UTCI·PET가 대조 조건보다 개선(부산 과정공원, 센서 5개 실측)', 'gwajeong'], ['12개국 20년 연구 고찰 — 냉각 효과는 습도·바람·노즐 배치에 크게 좌우', 'ulpiani'], ['서울시 설명: 주변 온도 2~3℃↓, 습도 70% 이상이면 자동 정지', 'fog7017']] },
+  depave: { chain: '포장을 걷어 잔디·초화로 → 지표온도 ↓(포장 계수 +1.345 역적용) → 「환경」 점수 ↑ · 빗물 침투', ev: [['잔디·나무 그늘은 포장면보다 표면·흑구 온도를 크게 낮춤', 'armson']] },
   photo: { chain: '「볼거리 부족」 불만 대응 — 점수 계산에는 넣지 않음', ev: [] },
   toilet: { chain: '「편의시설 부족」 불만 대응 — 점수 계산에는 넣지 않음', ev: [] }
 };
@@ -174,17 +189,30 @@ const SUPP = {
     '더위': { t: '기후 반응형 프로그램 전환 + 그늘 동선 안내', d: '체감 31℃ 넘는 시간엔 야외 프로그램을 곤충식물원·나비정원(실내)과 숲 그늘 구간으로 옮기고, 안내판·앱에 그늘 따라 걷는 길을 표시', cost: 0, costT: '0원 — 프로그램 장소·시간 조정', ev: ['더운 계절엔 더울수록 공원 방문이 줄어듦 — 시원한 대안을 알려 이탈을 줄임', 'lin09'], intent: ['ok', '시설 설치 없음'] },
     '볼거리': { t: '비혼잡 시간대 해설·체험 프로그램 배치', d: '숲 해설·체험 프로그램 집결지를 이곳으로 잡되 붐비지 않는 시간대에 운영해 수요를 시간적으로 분산', cost: 0, costT: '0원 — 기존 프로그램 장소·시간 조정', ev: ['자연 경관을 보는 것만으로 회복이 빨라짐', 'ulrich'], intent: ['ok', '설계 원안 「참여의 숲」과 맞음'] },
     '쉴 곳': { t: '피크 시간 이동식 의자 운영', d: '주말 피크 시간에만 접이식 의자를 꺼내 두고 저녁에 거둠', cost: 'bench2', costT: '', ev: ['사람은 앉을 곳이 있는 곳에 머묾', 'whyte'], intent: ['ok', '쓰지 않을 땐 치움 — 가변적 공간'] },
-    '편의': { t: '가까운 화장실 실시간 안내', d: '분산 안내 화면에 가장 가까운 화장실 방향·거리 표시', cost: 0, costT: '0원 — 분산 안내 화면에 함께 표시', ev: null, intent: ['ok', '설치 없음'] }
+    '지표 열': { t: '한낮 포장 광장 프로그램 이전', d: '뜨거운 포장 칸에서 열리는 행사·체험을 11~16시엔 숲 그늘 구간으로 옮김', cost: 0, costT: '0원 — 프로그램 장소·시간 조정', ev: null, intent: ['ok', '설치 없음'] },
+    '편의': { t: '가까운 화장실 실시간 안내', d: '분산 안내 화면에 가장 가까운 화장실 방향·거리 표시', cost: 0, costT: '0원 — 분산 안내 화면에 함께 표시', ev: null, intent: ['ok', '설치 없음'] },
+    '안전': { t: '저녁 시간 순찰·조명 운영 시간 조정', d: '「불안했어요」 응답이 몰린 시간대에 순찰을 배치하고 산책길 조명 켜는 시각을 앞당김', cost: 0, costT: '0원 — 기존 인력·조명 운영 조정', ev: ['공원 전체 만족에 가장 큰 영향을 주는 요인은 안전(β .276)','lee18'], intent: ['ok', '설치 없음'] },
+    '청결': { t: '주말 오후 청소 주기 조정', d: '방문이 가장 많은 주말 15~16시 전후로 청소·쓰레기 수거를 한 번 더 돌림', cost: 0, costT: '0원 — 청소 동선·시간 조정', ev: ['시설 상태가 만족 영향 3위(β .215), 서울숲 설문 주관식 1위는 쓰레기통·의자·화장실 부족','lee18'], intent: ['ok', '설치 없음'] },
+    '자전거': { t: '붐비는 시간 자전거 서행·우회 안내', d: '혼잡 시간대 분산 안내 화면과 진입부에 자전거 서행·우회 경로를 함께 표시', cost: 0, costT: '0원 — 분산 안내 화면에 함께 표시', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '설치 없음'] },
+    '반려견': { t: '반려견 동반 동선 안내', d: '반려견 동반 이용자에게 덜 붐비는 산책 동선을 안내하고 배변 봉투 비치 위치를 알림', cost: 0, costT: '0원 — 안내 문구 추가', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['ok', '설치 없음'] }
   },
   B: {
     '혼잡': { t: '경관 유인으로 주변 저이용 구간에 시선·발길 분산', d: '녹음수·계절 정원을 거점 바깥 저이용 쪽에 두어 머무는 사람을 넓게 퍼뜨림(같은 인원이어도 덜 비좁게)', cost: 0, costT: '0원 — 식재 위치 선정', ev: ['사람 수보다 「공간이 비좁다」는 느낌이 부정적 감정을 키움', 'np'], intent: ['ok', ''] },
     '쉴 곳': { t: '녹음수 아래 앉음벽·자연석', d: '새 녹음수 둘레에 높이 45cm 앉음벽(화단 경계 겸용)을 둠', cost: 'bench2', costT: '', ev: ['사람은 앉을 곳이 있는 곳에 머묾', 'whyte'], intent: ['ok', '식재와 한 몸'] },
-    '편의': { t: '가까운 화장실 길 안내', d: '안내판에 가장 가까운 화장실 방향·거리 표시', cost: 0, costT: '0원 — 안내판 문안에 포함', ev: null, intent: ['ok', '설치 없음'] }
+    '편의': { t: '가까운 화장실 길 안내', d: '안내판에 가장 가까운 화장실 방향·거리 표시', cost: 0, costT: '0원 — 안내판 문안에 포함', ev: null, intent: ['ok', '설치 없음'] },
+    '안전': { t: '시야를 가리는 하층 식생 정리', d: '산책길 가장자리 키 큰 관목을 낮추거나 솎아 멀리까지 보이게 함(교목 그늘은 유지)', cost: 0, costT: '견적 필요 — 전정·솎아베기 작업량에 따라', ev: ['공원 전체 만족에 가장 큰 영향을 주는 요인은 안전(β .276)','lee18'], intent: ['warn', '숲의 밀도를 낮추는 일이라 생태 구간은 제외'] },
+    '자전거': { t: '식재로 자전거·보행 경계 만들기', d: '자전거길과 보행로가 겹치는 구간에 낮은 관목 띠를 심어 두 동선을 자연스럽게 나눔', cost: 0, costT: '견적 필요 — 관목 식재 길이에 따라', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '식재로 처리 — 구조물 없음'] },
+    '반려견': { t: '반려견 산책 구간 경계 식재', d: '반려견이 많이 다니는 구간과 아이 놀이 구간 사이에 경계 식재', cost: 0, costT: '견적 필요 — 식재 길이에 따라', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['ok', '식재로 처리'] }
   },
   C: {
+    '지표 열': { t: '쉼터 확충 때 포장 칸은 잔디 쉼터로', d: '체류공간을 넓힐 때 포장률 높은 칸은 데크 대신 잔디 쉼터로 바꿔 지표온도도 함께 낮춤', cost: 0, costT: '쉼터 확충 비용에 포함 — 데크를 잔디로 바꾸는 만큼', ev: ['잔디·나무 그늘은 포장면보다 표면·흑구 온도를 크게 낮춤', 'armson'], intent: ['ok', ''] },
     '볼거리': { t: '넓힌 쉼터 가장자리 계절 화단', d: '새 데크·잔디 쉼터 가장자리를 계절 화단으로', cost: 'garden20', costT: '', ev: ['이용자가 느끼는 식물 다양성이 클수록 심리적 편익이 커짐', 'fuller'], intent: ['ok', ''] },
     '쉴 곳': { t: '쉼터 둘레 벤치 보강', d: '넓힌 쉼터와 거점 사이 먼 쪽에 벤치 추가', cost: 'bench2', costT: '', ev: ['사람은 앉을 곳이 있는 곳에 머묾', 'whyte'], intent: ['ok', '가장자리에'] },
-    '혼잡': { t: '혼잡 시간 동선 정리', d: '넓힌 쉼터로 이어지는 동선을 정리해 병목을 풂', cost: 0, costT: '0원 — 운영', ev: ['사람 수보다 「공간이 비좁다」는 느낌이 부정적 감정을 키움', 'np'], intent: ['ok', ''] }
+    '혼잡': { t: '혼잡 시간 동선 정리', d: '넓힌 쉼터로 이어지는 동선을 정리해 병목을 풂', cost: 0, costT: '0원 — 운영', ev: ['사람 수보다 「공간이 비좁다」는 느낌이 부정적 감정을 키움', 'np'], intent: ['ok', ''] },
+    '안전': { t: '산책길 조명 보강', d: '「불안했어요」 응답이 나온 구간의 산책길에 보행등 추가', cost: 0, costT: '견적 필요 — 보행등 단가 출처 확인 전', ev: ['공원 전체 만족에 가장 큰 영향을 주는 요인은 안전(β .276)','lee18'], intent: ['warn', '야간 빛 공해 — 생태 구간 쪽은 낮은 조도'] },
+    '청결': { t: '쓰레기통 보강', d: '체류공간 출입 쪽에 분리배출 쓰레기통 추가', cost: 0, costT: '견적 필요 — 쓰레기통 단가 출처 확인 전', ev: ['시설 상태가 만족 영향 3위(β .215), 서울숲 설문 주관식 1위는 쓰레기통·의자·화장실 부족','lee18'], intent: ['ok', '소규모 시설'] },
+    '자전거': { t: '노면 표시·우회로로 동선 분리', d: '겹치는 구간에 자전거 노면 표시를 하고, 붐비는 구간은 자전거 우회로를 지정', cost: 0, costT: '견적 필요 — 노면 표시 길이에 따라', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '기존 길 활용'] },
+    '반려견': { t: '배변 봉투함·반려견 쉼터', d: '반려견 동선 입구에 배변 봉투함, 동선 끝에 반려견 쉼터(울타리 구역)', cost: 0, costT: '견적 필요 — 시설 단가 출처 확인 전', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['warn', '구역 위치는 대상지 의도 확인 필요'] }
   }
 };
 const NEED = {
@@ -195,7 +223,14 @@ const NEED = {
 };
 const won = v =>v == null ? '—' : v >= 1e8 ? (v / 1e8).toFixed(v >= 1e9 ? 0 : 1) + '억' : v >= 1e4 ? Math.round(v / 1e4).toLocaleString() + '만' : Math.round(v).toLocaleString();
 const wonR = (lo, hi) => lo == null ? '견적 필요' : won(lo) + (hi > lo ? '~' + won(hi) : '') + '원';
-const REC = { weather: '차양시설·녹음수', crowded: '체류공간 확충·분산 유도', far: '휴게·편의시설', boring: '경관 연출(계절정원·포토존)', facility: '휴게·편의시설' };
+const REC = { weather: '차양시설·녹음수', crowded: '체류공간 확충·분산 유도', far: '휴게·편의시설', boring: '경관 연출(계절정원·포토존)', facility: '휴게·편의시설', unsafe: '저녁 산책길 조명·시야 트기', dirty: '쓰레기통 보강·청소 주기 조정', bike: '자전거·보행 동선 분리', pet: '반려견 동선·구역 분리' };
+// 점수식(붐빔·날씨·환경) 밖 요인의 처방 — 근거가 있는 것만. 효과는 설치 뒤 같은 「아쉬운 이유」 응답 비율로 확인
+const RX = {
+  unsafe: { k: '안전', rx: '저녁 산책길 조명 보강 · 시야를 가리는 하층 식생 정리', ev: '만족 영향 1위 「안전」 β .276 — 이재호·김순기(2018) 한국조경학회지 46(6), 서울시 직영 23개 공원 3,000명' },
+  dirty: { k: '청결', rx: '쓰레기통 보강 · 주말 오후 청소 주기 조정', ev: '만족 영향 3위 「시설 상태」 β .215 — 이재호·김순기(2018) · 서울숲 설문 주관식 1위 쓰레기통·의자·화장실 부족 — 이주호(2023)' },
+  bike: { k: '자전거', rx: '자전거·보행 동선 분리(노면 표시·우회로) · 붐비는 시간 자전거 서행 안내', ev: '자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김 — 송민아·윤희재(2023) 서울숲' },
+  pet: { k: '반려견', rx: '반려견 동선·구역 분리 · 배변 봉투함·안내', ev: '서울숲 저평점 리뷰 불만 키워드(반려견 배설물·개체 수) — 이주경·손용훈(2021) 한국조경학회지 49(4)' }
+};
 
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -476,6 +511,8 @@ export async function openTwin(o) {
       if (nb && opt.shift) { const n = Math.min(SHIFT * ppl14, (CROWD_CUT - nb.r) * nb.g.cap); if (n >= 5) { const rt = route(h, nb.g); shift = { to: nb.g, n, share: n / ppl14, rTo: nb.r, rTo1: nb.r + n / nb.g.cap, len: rt.len, pts: rt.pts }; } }
       // ①' 450m 안에 여유 거점이 없으면: 혼잡 예보·앱 알림으로 피크(15시 전후) 방문을 다른 시간대로 분산(비율은 같은 가정값)
       if (!shift && opt.shift && opt.timeShift && ppl14 * SHIFT >= 5) shift = { to: null, time: true, n: SHIFT * ppl14, share: SHIFT, len: 0, pts: [[h.x, h.y]] };
+      // ①'' 두 경로 동시: 인근 거점 안내를 받고도 남은 인원 중 같은 비율(가정)을 혼잡 예보로 다른 시간대에 — 서로 다른 이용자 집단(현장 안내 vs 사전 예보)
+      else if (shift && shift.to && opt.timeShift) { const t2 = SHIFT * (1 - shift.share); shift.tShare = t2; shift.n += t2 * ppl14; shift.share += t2; }
       // ② 체류공간 확충: 지금 이곳 수용 밀도 그대로, 붙어 있는 칸(숲 제외)을 데크·잔디 쉼터로
       const need = (ppl14 - (shift ? shift.n : 0)) / CROWD_CUT - h.cap;
       if (need > 0 && h.type !== 'indoor' && opt.yard) {
@@ -506,6 +543,30 @@ export async function openTwin(o) {
         if (!best || (!opt.sailFixed && best.v < .004)) break; best.t.used = true; best.t.gain = best.v; shade.push(best.t); cur.set(best.tmp); base += best.v;
       }
     }
+    // ③' 녹음 네트워크(B안): 둘레 80m 수관 피복이 목표(40%)에 못 미치면, 지표온도 편차(A)가 큰 칸부터 녹음수를 더 심음 — 수관 칸 +16%p/주
+    const diag = { canopy0: cells.reduce((s2, i) => s2 + TR[i], 0) / cells.length, pave0: cells.reduce((s2, i) => s2 + B[i], 0) / cells.length, lst0: cells.reduce((s2, i) => s2 + A[i], 0) / cells.length, target: CANOPY_TARGET };
+    if (opt.grove && h.type === 'outdoor') {
+      const add = new Map(); shade.filter(t => t.k === 'tree').forEach(t => { const c = cellAt(t.x, t.y); if (c >= 0) add.set(c, (add.get(c) || 0) + 1); });
+      const cov = () => cells.reduce((s2, i) => s2 + Math.min(1, TR[i] + (add.get(i) || 0) * CANOPY_M2 / CELL_M2), 0) / cells.length;
+      const pool = cells.filter(i => !blocked[i] && TR[i] < .45 && Math.hypot(CX[i] - h.x, CY[i] - h.y) > 10).sort((a, b) => (A[b] + B[b]) - (A[a] + B[a]));
+      const cap = opt.maxGrove != null ? opt.maxGrove : MAX_GROVE; let placed = 0;
+      for (let pass = 0; pass < 2 && cov() < CANOPY_TARGET && placed < cap; pass++)
+        for (const i of pool) { if (cov() >= CANOPY_TARGET || placed >= cap) break; if ((add.get(i) || 0) >= 2 || TR[i] + ((add.get(i) || 0) + 1) * CANOPY_M2 / CELL_M2 > .95) continue;
+          const o = pass ? [5, -5] : [-5, 5], q = offPath(CX[i] + o[0], CY[i] + o[1], 4);
+          if (!okPt(q.x, q.y) || shade.some(u => Math.hypot(u.x - q.x, u.y - q.y) < 7.5)) continue;
+          shade.push({ k: 'tree', x: q.x, y: q.y, rot: 0, cell: i, grove: true }); add.set(i, (add.get(i) || 0) + 1); placed++; }
+      diag.canopy1 = cov(); diag.grove = placed;
+    }
+    // ③'' 포장 걷어내기(B안): 거점 중심 15m 밖, 포장률 50% 넘는 칸 중 뜨거운 칸부터 잔디로(수용 인원은 그대로) — 지표온도 포장 계수 +1.345 근거
+    if (opt.depave && h.type === 'outdoor') {
+      const nD = opt.maxDepave != null ? opt.maxDepave : MAX_DEPAVE, cand = cells.filter(i => !blocked[i] && B[i] >= .5 && Math.hypot(CX[i] - h.x, CY[i] - h.y) > 15 && !yards.some(y => y.cell === i)).sort((a, b) => A[b] * B[b] - A[a] * B[a]).slice(0, nD);
+      cand.forEach(i => yards.push({ k: 'yard', cell: i, x: CX[i], y: CY[i], surf: 'lawn', cap: 0, B: B[i], T: TR[i], depave: true }));
+      diag.depave = cand.length;
+    }
+    // ③''' 쿨링포그(B안): 체류공간 칸마다 노즐 라인 — 폭염 때 체감온도를 낮춤(그늘로는 못 넘는 날씨 점수 상한을 넘기는 수단). 이미 운영 중이면 추가 안 함
+    const fog = []; diag.fogHad = !!(opt.cool && HAS_FOG[h.id]);
+    if (opt.cool && h.type === 'outdoor' && !HAS_FOG[h.id]) stay.forEach(i => { if (blocked[i]) return; const p = offPath(CX[i] + 4, CY[i] - 4, 3); if (okPt(p.x, p.y)) fog.push({ k: 'fog', x: p.x, y: p.y, rot: p.rot, cell: i }); });
+    const cool = fog.length ? { dt: COOL_DT, cov: Math.min(1, fog.length / stay.length), n: fog.length } : null;
     // ④ 쉴 곳: 넓힌 쉼터가 없고 쉴 곳이 먼 경우만 벤치
     const benches = [], rest0 = stay0.reduce((s, i) => s + R[i], 0) / stay0.length;
     const nBench = !opt.bench || yards.length ? 0 : (opt.benchN || 2);
@@ -521,18 +582,21 @@ export async function openTwin(o) {
     if (tOn && (rs.far || rs.facility) && stay.some(i => DT[i] > TOILET_M)) put('toilet', freeCell(i => DT[i]), '화장실 250m 밖 · 「' + (rs.facility ? BAD.facility : BAD.far) + '」 ' + (rs.facility || rs.far) + '건');
     // 환경(80m): 녹음수 = 칸 수관 +16%p, 잔디 쉼터 = 포장 0, 쉼터·그늘막·벤치 = 쉴 곳
     const tc = new Map(); shade.filter(t => t.k === 'tree').forEach(t => { const c = cellAt(t.x, t.y); if (c >= 0) tc.set(c, (tc.get(c) || 0) + 1); });
-    const md = { tc, lawn: new Set(yards.filter(y => y.surf === 'lawn').map(y => y.cell)), rests: yards.map(y => [y.x, y.y]).concat(shade.filter(t => t.k === 'sail').map(t => [t.x, t.y]), benches.map(t => [t.x, t.y])), cast: shade };
+    const md = { tc, lawn: new Set(yards.filter(y => y.surf === 'lawn').map(y => y.cell)), rests: yards.filter(y => !y.depave).map(y => [y.x, y.y]).concat(shade.filter(t => t.k === 'sail').map(t => [t.x, t.y]), benches.map(t => [t.x, t.y])), cast: shade };
     const eb = envEval(cells, EMPTY, SDH), ea = envEval(cells, md, SDH), env1 = clamp(h.env0 + ea.env - eb.env, 20, 98);
     // 번호 묶음(3D 번호와 같음)
     const G = [], cen = L => [L.reduce((s, t) => s + t.x, 0) / L.length, L.reduce((s, t) => s + t.y, 0) / L.length];
-    if (yards.length) G.push({ k: 'yard', items: yards, at: cen(yards), z: 1.5 });
+    const yRoom = yards.filter(y => !y.depave), yDp = yards.filter(y => y.depave);
+    if (yRoom.length) G.push({ k: 'yard', items: yRoom, at: cen(yRoom), z: 1.5 });
+    if (yDp.length) G.push({ k: 'depave', items: yDp, at: cen(yDp), z: 1.2 });
+    if (fog.length) G.push({ k: 'fog', items: fog, at: cen(fog), z: 3.2 });
     if (shift) { const d0 = shift.pts[1] || (shift.to ? [shift.to.x, shift.to.y] : [h.x + 12, h.y + 4]), l = Math.hypot(d0[0] - h.x, d0[1] - h.y) || 1, p = offPath(h.x + (d0[0] - h.x) / l * 9, h.y + (d0[1] - h.y) / l * 9, 3); shift.sign = { k: 'sign', x: p.x, y: p.y, rot: Math.atan2(d0[1] - h.y, d0[0] - h.x) - Math.PI / 2, to: shift.to, len: shift.len }; G.push({ k: 'sign', items: [shift.sign], at: [p.x, p.y], z: 3.4 }); }
     const sails = shade.filter(t => t.k === 'sail'), trees = shade.filter(t => t.k === 'tree');
     if (sails.length) G.push({ k: 'sail', items: sails, at: cen(sails), z: 5.5 });
     if (trees.length) G.push({ k: 'tree', items: trees, at: cen(trees), z: 10 });
     if (benches.length) G.push({ k: 'bench', items: benches, at: cen(benches), z: 1.6 });
     extra.forEach(t => G.push({ k: t.k, items: [t], at: [t.x, t.y], z: 3 }));
-    const pl = { h, alt: opt.key, sign: opt.sign, cells, stay0, stay, open0, added, yards, shift, shade, benches, extra, G, crowdOn, proven, r14, md, env0: h.env0, env1, cmp: { b: eb, a: ea } };
+    const pl = { h, alt: opt.key, sign: opt.sign, diag, fog, cool, cells, stay0, stay, open0, added, yards, shift, shade, benches, extra, G, crowdOn, proven, r14, md, env0: h.env0, env1, cmp: { b: eb, a: ea } };
     pl.d14 = { crowd: evalHub(pl, SCN.crowd, SCN.crowd.hr), heat: evalHub(pl, SCN.heat, SCN.heat.hr) };   // 혼잡 15시(주말 최대, 조현민·권태경 2025 Fig.3) · 폭염 14시
     return pl;
   }
@@ -541,10 +605,11 @@ export async function openTwin(o) {
   function evalHub(pl, sc, hr, v) {
     v = v || {}; const fs = v.shift == null ? 1 : v.shift, fy = v.yard == null ? 1 : v.yard, fh = v.shade == null ? 1 : v.shade, fe = v.env == null ? 1 : v.env;
     const h = pl.h, sd = sunDir(hr, sc.doy), s0 = shareAt(pl.stay0, [], sd), s1 = Math.min(1, s0 + (shareAt(pl.stay, pl.shade, sd) - s0) * fh);
-    const p0 = demand(h, sc, hr, s0) * h.cap, p1 = demand(h, sc, hr, s1) * h.cap * (1 - Math.min(.9, (pl.shift ? pl.shift.share : 0) * fs)), cap1 = h.cap + pl.added * fy;
+    const fc = v.cool == null ? 1 : v.cool, cw = pl.cool && sc.w.feels > 26 ? Object.assign({}, sc.w, { feels: +(sc.w.feels - pl.cool.dt * pl.cool.cov * fc).toFixed(1) }) : sc.w, sc1 = cw === sc.w ? sc : Object.assign({}, sc, { w: cw });
+    const p0 = demand(h, sc, hr, s0) * h.cap, p1 = demand(h, sc1, hr, s1) * h.cap * (1 - Math.min(.9, (pl.shift ? pl.shift.share : 0) * fs)), cap1 = h.cap + pl.added * fy;
     const e1 = clamp(pl.env0 + (pl.env1 - pl.env0) * fe, 20, 98);
-    const r0 = h.cap ? p0 / h.cap : 0, r1 = cap1 ? p1 / cap1 : 0, b = satOf(r0, wxS(h.type, sc.w, s0), pl.env0, v.w), a = satOf(r1, wxS(h.type, sc.w, s1), e1, v.w);
-    return { b: Object.assign(b, { ratio: r0, ppl: p0, s: s0, cap: h.cap }), a: Object.assign(a, { ratio: r1, ppl: p1, s: s1, cap: cap1 }) };
+    const r0 = h.cap ? p0 / h.cap : 0, r1 = cap1 ? p1 / cap1 : 0, b = satOf(r0, wxS(h.type, sc.w, s0), pl.env0, v.w), a = satOf(r1, wxS(h.type, cw, s1), e1, v.w);
+    return { b: Object.assign(b, { ratio: r0, ppl: p0, s: s0, cap: h.cap, feels: sc.w.feels }), a: Object.assign(a, { ratio: r1, ppl: p1, s: s1, cap: cap1, feels: cw.feels }) };
   }
   const planFor = h => {
     if (!(h.id in SETS)) { const c = buildPlan(h, ALT.C.use); SETS[h.id] = c ? { A: buildPlan(h, ALT.A.use) || c, B: buildPlan(h, ALT.B.use) || c, C: c } : null; }
@@ -554,10 +619,10 @@ export async function openTwin(o) {
   // 수량은 개선안에서 바로 셈. 단가는 COST(출처·기준연도와 함께) — 범위로 보여 주고 합계도 범위로.
   function qtyOf(pl) {
     const L = [], add = (k, q) => { if (q > 0) L.push({ k, q }); };
-    const deck = pl.yards.filter(y => y.surf === 'deck').length, lawn = pl.yards.length - deck;
-    add('deck', deck * CELL_M2); add('lawn', lawn * CELL_M2); add('bench', pl.yards.length * 2 + pl.benches.length * 2);
+    const room = pl.yards.filter(y => !y.depave), dp = pl.yards.length - room.length, deck = room.filter(y => y.surf === 'deck').length, lawn = room.length - deck;
+    add('deck', deck * CELL_M2); add('lawn', (lawn + dp) * CELL_M2); add('depave', Math.round(pl.yards.filter(y => y.depave).reduce((s2, y) => s2 + y.B * CELL_M2, 0))); add('bench', room.length * 2 + pl.benches.length * 2);
     if (pl.shift) add(pl.sign === 'digital' ? 'signD' : 'signS', 1);
-    add('sail', pl.shade.filter(t => t.k === 'sail').length); add('tree', pl.shade.filter(t => t.k === 'tree').length);
+    add('sail', pl.shade.filter(t => t.k === 'sail').length); add('tree', pl.shade.filter(t => t.k === 'tree').length); add('fog', pl.fog ? pl.fog.length : 0);
     pl.extra.forEach(t => add(t.k === 'garden' ? 'garden' : t.k === 'photo' ? 'photo' : 'toilet', t.k === 'garden' ? GARDEN_M2 : 1));
     return L;
   }
@@ -579,11 +644,12 @@ export async function openTwin(o) {
     { k: 'yard', label: '새 쉼터 사용률', base: pc(YARD_USE), alts: [{ n: '70%', v: { yard: .70 / YARD_USE } }, { n: '100%', v: { yard: 1 / YARD_USE } }], why: '팀 가정 — 지금 거점의 수용 밀도를 새 칸에 적용' },
     { k: 'shade', label: '그늘 효과 크기', base: '완전 그늘 = 체감 약 ' + SHADE_EQ.toFixed(1) + '℃↓(그늘 거점 계수)', alts: [{ n: '절반(약 ' + (SHADE_EQ / 2).toFixed(1) + '℃↓)', v: { shade: .5 } }, { n: '문헌 하한(5℃↓)', v: { shade: 5 / SHADE_EQ } }, { n: '문헌 상한(7℃↓)', v: { shade: 7 / SHADE_EQ } }], why: '문헌 범위로 점검 — 나무 그늘은 흑구온도를 5~7℃ 낮춤(Armson 외 2012), 수목 그늘은 PET를 21.2~31.3% 낮춤(조상만 외 2017). 흑구온도 감소를 체감온도 감소로 본 것은 근사(검증 필요). 팀 계수는 문헌 하한보다 작아 보수적' },
     { k: 'env', label: '환경 점수 변화', base: '트윈 지표온도 계수(수관 −0.839)', alts: [{ n: '절반', v: { env: .5 } }, { n: '팀 단순회귀 −1.61 적용(×1.9)', v: { env: 1.61 / .839 } }], why: '트윈 계수는 산출 스크립트가 저장소에 없어 확인 필요 · 팀 산출 단순회귀는 −1.61(R² 0.175)' },
+    { k: 'cool', label: '쿨링포그 체감온도 저감', base: '−' + COOL_DT + '℃(보수 가정)', alts: [{ n: '−1℃(습한 날)', v: { cool: 1 / COOL_DT } }, { n: '−3℃(서울시 설명 상한)', v: { cool: 3 / COOL_DT } }], why: '서울시 설명 2~3℃(발표 수치) · 부산 과정공원 실측은 UTCI·PET 개선 확인(수치 원문 확인 필요) · 습도 높으면 효과 작음' },
     { k: 'w', label: '세 요인 가중치', base: '.35/.30/.35', alts: WALT.map(x => ({ n: x.n, v: { w: x.w } })), why: '대시보드 가정 — 방문객 중요도 조사(IPA)로 정할 값' }
   ];
   function sensOf(pl) {
     if (pl._sv) return pl._sv;
-    const g0 = gainV(pl, {}), rows = SENS.map(f => { const gs = f.alts.map(a => ({ n: a.n, g: gainV(pl, a.v) })); const lo = gs.reduce((m, x) => x.g < m.g ? x : m), hi = gs.reduce((m, x) => x.g > m.g ? x : m); return { f, lo, hi, swing: hi.g - lo.g }; }).sort((a, b) => b.swing - a.swing);
+    const g0 = gainV(pl, {}), rows = SENS.filter(f => f.k !== 'cool' || pl.cool).map(f => { const gs = f.alts.map(a => ({ n: a.n, g: gainV(pl, a.v) })); const lo = gs.reduce((m, x) => x.g < m.g ? x : m), hi = gs.reduce((m, x) => x.g > m.g ? x : m); return { f, lo, hi, swing: hi.g - lo.g }; }).sort((a, b) => b.swing - a.swing);
     const vLo = {}, vHi = {}; rows.forEach(r => { const pick = (n, tgt) => Object.assign(tgt, r.f.alts.find(a => a.n === n).v); pick(r.lo.n, vLo); pick(r.hi.n, vHi); });
     const gLo = gainV(pl, vLo), gHi = gainV(pl, vHi);
     return (pl._sv = { g0, rows, lo: Math.min(gLo, g0), hi: Math.max(gHi, g0) });
@@ -595,7 +661,7 @@ export async function openTwin(o) {
     const eqC = pl.h.type === 'outdoor' && sc.w.feels > 26 ? (.4 * (sc.w.feels - 26)).toFixed(1) : null;
     return { total: a.raw - b.raw, rows: [
       ['붐빔', '혼잡률 ' + pc(b.ratio) + ' → ' + pc(a.ratio) + ' (수용 ' + Math.round(b.cap).toLocaleString() + ' → ' + Math.round(a.cap).toLocaleString() + '명' + (pl.shift ? ', 분산 ' + pc(pl.shift.share) : '') + ')', Math.round(b.d) + ' → ' + Math.round(a.d), f1(cD), '계산 + 가정: 혼잡률은 시간대 방문 비율×끌림×수용 인원(수용·끌림은 대시보드 가정값). 붐빔 점수 곡선(35%까지 100점, 70%에서 75점, 그 위 1%p당 1점)은 가정'],
-      ['날씨', '체류공간 그늘 비율 ' + pc(b.s) + ' → ' + pc(a.s) + ' (' + sc.label + ', 체감 ' + sc.w.feels + '℃)', Math.round(b.x) + ' → ' + Math.round(a.x), f1(cX), '계산: 그늘 비율은 태양 위치(NOAA 식)와 햇빛 광선 4×4로 셈. 기상 점수(체감 26℃ 넘으면 1℃당 7점 감점)와 그늘 효과 계수는 가정' + (eqC ? ' — 완전 그늘 = 체감 약 ' + eqC + '℃ 낮춤과 같음, 문헌 흑구온도 5~7℃↓(Armson 외 2012)보다 보수적' : '')],
+      ['날씨', '체류공간 그늘 비율 ' + pc(b.s) + ' → ' + pc(a.s) + ' (' + sc.label + ', 체감 ' + sc.w.feels + '℃' + (a.feels !== b.feels ? ' → 쿨링포그 ' + a.feels + '℃' : '') + ')', Math.round(b.x) + ' → ' + Math.round(a.x), f1(cX), '계산: 그늘 비율은 태양 위치(NOAA 식)와 햇빛 광선 4×4로 셈. 기상 점수(체감 26℃ 넘으면 1℃당 7점 감점)와 그늘 효과 계수는 가정' + (eqC ? ' — 완전 그늘 = 체감 약 ' + eqC + '℃ 낮춤과 같음, 문헌 흑구온도 5~7℃↓(Armson 외 2012)보다 보수적' : '')],
       ['환경', '둘레 80m 칸 점수 다시 셈(수관·포장·휴게시설 거리)', Math.round(b.e) + ' → ' + Math.round(a.e), f1(cE), '계산: 팀 20m 격자 식(02_vulnerability.py, team.json 재현 최대 오차 0.015). 지표온도 계수(수관 −0.839·포장 +1.345)는 확인 필요'],
       ['최저 요인 보정', (() => { const nm = { d: '혼잡', x: '기상', e: '환경' }, kb = ['d', 'x', 'e'].sort((u, w) => b[u] - b[w])[0], ka = ['d', 'x', 'e'].sort((u, w) => a[u] - a[w])[0]; return '최저 요인 보정 ' + f1(cM) + ' = ' + (kb === ka ? nm[kb] + ' 개선이 가장 낮은 요인이라 한 번 더 반영된 값(×.25)' : '가장 낮은 요인이 ' + nm[kb] + ' → ' + nm[ka] + '(으)로 바뀌며 한 번 더 반영된 값(×.25)'); })(), Math.round(Math.min(b.d, b.x, b.e)) + ' → ' + Math.round(Math.min(a.d, a.x, a.e)), f1(cM), '가정(대시보드 식): 한 요인이 아주 나쁘면 전체가 끌려 내려감 — 위 요인 기여와 겹쳐 반영됨']
     ] };
@@ -721,7 +787,7 @@ export async function openTwin(o) {
     return (PEDGE = [...m.values()]); };
   const bpWrap = (t, n) => { const out = []; let cur = ''; String(t).split(/(\s+)/).forEach(w => { if ((cur + w).length > n && cur.trim()) { out.push(cur.trim()); cur = w.trimStart(); while (cur.length > n) { out.push(cur.slice(0, n)); cur = cur.slice(n); } } else cur += w; }); if (cur.trim()) out.push(cur.trim()); return out; };
   const bpRnd = (i, t, s) => { const v = Math.sin(i * 127.1 + t * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
-  const isPlant = gr => gr.k === 'tree' || gr.k === 'garden' || (gr.k === 'yard' && gr.items.some(y => y.surf !== 'deck'));
+  const isPlant = gr => gr.k === 'tree' || gr.k === 'garden' || gr.k === 'depave' || (gr.k === 'yard' && gr.items.some(y => y.surf !== 'deck'));
   const pvPts = pl => { const pts = [[pl.h.x - 25, pl.h.y - 25], [pl.h.x + 25, pl.h.y + 25]]; pl.G.filter(isPlant).forEach(g => g.items.forEach(t => { if (g.k !== 'yard' || t.surf !== 'deck') { const r = g.k === 'yard' ? 10 : 5; pts.push([t.x - r, t.y - r], [t.x + r, t.y + r]); } })); return pts; };
   function bpSheet(o) {
     const pl = o.pl, h = pl.h, id = 'bp' + (++BPN), mode = o.mode, out = [];
@@ -988,8 +1054,8 @@ export async function openTwin(o) {
     return { scale: scT, svg: bpFrame({ body: out.join(''), hub, no, rel, date, title: '시설물 상세도', scale: scT, notes: ['치수 단위 mm', '치수: 디지털트윈 3D 모형 값과 단가 조사 규격', '구조 계산·재료 사양·기초는 실시설계에서 확정', '상세마다 축척 다름(각 칸 표기)'] }) };
   }
   function planRows(pl) {
-    const h = pl.h, spec = { yard: k => '20×20m 칸 · ' + k.items.map(y => y.surf === 'deck' ? '데크' : '잔디').join('/'), sign: () => '안내판 1 · 앱 알림', sail: () => '8×8m · 높이 4m', tree: () => '수관 지름 9m(성목 기준) · ' + (shadeSpecies() || '활엽 교목'), bench: () => '등의자 2개 1조', garden: () => GARDEN_M2 + '㎡(가정)', photo: () => '1식', toilet: () => '모듈형 1동' };
-    return pl.G.map((g, i) => [String(i + 1), groupText(g, pl).t, (spec[g.k] || (() => ''))(g), String(g.k === 'bench' ? g.items.length * 2 : g.k === 'yard' ? g.items.length + '칸' : g.items.length), dirOf(h, g.at[0], g.at[1])]);
+    const h = pl.h, spec = { yard: k => '20×20m 칸 · ' + k.items.map(y => y.surf === 'deck' ? '데크' : '잔디').join('/'), depave: () => '포장 철거 → 잔디 평떼', fog: () => '노즐 라인 H3.2m · 고압펌프', sign: () => '안내판 1 · 앱 알림', sail: () => '8×8m · 높이 4m', tree: () => '수관 지름 9m(성목 기준) · ' + (shadeSpecies() || '활엽 교목'), bench: () => '등의자 2개 1조', garden: () => GARDEN_M2 + '㎡(가정)', photo: () => '1식', toilet: () => '모듈형 1동' };
+    return pl.G.map((g, i) => [String(i + 1), groupText(g, pl).t, (spec[g.k] || (() => ''))(g), String(g.k === 'bench' ? g.items.length * 2 : g.k === 'yard' || g.k === 'depave' || g.k === 'fog' ? g.items.length + '칸' : g.items.length), dirOf(h, g.at[0], g.at[1])]);
   }
 
   // ---------- 세 안 한눈에: 데이터로 매긴 강점 배지 + 장단점(숫자) + 이럴 때 고르세요 ----------
@@ -999,18 +1065,23 @@ export async function openTwin(o) {
     const badge = {}; KS0.forEach(k => badge[k] = []);
     const give = (ks, t) => { if (ks.length < 3) ks.forEach(k => badge[k].push(t)); };
     give(best(x => x.g, 'max'), '평균 효과 최대'); give(best(x => x.dc, 'max'), '붐빔 효과 최대'); give(best(x => x.dh, 'max'), '더위 효과 최대'); give(best(x => x.w, 'min'), '불확실성 최소');
-    KS0.forEach(k => { const u = ALT[k].use; if (!u.sail && !u.tree && !u.yard && !u.extra) badge[k].unshift('공사 없음'); if (ALT[k].edited) badge[k].push('팀 수정'); });
+    KS0.forEach(k => { const u = ALT[k].use; if (!u.sail && !u.tree && !u.grove && !u.depave && !u.cool && !u.yard && !u.extra && !u.garden && !u.toilet && !u.bench) badge[k].unshift('공사 없음'); if (ALT[k].edited) badge[k].push('팀 수정'); });
     const out = {};
     KS0.forEach(k => {
       const x = v[k], pl = x.pl, c = pl.d14.crowd, hh = pl.d14.heat, h = pl.h, pros = [], cons = [];
       if (c.b.ratio > CROWD_CUT) { if (c.a.ratio <= CROWD_CUT) pros.push('혼잡 시나리오 혼잡률 ' + pc(c.b.ratio) + ' → ' + pc(c.a.ratio) + ' (기준 ' + pc(CROWD_CUT) + ' 아래로)'); else cons.push('혼잡 시나리오 혼잡률 ' + pc(c.a.ratio) + ' — 기준 ' + pc(CROWD_CUT) + ' 위에 남음'); }
-      if (pl.added > 0) pros.push('수용 인원 +' + Math.round(pl.added).toLocaleString() + '명 (쉼터 ' + pl.yards.length + '칸)');
-      if (pl.shift) pros.push(pl.shift.to ? pl.shift.to.name + '로 ' + pc(pl.shift.share) + ' 분산 유도' : '피크 방문 ' + pc(pl.shift.share) + ' 시간대 분산(가정)' + (pl.sign === 'digital' ? ' — 디지털 안내판' : ' — 안내판·앱 알림'));
+      if (pl.added > 0) pros.push('수용 인원 +' + Math.round(pl.added).toLocaleString() + '명 (쉼터 ' + pl.yards.filter(y => !y.depave).length + '칸)');
+      if (pl.diag && pl.diag.grove) pros.push('둘레 80m 수관 피복 ' + pc(pl.diag.canopy0) + ' → ' + pc(pl.diag.canopy1) + ' (목표 ' + pc(CANOPY_TARGET) + ', 녹음수 ' + pl.diag.grove + '주 추가)');
+      if (pl.diag && pl.diag.depave) pros.push('포장 ' + pl.diag.depave + '칸 걷어내 잔디로 — 지표온도·환경 점수 개선');
+      if (pl.cool) pros.push('쿨링포그 ' + pl.cool.n + '칸 — 폭염일 체감 ' + hh.b.feels + ' → ' + hh.a.feels + '℃, 날씨 점수 ' + Math.round(hh.b.x) + ' → ' + Math.round(hh.a.x));
+      if (pl.diag && pl.diag.fogHad) cons.push('쿨링포그는 이미 운영 중 — 이 안의 핵심 냉각 수단이 추가로 들어가지 않음');
+      if (ALT[k].use.grove && pl.diag && !pl.diag.grove && h.type === 'outdoor' && pl.diag.canopy0 >= CANOPY_TARGET) pros.push('진단: 둘레 80m 수관 ' + pc(pl.diag.canopy0) + ' — 목표 ' + pc(CANOPY_TARGET) + ' 이미 충족, 녹음 네트워크 추가 불필요');
+      if (pl.shift) pros.push(pl.shift.to ? pl.shift.to.name + '로 ' + pc(pl.shift.share - (pl.shift.tShare || 0)) + ' 분산 유도' + (pl.shift.tShare ? ' + 혼잡 예보로 ' + pc(pl.shift.tShare) + ' 시간대 분산' : '') : '피크 방문 ' + pc(pl.shift.share) + ' 시간대 분산(가정)' + (pl.sign === 'digital' ? ' — 디지털 안내판' : ' — 안내판·앱 알림'));
       if (h.type === 'outdoor') { if (hh.a.s - hh.b.s > .02) pros.push('폭염 시나리오 체류공간 그늘 비율 ' + pc(hh.b.s) + ' → ' + pc(hh.a.s)); else if (hh.b.s < SHADE_TARGET) cons.push('폭염 시나리오 그늘 ' + pc(hh.a.s) + ' — 목표 ' + pc(SHADE_TARGET) + ' 미달 그대로'); }
       if (pl.env1 - pl.env0 > .5) pros.push('주변 환경 점수 ' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + ' (휴게시설까지 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm)');
       if (x.co.unknown) cons.push('단가 확인 안 된 항목 ' + x.co.unknown + '개(견적 필요)');
       if (x.w > 4) cons.push('가정에 따라 효과가 ' + f1(x.lo) + ' ~ ' + f1(x.hi) + '점으로 크게 달라짐');
-      if (k !== 'A') { const prev = k === 'B' ? 'A' : 'B'; if (doesTxt(pl) === doesTxt(set[prev].pl || set[prev])) cons.unshift('이 거점에서는 ' + prev + '안과 결과가 같음 — ' + (k === 'B' ? (h.type !== 'outdoor' ? '야외 거점이 아니라 그늘막을 넣지 않음' : '그늘이 이미 목표(' + pc(SHADE_TARGET) + ') 이상이거나 그늘막 놓을 자리가 없음') : '더 넣을 수단이 없음')); }
+      if (!pl.G.length) cons.unshift('이 거점에서는 이 전략으로 바꿀 것이 없음(기준을 넘지 않음)');
       out[k] = { badges: badge[k], pros: pros.concat(ALT[k].pros), cons: cons.concat(ALT[k].cons), pick: ALT[k].pick, g: x.g, lo: x.lo, hi: x.hi, dc: x.dc, dh: x.dh, cost: costTxt(x.co), period: ALT[k].period, does: doesTxt(pl) };
     });
     return out;
@@ -1233,6 +1304,7 @@ export async function openTwin(o) {
   const MT = { wood: std(0x9b6b43, { roughness: .7 }), metal: std(0x4f5457, { metalness: .6, roughness: .4 }), steel: std(0xc9cdd0, { metalness: .7, roughness: .35 }), fabric: std(0xf3f0e8, { side: THREE.DoubleSide, roughness: .9 }),
     concrete: std(0xbab4a8, { roughness: .95 }), deck: std(0xffffff, { map: plank, roughness: .8 }), lawn: std(0x6e9f45, { roughness: 1 }), white: std(0xeceae4), dark: std(0x3b3f42), soil: std(0x5b4636, { roughness: 1 }),
     red: std(0xd34d4d), yellow: std(0xf0c24b), purple: std(0x9c6ad0), pink: std(0xf08ab4), screen: std(0x111518, { emissive: 0x2fd39a, emissiveIntensity: .9 }) };
+  const MIST = std(0xeef8ff, { transparent: true, opacity: .2, depthWrite: false });
   const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .42, .33), { roughness: .92, vertexColors: true });
   const BOX = add(new THREE.BoxGeometry(1, 1, 1)), CYL = add(new THREE.CylinderGeometry(1, 1, 1, 12)), SPH = add(new THREE.SphereGeometry(1, 10, 8)), TOR = add(new THREE.TorusGeometry(1, .07, 8, 32)), SAIL = add(sailGeo());
   function pt(g, m, sx, sy, sz, x, y, zz, ry) { const k = new THREE.Mesh(g, m); k.scale.set(sx, sy, sz); k.position.set(x, y, zz); if (ry) k.rotation.y = ry; k.castShadow = k.receiveShadow = true; return k; }
@@ -1245,6 +1317,7 @@ export async function openTwin(o) {
     if (k === 'sign') { a(pt(BOX, MT.dark, .14, 2.3, .14, 0, 1.15, 0), pt(BOX, MT.dark, 1.5, 1, .14, 0, 2.05, 0)); const sc = new THREE.Mesh(BOX, new THREE.MeshStandardMaterial({ color: 0x0c1012, emissive: 0xffffff, emissiveMap: signTex(t), emissiveIntensity: 1.1 })); sc.scale.set(1.36, .86, .02); sc.position.set(0, 2.05, .08); a(sc); }
     if (k === 'toilet') a(pt(BOX, MT.white, 4, 2.8, 2.6, 0, 1.4, 0), pt(BOX, MT.dark, 4.6, .18, 3.2, 0, 2.9, 0), pt(BOX, MT.wood, .9, 2, .05, -.8, 1, 1.31), pt(BOX, MT.wood, .9, 2, .05, .8, 1, 1.31));
     if (k === 'garden') { a(pt(BOX, MT.concrete, 7, .45, 3.4, 0, .22, 0), pt(BOX, MT.soil, 6.6, .1, 3, 0, .46, 0)); let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) a(pt(SPH, [MT.red, MT.yellow, MT.purple, MT.pink, MT.white][i % 5], .2, .2, .2, (r() - .5) * 6.2, .6 + r() * .15, (r() - .5) * 2.7)); }
+    if (k === 'fog') { a(pt(CYL, MT.steel, .07, 3.2, .07, 0, 1.6, 0), pt(BOX, MT.steel, 3.2, .06, .06, 0, 3.2, 0)); [-1.5, -.5, .5, 1.5].forEach(x => a(pt(SPH, MT.white, .08, .08, .08, x, 3.12, 0))); const ms = pt(SPH, MIST, 2.4, 1.3, 1.6, 0, 2.3, 0); ms.castShadow = ms.receiveShadow = false; a(ms); }
     if (k === 'photo') { const t2 = new THREE.Mesh(TOR, MT.yellow); t2.scale.setScalar(1.3); t2.position.y = 1.5; t2.castShadow = true; a(t2, pt(BOX, MT.concrete, 2.4, .12, 1.4, 0, .06, 0)); }
     return g;
   }
@@ -1361,10 +1434,12 @@ export async function openTwin(o) {
   // 갈래별 설명: 문제 → 처방 → 효과
   function groupText(g, pl) {
     const h = pl.h, n = g.items.length;
+    if (g.k === 'fog') return { t: '쿨링포그 ' + n + '칸(체류공간 ' + pc(pl.cool.cov) + ')', d: '고압 미스트 노즐 라인 · 체감 31℃ 이상·습도 70% 미만일 때 자동 가동 · 체감 ' + SCN.heat.w.feels + ' → ' + (SCN.heat.w.feels - pl.cool.dt * pl.cool.cov).toFixed(1) + '℃(보수 가정)' };
+    if (g.k === 'depave') return { t: '포장 걷어내기 ' + n + '칸 → 잔디·초화', d: '거점 둘레 포장률 높은 뜨거운 칸(지표온도 편차 상위)을 투수 녹지로 · 수용 인원 변화 없음' };
     if (g.k === 'yard') { const nd = g.items.filter(y => y.surf === 'deck').length, nl = n - nd; return { t: '체류공간 확충 ' + n + '칸(' + (n * CELL_M2).toLocaleString() + '㎡)', d: '거점에 붙은 ' + [nd ? '포장 광장 ' + nd + '칸 → 그늘 데크' : '', nl ? '빈 땅 ' + nl + '칸 → 잔디 쉼터' : ''].filter(Boolean).join(', ') + ' · 앉음벽·벤치 · 수용 +' + Math.round(pl.added) + '명' }; }
-    if (g.k === 'sign') { const s = pl.shift, how = pl.sign === 'digital' ? '디지털 혼잡 안내판' : '안내판·앱 알림'; if (!s.to) return { t: '혼잡 시간대 분산 안내(' + how + ')', d: '450m 안 여유 거점 없음 → 혼잡 예보로 피크(15시 전후) 방문 ' + pc(s.share) + '를 다른 시간대로 분산(가정) · 약 ' + Math.round(s.n) + '명' }; return { t: '혼잡 분산 유도 안내(' + how + ')', d: '붐빌 때 ' + s.to.name + '(같은 시각 ' + pc(s.rTo) + ', 길 따라 ' + Math.round(s.len) + 'm)에 ' + pc(s.share) + ' 안내 → ' + Math.round(s.n) + '명 이동 · 그곳은 ' + pc(s.rTo) + ' → ' + pc(s.rTo1) }; }
+    if (g.k === 'sign') { const s = pl.shift, how = pl.sign === 'digital' ? '디지털 혼잡 안내판' : '안내판·앱 알림'; if (!s.to) return { t: '혼잡 시간대 분산 안내(' + how + ')', d: '450m 안 여유 거점 없음 → 혼잡 예보로 피크(15시 전후) 방문 ' + pc(s.share) + '를 다른 시간대로 분산(가정) · 약 ' + Math.round(s.n) + '명' }; return { t: '혼잡 분산 유도 안내(' + how + (s.tShare ? ' + 혼잡 예보' : '') + ')', d: '붐빌 때 ' + s.to.name + '(같은 시각 ' + pc(s.rTo) + ', 길 따라 ' + Math.round(s.len) + 'm)에 ' + pc(s.share - (s.tShare || 0)) + ' 안내 · 그곳은 ' + pc(s.rTo) + ' → ' + pc(s.rTo1) + (s.tShare ? ' + 남은 인원 중 ' + pc(s.tShare) + '를 예보로 다른 시간대에' : '') + ' · 합계 ' + Math.round(s.n) + '명' }; }
     if (g.k === 'sail') return { t: '대형 차양(그늘막) ' + n + '개', d: '8×8m · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 아래 벤치' };
-    if (g.k === 'tree') return { t: '녹음수 ' + n + '그루', d: '수관 지름 9m로 자랐을 때 · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') };
+    if (g.k === 'tree') { const ng = g.items.filter(t => t.grove).length, dg = pl.diag || {}; return { t: '녹음수 ' + n + '그루' + (ng ? '(체류공간 ' + (n - ng) + ' + 녹음 네트워크 ' + ng + ')' : ''), d: (ng ? '둘레 80m 수관 피복 ' + pc(dg.canopy0) + ' → ' + pc(dg.canopy1) + '(목표 ' + pc(CANOPY_TARGET) + ') · 지표온도 높은 칸부터 · ' : '') + '수관 지름 9m로 자랐을 때 · ' + g.items.filter(t => !t.grove).map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') }; }
     if (g.k === 'bench') return { t: '쉼터 벤치 ' + n * 2 + '개', d: '휴게시설 원거리 격자(평균 ' + Math.round(pl.stay0.reduce((s, i) => s + R[i], 0) / pl.stay0.length) + 'm)에' };
     const t = g.items[0]; return { t: FAC[g.k].label, d: t.why + ' · 점수 밖' };
   }
@@ -1434,7 +1509,9 @@ export async function openTwin(o) {
       ['벤치', nB ? nB + '개' : '', nB],
       ['대형 차양', nS ? nS + '개' : '', nS],
       ['녹음수', nT ? nT + '주' : '', nT],
-      ['체류공간 확충', pl.yards.length ? pl.yards.length + '칸(' + (pl.yards.length * CELL_M2).toLocaleString() + '㎡)' : '', pl.yards.length],
+      ['체류공간 확충', pl.yards.filter(y => !y.depave).length ? pl.yards.filter(y => !y.depave).length + '칸(' + (pl.yards.filter(y => !y.depave).length * CELL_M2).toLocaleString() + '㎡)' : '', pl.yards.filter(y => !y.depave).length],
+      ['포장 걷어내기', pl.yards.some(y => y.depave) ? pl.yards.filter(y => y.depave).length + '칸 → 잔디' : '', pl.yards.filter(y => y.depave).length],
+      ['쿨링포그', pl.fog && pl.fog.length ? pl.fog.length + '칸' : '', pl.fog ? pl.fog.length : 0],
       ['정원·편의', ex.join('·'), ex.length]
     ];
   }
@@ -1473,8 +1550,8 @@ export async function openTwin(o) {
   }
   function syncAltSeg() { ui.querySelectorAll('.tw-abc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === alt)); abcListHTML(); }
   function evalNow(pl) { return { crowd: evalHub(pl, SCN.crowd, hour), heat: evalHub(pl, SCN.heat, hour) }; }
-  const SHORT = { shift: '실시간 분산·프로그램 전환', bench: '벤치', sail: '차양', tree: '녹음수', grove: '녹음 네트워크', depave: '포장 걷어내기', garden: '계절 정원', yard: '쉼터 확충', toilet: '화장실', extra: '편의' };
-  const hintOf = k => ['shift', 'yard', 'grove', 'tree', 'depave', 'sail', 'garden', 'bench', 'toilet', 'extra'].filter(m => ALT[k].use[m]).slice(0, 3).map(m => SHORT[m]).join(' + ') || '추가 수단 없음';
+  const SHORT = { shift: '실시간 분산·프로그램 전환', bench: '벤치', sail: '차양', tree: '녹음수', grove: '녹음 네트워크', cool: '쿨링포그', depave: '포장 걷어내기', garden: '계절 정원', yard: '쉼터 확충', toilet: '화장실', extra: '편의' };
+  const hintOf = k => ['shift', 'yard', 'grove', 'cool', 'tree', 'depave', 'sail', 'garden', 'bench', 'toilet', 'extra'].filter(m => ALT[k].use[m]).slice(0, 3).map(m => SHORT[m]).join(' + ') || '추가 수단 없음';
   // ---------- 왜 만족도가 오르나 · 대상지 의도 점검 ----------
   const evS = k => CITE[k] ? CITE[k].s : k;
   function whyHTML(pl) {
@@ -1512,20 +1589,26 @@ export async function openTwin(o) {
   function critRows(pl) {
     const h = pl.h, p = P[h.id], pct = satPct(p), rs = (p && p.reasons) || {}, c14 = pl.d14.crowd.b, h14 = pl.d14.heat.b, rest = pl.cmp.b.rest;
     const evC = hubEv(h.id).find(e => e.key === 'crowded'), proven = !!(evC && evC.park.v === 'yes' && evC.n >= 2), cut = proven ? NB_FREE : CROWD_CUT;
-    const has = k => pl.G.some(g => g.k === k), names = ks => ks.filter(has).map(k => ({ sign: '분산 안내', yard: '쉼터 확충', sail: '그늘막', tree: '녹음수', bench: '벤치', garden: '계절 정원', photo: '포토존', toilet: '화장실' })[k]).join(' · ');
+    const has = k => pl.G.some(g => g.k === k), names = ks => ks.filter(has).map(k => ({ sign: '분산 안내', yard: '쉼터 확충', sail: '그늘막', tree: '녹음수', fog: '쿨링포그', depave: '포장 걷어내기', bench: '벤치', garden: '계절 정원', photo: '포토존', toilet: '화장실' })[k]).join(' · ');
     const R = [];
     R.push({ k: '혼잡', now: '15시 혼잡률 ' + pc(c14.ratio), cut: pc(cut) + ' 넘으면' + (proven ? ' (「혼잡」 불만이 실시간 측정과 일치해 55%로 낮춤)' : ''), over: c14.ratio > cut, put: names(['sign', 'yard']), src: '혼잡률 = 예상 인원 ÷ 수용 인원(수용은 대시보드 가정값) · 기준 70%는 팀 가정, 55%는 이웃 거점 「여유」 기준' });
-    if (h.type === 'outdoor') R.push({ k: '더위', now: '폭염일 14시 그늘 ' + pc(h14.s), cut: pc(SHADE_TARGET) + ' 안 되면', over: h14.s < SHADE_TARGET, put: names(['sail', 'tree']), src: '그늘 비율 = 체류공간(거점 40m) 중 그늘 진 비율, 태양 위치(NOAA 식)로 계산 · 목표 50%는 팀 가정' });
+    if (h.type === 'outdoor') R.push({ k: '더위', now: '폭염일 14시 그늘 ' + pc(h14.s), cut: pc(SHADE_TARGET) + ' 안 되면', over: h14.s < SHADE_TARGET, put: names(['sail', 'tree', 'fog']), src: '그늘 비율 = 체류공간(거점 40m) 중 그늘 진 비율, 태양 위치(NOAA 식)로 계산 · 목표 50%는 팀 가정' + (pl.diag && pl.diag.fogHad ? ' · 쿨링포그는 이미 운영 중' : '') });
+    if (h.type === 'outdoor') { const hot = pl.cells.filter(i => B[i] >= .5).length; R.push({ k: '지표 열', now: '둘레 80m 포장 50% 넘는 칸 ' + hot + '개(평균 포장 ' + pc(pl.diag.pave0) + ')', cut: '포장 50% 넘는 칸이 있으면', over: hot > 0, put: names(['depave']), src: '포장률: ESA WorldCover 10m · 지표온도: Landsat(팀 01_fetch.py·02_vulnerability.py) · 50%는 팀 가정' }); }
     R.push({ k: '쉴 곳', now: '쉼터까지 평균 ' + Math.round(rest) + 'm', cut: '60m 넘으면', over: rest > 60, put: names(['bench']), src: '휴게시설 위치: OpenStreetMap(벤치·쉼터) · 60m는 팀 가정' });
     if (p && p.n) R.push({ k: '이용자 평가', now: '만족 ' + Math.round(pct) + '% (' + p.n + '건)', cut: SAT_CUT + '% 안 되면 개선 대상', over: pct < SAT_CUT, put: '', src: (rat.demo ? '시연용 가상 평가' : '대시보드 도착 평가, 최근 90일') + (Object.keys(rs).length ? ' · 아쉬운 이유: ' + Object.keys(BAD).filter(k => rs[k]).map(k => BAD[k] + ' ' + rs[k]).join(', ') : '') });
     if (rs.boring) R.push({ k: '볼거리', now: '「' + BAD.boring + '」 ' + rs.boring + '건', cut: '불만이 있으면', over: true, put: names(['garden', 'photo']), src: '이용자 선택 응답 · 점수 계산에는 넣지 않음' });
+    // 자전거길(OSM cycleway) 80m 안 길이 — 측정치. 응답이 함께 있으면 처방
+    const cyc = PATHW.filter(w => w.hw === 'cycleway').reduce((m, w) => { let L = 0; for (let i = 0; i + 1 < w.pts.length; i++) { const a = w.pts[i], b = w.pts[i + 1]; if (Math.hypot((a[0] + b[0]) / 2 - h.x, (a[1] + b[1]) / 2 - h.y) < 80) L += Math.hypot(a[0] - b[0], a[1] - b[1]); } return m + L; }, 0);
+    Object.keys(RX).forEach(k => { const x = RX[k], n = rs[k] || 0, m = k === 'bike' && cyc >= 50;
+      if (!n && !m) return;
+      R.push({ k: x.k, now: (n ? '「' + BAD[k] + '」 ' + n + '건' : '') + (m ? (n ? ' · ' : '') + '80m 안 자전거길 ' + Math.round(cyc) + 'm' : ''), cut: k === 'bike' ? '응답이 있거나 자전거길이 가까우면' : '불만 응답이 있으면', over: true, put: '', rx: x.rx, src: x.ev + ' · 점수 계산 밖 — 설치 뒤 같은 응답 비율로 효과 확인' + (m && !n ? ' · 자전거길: OpenStreetMap(응답 없음 — 현장 확인)' : '') }); });
     if (rs.far || rs.facility) R.push({ k: '편의', now: '「' + (rs.facility ? BAD.facility : BAD.far) + '」 ' + (rs.facility || rs.far) + '건', cut: '화장실 250m 밖이면', over: has('toilet'), put: names(['toilet']), src: '화장실 위치: OSM·서울시 공중화장실 위치정보' });
     return R;
   }
   function critHTML(pl) {
     const R = critRows(pl);
     return '<h4 class="tw-h4">왜 이 안을 냈나 <small>이 장소를 기준과 비교한 결과</small></h4><ul class="tw-crit">' + R.map(r => '<li class="' + (r.over ? 'over' : 'ok') + '"><span class="k">' + r.k + '</span><span class="v"><b>' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></span><span class="j">' + (r.over ? '기준 넘음' : '괜찮음') + '</span>' +
-      (r.k === '이용자 평가' ? '' : r.over && r.put ? '<span class="put">→ 넣은 것: ' + esc(r.put) + '</span>' : r.over ? '<span class="put none">→ 이 안에는 대응 수단 없음' + (picked !== 'C' ? ' (다른 안에서 다룸)' : '') + '</span>' : r.put ? '<span class="put extra">→ ' + esc(r.put) + ': 기준은 괜찮지만 이 안의 기본 구성이라 넣음 — 효과 작음</span>' : '') + '<small class="src">' + esc(r.src) + '</small></li>').join('') + '</ul>';
+      (r.k === '이용자 평가' ? '' : r.rx ? '<span class="put">→ 처방: ' + esc(r.rx) + '</span>' : r.over && r.put ? '<span class="put">→ 넣은 것: ' + esc(r.put) + '</span>' : r.over ? '<span class="put none">→ 이 안에는 대응 수단 없음' + (picked !== 'C' ? ' (다른 안에서 다룸)' : '') + '</span>' : r.put ? '<span class="put extra">→ ' + esc(r.put) + ': 기준은 괜찮지만 이 안의 기본 구성이라 넣음 — 효과 작음</span>' : '') + '<small class="src">' + esc(r.src) + '</small></li>').join('') + '</ul>';
   }
   function reviewHTML() {
     const set = SETS[sel.id], pop = $('.tw-pop'), chip = $('.tw-hubchip'); if (chip) chip.textContent = sel.name;
@@ -1541,12 +1624,12 @@ export async function openTwin(o) {
     const verdict = dC > .5 && dC > dH * 2 ? '붐빌 때 효과가 크고, 더위에는 효과가 작아요' : dH > .5 && dH > dC * 2 ? '더울 때 효과가 크고, 붐빌 때는 효과가 작아요' : dM > .5 ? '붐빌 때도, 더울 때도 좋아져요' : '눈에 띄는 개선은 없어요';
     const gl = glanceData(set)[picked];
     // 이야기 순서: 결론 → 이곳의 문제 → 수단마다 [왜 → 효과 → 근거 → 비용 → 원래 의도] → 남는 문제 → (자세히)
-    const R = critRows(pl), PROB = { '혼잡': ['sign', 'yard'], '더위': ['sail', 'tree'], '쉴 곳': ['bench', 'yard'], '볼거리': ['garden', 'photo'], '편의': ['toilet'] };
+    const R = critRows(pl), PROB = { '혼잡': ['sign', 'yard'], '더위': ['sail', 'tree', 'fog'], '지표 열': ['depave'], '쉴 곳': ['bench', 'yard'], '볼거리': ['garden', 'photo'], '편의': ['toilet'] };
     const gk = [...new Set(pl.G.map(g => g.k))], probOf = k => Object.keys(PROB).find(q => PROB[q].includes(k)), rowOf = n => R.find(r => r.k === n);
-    const costKeys = k => ({ sign: ['signS', 'signD'], yard: ['deck', 'lawn', 'bench'], bench: gk.includes('yard') ? [] : ['bench'], sail: ['sail'], tree: ['tree'], garden: ['garden'], photo: ['photo'], toilet: ['toilet'] })[k] || [];
-    const costG = k => { const ls = c.lines.filter(l => costKeys(k).includes(l.k) && l.lo != null); return ls.length ? wonR(ls.reduce((a, l) => a + l.lo, 0), ls.reduce((a, l) => a + l.hi, 0)) : '0원'; };
+    const costKeys = k => ({ sign: ['signS', 'signD'], yard: ['deck', 'lawn', 'bench'], bench: gk.includes('yard') ? [] : ['bench'], sail: ['sail'], tree: ['tree'], fog: ['fog'], depave: ['depave', 'lawn'], garden: ['garden'], photo: ['photo'], toilet: ['toilet'] })[k] || [];
+    const costG = k => { const ls = c.lines.filter(l => costKeys(k).includes(l.k) && l.lo != null); return ls.length ? wonR(ls.reduce((a, l) => a + l.lo, 0), ls.reduce((a, l) => a + l.hi, 0)) + (c.lines.some(l => costKeys(k).includes(l.k) && l.lo == null) ? ' + 견적' : '') : c.lines.some(l => costKeys(k).includes(l.k)) ? '견적 필요' : '0원'; };
     const ec = pl.d14.crowd, eh = pl.d14.heat, both = (a, b) => gk.includes(a) && gk.includes(b);
-    const effOf = k => k === 'sign' || k === 'yard' ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (both('sign', 'yard') ? ' (분산 안내·쉼터 확충 합친 효과)' : '') : k === 'sail' || k === 'tree' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + (both('sail', 'tree') ? ' (그늘막·녹음수 합친 효과)' : '') : k === 'bench' ? '쉼터까지 평균 <b>' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm</b>' : '점수 계산 밖 — 불만 대응';
+    const effOf = k => k === 'sign' || k === 'yard' ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (both('sign', 'yard') ? ' (분산 안내·쉼터 확충 합친 효과)' : '') : k === 'sail' || k === 'tree' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + (both('sail', 'tree') ? ' (그늘막·녹음수 합친 효과)' : '') : k === 'bench' ? '쉼터까지 평균 <b>' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm</b>' : k === 'fog' ? '폭염일 14시 체류공간 체감 <b>' + eh.b.feels + ' → ' + eh.a.feels + '℃</b> · 날씨 점수 ' + Math.round(eh.b.x) + ' → ' + Math.round(eh.a.x) + (gk.includes('tree') ? ' (녹음수 그늘과 합친 값)' : '') : k === 'depave' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b> · 지표온도 평균 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '점수 계산 밖 — 불만 대응';
     const IR = intentRows(pl), irOf = k => IR.rows.find(r => r.k === k), ST = { ok: '맞음', warn: '조건부', no: '충돌' };
     const cite = k => '<cite title="' + esc(CITE[k] ? CITE[k].f : '') + '">' + esc(CITE[k] ? CITE[k].s : k) + '</cite>';
     const probs = R.filter(r => r.over && r.k !== '이용자 평가'), rate = rowOf('이용자 평가');
@@ -1616,10 +1699,10 @@ export async function openTwin(o) {
         : '<p class="ef mute">' + (sel.cap ? '토요일 15시 혼잡률 ' + pc(pl.r14) + ' — 혼잡 기준(' + pc(CROWD_CUT) + ') 미만, 공간 확충 미적용.' : '수용 인원 자료 없음 — 산정 제외.') + '</p>') + '</section>';
     const heatCard = '<section class="tw-lv"><h5><span>폭염</span>' + SCN.heat.label + '(체감 ' + SCN.heat.w.feels + '℃) ' + hm(hour) + '</h5>' +
       (sel.type === 'outdoor' ? '<p class="pb">체류공간 그늘 비율 <b class="' + (Hh.b.s < SHADE_TARGET ? 'bad' : '') + '">' + pc(Hh.b.s) + '</b> · 기상 점수 ' + Math.round(Hh.b.x) + '</p>' +
-        (pl.shade.length ? '<ol class="tw-plan">' + gl(['sail', 'tree']) + '</ol><p class="ef">그늘 비율 ' + pc(Hh.b.s) + ' → <b>' + pc(Hh.a.s) + '</b> · 기상 점수 ' + Math.round(Hh.b.x) + ' → <b class="up">' + Math.round(Hh.a.x) + '</b>' + (Hh.a.ppl > Hh.b.ppl * 1.05 ? ' · 그늘 증가로 폭염 시 이용 인원 ' + Math.round(Hh.b.ppl) + ' → ' + Math.round(Hh.a.ppl) + '명' : '') + '</p>'
+        (pl.shade.length || (pl.fog && pl.fog.length) ? '<ol class="tw-plan">' + gl(['sail', 'tree', 'fog']) + '</ol><p class="ef">그늘 비율 ' + pc(Hh.b.s) + ' → <b>' + pc(Hh.a.s) + '</b>' + (Hh.a.feels !== Hh.b.feels ? ' · 체감 ' + Hh.b.feels + ' → <b>' + Hh.a.feels + '℃</b>' : '') + ' · 기상 점수 ' + Math.round(Hh.b.x) + ' → <b class="up">' + Math.round(Hh.a.x) + '</b>' + (Hh.a.ppl > Hh.b.ppl * 1.05 ? ' · 그늘 증가로 폭염 시 이용 인원 ' + Math.round(Hh.b.ppl) + ' → ' + Math.round(Hh.a.ppl) + '명' : '') + '</p>'
           : '<p class="ef mute">14시 그늘 비율 기존 ' + pc(shareAt(pl.stay0, [], sunDir(14, SCN.heat.doy))) + ' — 추가 차양 미적용.</p>')
         : '<p class="ef mute">' + (sel.type === 'indoor' ? '실내 시설 — 차양 대응 해당 없음.' : '수림 내 거점 — 차양 효과 미미, 미적용.') + '</p>') + '</section>';
-    const envCard = '<section class="tw-lv"><h5><span>환경</span>반경 80m · 팀 20m 격자 점수</h5><p class="ef">환경 점수 ' + pl.env0.toFixed(1) + ' → <b class="' + (pl.env1 > pl.env0 + .05 ? 'up' : '') + '">' + pl.env1.toFixed(1) + '</b> · 휴게시설까지 평균 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' + (pl.cmp.a.dLst < -.005 ? ' · 지표온도 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '') + '</p>' + (pl.benches.length ? '<ol class="tw-plan">' + gl(['bench']) + '</ol>' : '') + '</section>';
+    const envCard = '<section class="tw-lv"><h5><span>환경</span>반경 80m · 팀 20m 격자 점수</h5><p class="ef">환경 점수 ' + pl.env0.toFixed(1) + ' → <b class="' + (pl.env1 > pl.env0 + .05 ? 'up' : '') + '">' + pl.env1.toFixed(1) + '</b> · 휴게시설까지 평균 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' + (pl.cmp.a.dLst < -.005 ? ' · 지표온도 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '') + '</p>' + (pl.benches.length || pl.yards.some(y => y.depave) ? '<ol class="tw-plan">' + gl(['bench', 'depave']) + '</ol>' : '') + '</section>';
     const exCard = pl.extra.length ? '<section class="tw-lv"><h5><span>경관·편의</span>점수 외 · 이용자 불만 대응</h5><ol class="tw-plan ex">' + gl(['garden', 'photo', 'toilet']) + '</ol></section>' : '';
     const asm = ['수용 인원·끌림은 대시보드 가정값(현장 계수로 보정 예정)', '새 쉼터 수용 = 지금 이곳 수용 밀도(' + (pl.open0 / Math.max(1, sel.cap)).toFixed(1) + '㎡/명, 나무 그늘 아닌 열린 땅 기준) × 칸의 ' + pc(YARD_USE), '분산 유도 안내로 옮겨 가는 비율 ' + pc(SHIFT) + ' · 옮겨 갈 곳은 ' + NB_R + 'm 안 혼잡률 ' + pc(NB_FREE) + ' 이하', '그늘 목표 = 체류공간(거점 ' + STAY_R + 'm 안) 14시 그늘 ' + pc(SHADE_TARGET), '그늘 비율만큼 야외 거점의 날씨 영향을 대시보드의 「그늘 거점」 계수 쪽으로 섞음', '혼잡 70% = 대시보드 「혼잡」 기준 · 혼잡 시나리오 날씨는 가정, 폭염 시나리오은 재분석 모델값(' + SCN.heat.wTxt.split('— ')[1] + ')'];
     syncAltSeg(); const moreOpen = !!ui.querySelector('.tw-pred .tw-more[open]');
@@ -1658,7 +1741,7 @@ export async function openTwin(o) {
     { const vr = ui.querySelector('.tw-vl[data-s="R"]'); if (vr) { vr.textContent = ALT[alt].name + ' · ' + ({ A: '눈높이 시점', B: '측면 시점', C: '조감 시점' })[alt]; vr.style.background = { A: '#78c8ff', B: '#ffc440', C: '#6af5b0' }[alt]; vr.style.color = '#0c1714'; } }
     if (pl) {
       pl.yards.forEach(y => { itemsG.add(yardMesh(y)); itemsG.add(haloMesh(y.x, y.y, 21, 21, 0)); });
-      pl.shade.concat(pl.benches, pl.extra).forEach(t => { const m = model(t.k, t); m.position.set(t.x, 0, -t.y); m.rotation.y = t.rot; itemsG.add(m); if (t.k === 'tree') return; const s = t.k === 'sail' ? 11 : t.k === 'garden' ? 10 : 7; itemsG.add(haloMesh(t.x, t.y, s, s, t.rot)); });
+      pl.shade.concat(pl.benches, pl.extra, pl.fog || []).forEach(t => { const m = model(t.k, t); m.position.set(t.x, 0, -t.y); m.rotation.y = t.rot; itemsG.add(m); if (t.k === 'tree') return; const s = t.k === 'sail' ? 11 : t.k === 'garden' ? 10 : 7; itemsG.add(haloMesh(t.x, t.y, s, s, t.rot)); });
       if (pl.shift) {
         const s = pl.shift, m = model('sign', s.sign);
         if (pl.sign !== 'digital') m.traverse(o => { if (o.isMesh && o.material && o.material.emissiveMap) { o.material.emissiveIntensity = .25; o.material.color.set(0xe8eef0); } }); m.position.set(s.sign.x, 0, -s.sign.y); m.rotation.y = -s.sign.rot; itemsG.add(m); itemsG.add(haloMesh(s.sign.x, s.sign.y, 6, 6, 0));
@@ -1868,7 +1951,7 @@ export async function openTwin(o) {
       sheets.push({ full: true, no, name: ALT[k].name + ' 시설물배치도', svg: b.svg, scale: A3(b.scale) });
       if (pl.G.some(isPlant)) { const vb = 'L-3' + String(n + 1).padStart(2, '0'), P = pvPts(pl); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; P.forEach(q => { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); b0 = Math.min(b0, q[1]); b1 = Math.max(b1, q[1]); }); a0 -= 8; a1 += 8; b0 -= 8; b1 += 8;
         const fit = [200, 250, 300].find(sc => (a1 - a0) * 3000 / sc <= 888 && (b1 - b0) * 3000 / sc <= 729); let tiles = [];
-        if (fit) tiles = [[a0, a1, b0, b1]]; else { const TW = 86, TH = 70, O = []; pl.G.filter(isPlant).forEach(g => g.items.forEach(t => { if (g.k !== 'yard' || t.surf !== 'deck') O.push([t.x, t.y, g.k === 'yard' ? 10 : g.k === 'tree' ? 4.5 : 4]); }));
+        if (fit) tiles = [[a0, a1, b0, b1]]; else { const TW = 86, TH = 70, O = []; pl.G.filter(isPlant).forEach(g => g.items.forEach(t => { if (g.k !== 'yard' || t.surf !== 'deck') O.push([t.x, t.y, g.k === 'yard' || g.k === 'depave' ? 10 : g.k === 'tree' ? 4.5 : 4]); }));
           let best = null; for (let ox = 0; ox < TW; ox += 2) for (let oy = 0; oy < TH; oy += 2) { const gx = a0 - ox, gy = b0 - oy, used = new Map(); let cut = 0;
             O.forEach(q => { const i = Math.floor((q[0] - gx) / TW), j = Math.floor((q[1] - gy) / TH); for (let ii = Math.floor((q[0] - q[2] - 2 - gx) / TW); ii <= Math.floor((q[0] + q[2] + 2 - gx) / TW); ii++) for (let jj = Math.floor((q[1] - q[2] - 2 - gy) / TH); jj <= Math.floor((q[1] + q[2] + 2 - gy) / TH); jj++) used.set(ii + ',' + jj, [ii, jj]); const ex = (q[0] - gx) - i * TW, ey = (q[1] - gy) - j * TH; if (ex < q[2] || TW - ex < q[2] || ey < q[2] || TH - ey < q[2]) cut++; });
             const sc2 = used.size * 1000 + cut; if (!best || sc2 < best.sc) best = { sc: sc2, gx, gy, cells: [...used.values()] }; }
@@ -1940,7 +2023,7 @@ export async function openTwin(o) {
       ['평균 효과 · 가정 바꾸면', ...KS.map(k => { const sv = sensOf(set[k]); return f1(sv.g0) + '점 · ' + f1(sv.lo) + ' ~ ' + f1(sv.hi) + '점'; })],
       ['신규 그늘 면적(폭염 시나리오 14시)', ...KS.map(k => { const s2 = shadeArea(set[k]); return (s2.d > 1 ? '+' + Math.round(s2.d).toLocaleString() + '㎡' : '없음') + ' (' + Math.round(s2.b).toLocaleString() + ' → ' + Math.round(s2.a).toLocaleString() + '㎡)'; })],
     ] } : null;
-    const sens = set ? { head: ['가정', '지금 값', ...KS.map(k => ALT[k].name + ' (낮게 ~ 높게)'), '근거'], rows: SENS.map(f => [f.label, f.base, ...KS.map(k => { const r = sensOf(set[k]).rows.find(x => x.f === f); return f1(r.lo.g) + ' ~ ' + f1(r.hi.g) + '점'; }), f.why]) } : null;
+    const sens = set ? { head: ['가정', '지금 값', ...KS.map(k => ALT[k].name + ' (낮게 ~ 높게)'), '근거'], rows: SENS.map(f => [f.label, f.base, ...KS.map(k => { const r = sensOf(set[k]).rows.find(x => x.f === f); if (!r) return '해당 없음'; return f1(r.lo.g) + ' ~ ' + f1(r.hi.g) + '점'; }), f.why]) } : null;
     // ⑤ 추진 일정: 설치 → 평가 → 다시 점검
     const sched = { head: ['단계', ...KS.map(k => ALT[k].name)], rows: [
       ['① 협의·현장 확인', ...KS.map(() => '관리 주체 협의, 매설물·뿌리·배수·행사 동선 확인, 나무 매목조사(실측)')],
