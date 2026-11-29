@@ -116,12 +116,12 @@ const COST = {
   bench: { label: '벤치(등의자)', unit: '개', lo: 475000, hi: 1000000, inc: '예산·기부 단가(설치 포함 여부 원문에 없음)', src: '대구 북구 2023 본예산(공원녹지과) 「의자(등의자,평의자) 475,000원×20개소」 · 강남구 「우리동네 초록기부 챌린지」 2026-01-09 「2인용 벤치 100만원」' },
   sail: { label: '대형 차양(그늘막)(8×8m)', unit: '개', lo: 9500000, hi: 32000000, inc: '근거 약함 — 낮은 값은 파고라 1개소 교체 예산, 높은 값은 막구조 그늘막 30㎡ 1,500만원을 64㎡로 늘린 값', src: '대구 북구 2023 본예산 「파고라 9,500,000원×2개소」 · 부산시 주민참여예산 제안 「도심 속 테마공원 조성」 2021-03-31 「그늘막 15백만원(30㎡)」(제안자 산정)' },
   tree: { label: '녹음수(느티나무 H4.5×R15~R20)', unit: '주', lo: 499000, hi: 867000, inc: '수목값만(유통가), 식재 품 별도: 1주당 조경공 0.25인·보통인부 0.083인·굴착기 0.083대(2025 건설공사 표준품셈 4-3-5)', src: '한국농촌경제연구원(KREI) 임업관측 2025.12 조경수 가격조사 — 설계 가격으로는 부적절하다고 원문에 명시' },
-  depave: { label: '포장 걷어내기(투수 포장 철거)', unit: '㎡', lo: null, hi: null, where: '건설공사 표준시장단가·표준품셈 「포장 깨기·폐기물 처리」', inc: '철거·운반만, 잔디·초화는 별도 항목' },
-  fog: { label: '쿨링포그(노즐 라인·고압펌프)', unit: '칸(20×20m)', lo: null, hi: null, where: '조달청 나라장터 「쿨링포그」 설치 계약(구청 발주 사례)', inc: '배관·노즐·펌프·제어반, 상수도 인입·전기 별도' },
+  depave: { label: '포장 걷어내기(투수 포장 철거)', unit: '㎡', lo: 20000, hi: 50000, est: true, inc: '철거·운반만, 잔디·초화는 별도 항목', src: '팀 어림값 — 포장 깨기 + 폐기물 운반·처리 ㎡당 2만~5만원(포장 두께·운반 거리에 따라 차이). 실제는 건설공사 표준시장단가·표준품셈 「포장 깨기·폐기물 처리」로 산출' },
+  fog: { label: '쿨링포그(노즐 라인·고압펌프)', unit: '칸(20×20m)', lo: 10000000, hi: 25000000, est: true, inc: '배관·노즐·펌프·제어반 몫, 상수도 인입·전기 별도', src: '팀 어림값 — 20×20m 칸당 1,000만~2,500만원(노즐 라인 길이·펌프 공유 여부에 따라 차이). 실제는 조달청 나라장터 「쿨링포그」 설치 계약 사례로 확인' },
   garden: { label: '계절 정원(초화)', unit: '㎡', lo: 40000, hi: 128000, inc: '초화 자재비만(1,000~2,000원/본 × 40~64본/㎡), 식재 품 별도', src: '대구 북구 2023 본예산 「초화구입 1,000원/본」 · 대덕구 2026 본예산 「경관조성용초화류 2,000원/본」 · 수원시 저관리형 도시공원 숲 조성 매뉴얼(2021.12) 표3-4 식재밀도 40~64본/㎡' },
   photo: { label: '포토존', unit: '식', lo: 13360000, hi: 56070000, inc: '조형물 제작·설치 계약·예산 범위', src: '나주시 영산강 정원 조형물(뉴시스 2024-10-28, 1,336만~4,100만원) · 목포시 2023 추경 「평화광장 포토존 30,000,000원×1식」 · 평창군 겨울축제 포토존 제작·설치 계약 56,070,000원(2023-12-14)' },
-  tent: { label: '폭염일 이동식 그늘막(5×5m 천막) 임차', unit: '동(여름 시즌)', lo: null, hi: null, where: '조달청 나라장터 「천막 임차」 계약 사례 · 구청 행사 천막 임차 단가', inc: '설치·철수 인력 포함 여부 확인' },
-  chair: { label: '이동식 의자(야외용 접이식)', unit: '개', lo: null, hi: null, where: '조달청 나라장터 「야외용 접이식 의자」 구매 단가', inc: '보관은 기존 관리시설 활용' },
+  tent: { label: '폭염일 이동식 그늘막(5×5m 천막) 구매', unit: '동', lo: 1500000, hi: 3000000, est: true, inc: '천막 본체·고정 모래주머니, 여러 해 재사용 — 펼치고 거두는 인력은 기존 관리 인력', src: '팀 어림값 — 행사용 5×5m 천막 1동 150만~300만원. 해마다 빌리는 것보다 사서 여러 해 쓰는 쪽으로 잡음. 실제는 조달청 나라장터 「천막」 구매 단가로 확인' },
+  chair: { label: '이동식 의자(야외용 접이식)', unit: '개', lo: 30000, hi: 80000, est: true, inc: '보관은 기존 관리시설 활용', src: '팀 어림값 — 야외용 접이식 의자 개당 3만~8만원. 실제는 조달청 나라장터 「야외용 접이식 의자」 구매 단가로 확인' },
   toilet: { label: '모듈형 화장실', unit: '동', lo: 77600000, hi: 200000000, inc: '관급자재 구입·제작 사례 범위(수량·유형 일부 불명확)', src: '고성군 거진체육공원 이동식화장실 관급자재 구입 77,600,000원(2021-12-20, 쇼핑몰 주문) · 당진시 차량형 공중화장실 2억원(중부매일 2025-05-18)' },
 };
 COST.lure = Object.assign({}, COST.garden, { label: '경관 유인 정원(계절 초화)' });   // 단가는 계절 정원과 같음(초화 자재비)
@@ -234,21 +234,21 @@ const SUPP = {
     '반려견': { t: '반려견 동반 동선 안내', d: '반려견 동반 이용자에게 덜 붐비는 산책 동선을 안내하고 배변 봉투 비치 위치를 알림', cost: 0, costT: '0원 — 안내 문구 추가', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['ok', '설치 없음'] }
   },
   B: {
-    '혼잡': { t: '유인 정원까지 그늘 산책로', d: '거점에서 유인 정원으로 가는 길 양옆에 녹음수를 줄지어 심어, 옮겨 가는 길 자체를 쾌적하게(유인 효과 보강)', cost: 0, costT: '견적 필요 — 길이에 따라', ev: ['더운 계절엔 더울수록 공원 방문이 줄어듦 — 그늘 길이 이동을 덜 힘들게', 'lin09'], intent: ['ok', '식재로 처리'] },
+    '혼잡': { t: '유인 정원까지 그늘 산책로', d: '거점에서 유인 정원으로 가는 길 양옆에 녹음수를 줄지어 심어, 옮겨 가는 길 자체를 쾌적하게(유인 효과 보강)', cost: 0, costT: '어림 1,000만~1,700만원 — 녹음수 20주(이 화면 녹음수 단가, 수목값만)', ev: ['더운 계절엔 더울수록 공원 방문이 줄어듦 — 그늘 길이 이동을 덜 힘들게', 'lin09'], intent: ['ok', '식재로 처리'] },
     '쉴 곳': { t: '녹음수 아래 앉음벽·자연석', d: '새 녹음수 둘레에 높이 45cm 앉음벽(화단 경계 겸용)을 둠', cost: 'bench2', costT: '', ev: ['사람은 앉을 곳이 있는 곳에 머묾', 'whyte'], intent: ['ok', '식재와 한 몸'] },
-    '안전': { t: '수관은 높게, 눈높이는 트이게', d: '녹음 네트워크를 넓히면서 산책길 양옆 0.6~2m 높이 관목은 낮추거나 솎아 시야를 틔움 — 그늘(교목)과 안전감(멀리 보임)을 함께', cost: 0, costT: '견적 필요 — 전정·솎아베기 작업량에 따라', ev: ['수관이 많을수록 회복 효과가 크지만 안전감이 함께 있어야 함', 'felappi'], intent: ['warn', '생태 구간(사슴우리·습지)은 하층 식생 유지'] },
-    '자전거': { t: '식재로 자전거·보행 경계 만들기', d: '자전거길과 보행로가 겹치는 구간에 낮은 관목 띠를 심어 두 동선을 자연스럽게 나눔', cost: 0, costT: '견적 필요 — 관목 식재 길이에 따라', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '식재로 처리 — 구조물 없음'] },
-    '반려견': { t: '반려견 산책 구간 경계 식재', d: '반려견이 많이 다니는 구간과 아이 놀이 구간 사이에 경계 식재', cost: 0, costT: '견적 필요 — 식재 길이에 따라', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['ok', '식재로 처리'] }
+    '안전': { t: '수관은 높게, 눈높이는 트이게', d: '녹음 네트워크를 넓히면서 산책길 양옆 0.6~2m 높이 관목은 낮추거나 솎아 시야를 틔움 — 그늘(교목)과 안전감(멀리 보임)을 함께', cost: 0, costT: '어림 300만~800만원 — 전정·솎아베기 인력, 산책로 구간 길이에 따라(팀 어림값)', ev: ['수관이 많을수록 회복 효과가 크지만 안전감이 함께 있어야 함', 'felappi'], intent: ['warn', '생태 구간(사슴우리·습지)은 하층 식생 유지'] },
+    '자전거': { t: '식재로 자전거·보행 경계 만들기', d: '자전거길과 보행로가 겹치는 구간에 낮은 관목 띠를 심어 두 동선을 자연스럽게 나눔', cost: 0, costT: '어림 300만~800만원 — 관목 띠 100m 기준(팀 어림값)', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '식재로 처리 — 구조물 없음'] },
+    '반려견': { t: '반려견 산책 구간 경계 식재', d: '반려견이 많이 다니는 구간과 아이 놀이 구간 사이에 경계 식재', cost: 0, costT: '어림 200만~600만원 — 경계 식재 50~100m(팀 어림값)', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['ok', '식재로 처리'] }
   },
   C: {
     '지표 열': { t: '쉼터 확충 때 포장 칸은 잔디 쉼터로', d: '체류공간을 넓힐 때 포장률 높은 칸은 데크 대신 잔디 쉼터로 바꿔 지표온도도 함께 낮춤', cost: 0, costT: '쉼터 확충 비용에 포함 — 데크를 잔디로 바꾸는 만큼', ev: ['잔디·나무 그늘은 포장면보다 표면·흑구 온도를 크게 낮춤', 'armson'], intent: ['ok', ''] },
     '볼거리': { t: '넓힌 쉼터 가장자리 계절 화단', d: '새 데크·잔디 쉼터 가장자리를 계절 화단으로', cost: 'garden20', costT: '', ev: ['이용자가 느끼는 식물 다양성이 클수록 심리적 편익이 커짐', 'fuller'], intent: ['ok', ''] },
     '쉴 곳': { t: '쉼터 둘레 벤치 보강', d: '넓힌 쉼터와 거점 사이 먼 쪽에 벤치 추가', cost: 'bench2', costT: '', ev: ['사람은 앉을 곳이 있는 곳에 머묾', 'whyte'], intent: ['ok', '가장자리에'] },
-    '혼잡': { t: '병목 진입부 원로 폭 넓히기', d: '넓힌 쉼터로 들어오는 길 중 폭이 좁아 막히는 구간을 넓혀 들고 나는 흐름을 나눔', cost: 0, costT: '견적 필요 — 포장 면적에 따라', ev: ['사람 수보다 「공간이 비좁다」는 느낌이 부정적 감정을 키움', 'np'], intent: ['warn', '포장이 늘어 지표 열이 오를 수 있음 — 투수 포장으로'] },
-    '안전': { t: '산책길 조명 보강', d: '「불안했어요」 응답이 나온 구간의 산책길에 보행등 추가', cost: 0, costT: '견적 필요 — 보행등 단가 출처 확인 전', ev: ['공원 전체 만족에 가장 큰 영향을 주는 요인은 안전(β .276)','lee18'], intent: ['warn', '야간 빛 공해 — 생태 구간 쪽은 낮은 조도'] },
-    '청결': { t: '쓰레기통 보강', d: '체류공간 출입 쪽에 분리배출 쓰레기통 추가', cost: 0, costT: '견적 필요 — 쓰레기통 단가 출처 확인 전', ev: ['시설 상태가 만족 영향 3위(β .215), 서울숲 설문 주관식 1위는 쓰레기통·의자·화장실 부족','lee18'], intent: ['ok', '소규모 시설'] },
-    '자전거': { t: '노면 표시·우회로로 동선 분리', d: '겹치는 구간에 자전거 노면 표시를 하고, 붐비는 구간은 자전거 우회로를 지정', cost: 0, costT: '견적 필요 — 노면 표시 길이에 따라', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '기존 길 활용'] },
-    '반려견': { t: '배변 봉투함·반려견 쉼터', d: '반려견 동선 입구에 배변 봉투함, 동선 끝에 반려견 쉼터(울타리 구역)', cost: 0, costT: '견적 필요 — 시설 단가 출처 확인 전', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['warn', '구역 위치는 대상지 의도 확인 필요'] }
+    '혼잡': { t: '병목 진입부 원로 폭 넓히기', d: '넓힌 쉼터로 들어오는 길 중 폭이 좁아 막히는 구간을 넓혀 들고 나는 흐름을 나눔', cost: 0, costT: '어림 1,000만~3,000만원 — 투수 포장 200㎡, ㎡당 5만~15만원(팀 어림값)', ev: ['사람 수보다 「공간이 비좁다」는 느낌이 부정적 감정을 키움', 'np'], intent: ['warn', '포장이 늘어 지표 열이 오를 수 있음 — 투수 포장으로'] },
+    '안전': { t: '산책길 조명 보강', d: '「불안했어요」 응답이 나온 구간의 산책길에 보행등 추가', cost: 0, costT: '어림 1,500만~3,000만원 — 보행등 5본, 본당 300만~600만원(팀 어림값)', ev: ['공원 전체 만족에 가장 큰 영향을 주는 요인은 안전(β .276)','lee18'], intent: ['warn', '야간 빛 공해 — 생태 구간 쪽은 낮은 조도'] },
+    '청결': { t: '쓰레기통 보강', d: '체류공간 출입 쪽에 분리배출 쓰레기통 추가', cost: 0, costT: '어림 200만~600만원 — 분리배출 쓰레기통 4조(팀 어림값)', ev: ['시설 상태가 만족 영향 3위(β .215), 서울숲 설문 주관식 1위는 쓰레기통·의자·화장실 부족','lee18'], intent: ['ok', '소규모 시설'] },
+    '자전거': { t: '노면 표시·우회로로 동선 분리', d: '겹치는 구간에 자전거 노면 표시를 하고, 붐비는 구간은 자전거 우회로를 지정', cost: 0, costT: '어림 300만~800만원 — 노면 표시·안내 200m(팀 어림값)', ev: ['서울숲 자전거 이용자 18.8%가 「아스팔트길에 사람이 많아」 흙길로 옮김','song23'], intent: ['ok', '기존 길 활용'] },
+    '반려견': { t: '배변 봉투함·반려견 쉼터', d: '반려견 동선 입구에 배변 봉투함, 동선 끝에 반려견 쉼터(울타리 구역)', cost: 0, costT: '어림 500만~1,500만원 — 배변 봉투함 2곳 + 울타리 쉼터 1곳(팀 어림값)', ev: ['서울숲 저평점 리뷰에 반려견 배설물·개체 수 불만이 반복됨','leeson21'], intent: ['warn', '구역 위치는 대상지 의도 확인 필요'] }
   }
 };
 const NEED = {
@@ -384,7 +384,7 @@ function glowTex() {
 export async function openTwin(o) {
   applyAltEdits(loadAltEdits());
   const xy = o.xy, low = !!o.low, M = o.model;
-  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=59'; document.head.appendChild(l); }
+  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=60'; document.head.appendChild(l); }
   const root = document.createElement('div'); root.className = 'tw'; root.innerHTML = '<div class="tw-load"><i></i><span>디지털트윈을 불러오는 중…</span></div>'; if (!o.headless) document.body.appendChild(root);
   if (!M || !M.sat) { root.remove(); throw new Error('만족도 모형(model) 수신 실패'); }
 
@@ -689,10 +689,10 @@ export async function openTwin(o) {
     return L;
   }
   function costOf(pl) {
-    const lines = qtyOf(pl).map(({ k, q }) => { const c = COST[k] || {}; return { k, q, label: c.label || k, unit: c.unit || '', lo: c.lo != null ? c.lo * q : null, hi: c.hi != null ? c.hi * q : null, refLo: c.refLo != null ? c.refLo * q : null, refHi: c.refHi != null ? c.refHi * q : null, src: (c.lo == null && c.where ? '견적 필요 — 단가 출처 찾을 곳: ' + c.where + ' · ' : '') + (c.src || '단가 확인 필요') + (c.inc ? ' · ' + c.inc : '') + (c.ref ? ' · ' + c.ref : '') }; });
+    const lines = qtyOf(pl).map(({ k, q }) => { const c = COST[k] || {}; return { k, q, est: !!c.est, label: c.label || k, unit: c.unit || '', lo: c.lo != null ? c.lo * q : null, hi: c.hi != null ? c.hi * q : null, refLo: c.refLo != null ? c.refLo * q : null, refHi: c.refHi != null ? c.refHi * q : null, src: (c.lo == null && c.where ? '견적 필요 — 단가 출처 찾을 곳: ' + c.where + ' · ' : '') + (c.src || '단가 확인 필요') + (c.inc ? ' · ' + c.inc : '') + (c.ref ? ' · ' + c.ref : '') }; });
     const known = lines.filter(l => l.lo != null);
     const refs = lines.filter(l => l.lo == null && l.refLo != null);
-    return { lines, lo: known.reduce((s, l) => s + l.lo, 0), hi: known.reduce((s, l) => s + l.hi, 0), unknown: lines.length - known.length, refLo: refs.reduce((s, l) => s + l.refLo, 0), refHi: refs.reduce((s, l) => s + l.refHi, 0) };
+    return { lines, estN: lines.filter(l => l.est).length, lo: known.reduce((s, l) => s + l.lo, 0), hi: known.reduce((s, l) => s + l.hi, 0), unknown: lines.length - known.length, refLo: refs.reduce((s, l) => s + l.refLo, 0), refHi: refs.reduce((s, l) => s + l.refHi, 0) };
   }
   // 효과: 혼잡 시나리오 15시·폭염 시나리오 14시 예측 만족도 변화의 평균
   const gainOf = pl => pl ? ((pl.d14.crowd.a.raw - pl.d14.crowd.b.raw) + (pl.d14.heat.a.raw - pl.d14.heat.b.raw)) / 2 : 0;
@@ -1525,7 +1525,7 @@ export async function openTwin(o) {
   function costTxt(c) {
     if (!c.lines.length) return '0원(설치 없음)';
     if (c.unknown === c.lines.length) return '견적 필요';
-    return wonR(c.lo, c.hi) + (c.unknown ? ' + 견적 ' + c.unknown + '건' : '');
+    return wonR(c.lo, c.hi) + (c.unknown ? ' + 견적 ' + c.unknown + '건' : '') + (c.estN ? ' (어림값 포함)' : '');
   }
   function doesTxt(pl) { return pl.G.length ? pl.G.map(g => groupText(g, pl).t).join(' · ') : '바꾸지 않음(기준을 넘지 않음)'; }
   function altRows(set) {
@@ -1789,7 +1789,7 @@ export async function openTwin(o) {
     const probs = R.filter(r => r.over && r.k !== '이용자 평가'), rate = rowOf('이용자 평가');
     // 이 안의 수단이 있어도 적용 뒤 값이 기준을 못 넘으면 '남은 문제'로 — 다룬 척하지 않음
     const left = probs.filter(r => !(PROB[r.k] || []).some(k => gk.includes(k)) || r.okAfter === false);
-    const tot = !c.lines.length ? '0원' : c.unknown && !c.lo ? '견적 필요' : wonR(c.lo, c.hi) + (c.unknown ? ' + 견적 ' + c.unknown + '건' : '');
+    const tot = !c.lines.length ? '0원' : c.unknown && !c.lo ? '견적 필요' : wonR(c.lo, c.hi) + (c.unknown ? ' + 견적 ' + c.unknown + '건' : '') + (c.estN ? ' (어림값 포함)' : '');
     // 비용 대비 효과: 만족 1점 올리는 데 드는 돈(알려진 단가만) — 안끼리 견주는 기준
     const gG = gainOf(pl), perPt = gG >= .5 && c.lo > 0 ? wonR(c.lo / gG, c.hi / gG) : null;
     // 이 안이 못 다루는 문제는 어느 안이 다루는지(같은 거점에서 만든 다른 안의 수단·보완 수단 기준)
@@ -1804,16 +1804,16 @@ export async function openTwin(o) {
       '<div class="meta"><span>비용 <b>' + esc(tot) + '</b></span>' + (perPt ? '<span>1점당 <b>' + esc(perPt) + '</b></span>' : '') + '<span>기간 <b>' + esc(A.period.replace('(가정)', '').trim()) + '</b></span></div></section>' +
       // ①-2 한눈에 보는 논리 — 문제 → 접근 → 처방 → 효과 → 확인 (아래 세부 내용도 같은 순서)
       (() => { const M0 = mechOf(pl), dS = eh.a.s - eh.b.s, dR = ec.b.ratio - ec.a.ratio, dRest = pl.cmp.b.rest - pl.cmp.a.rest, dF = eh.b.feels - eh.a.feels;
-        const pb = probs.length ? probs.slice(0, 3).map(r => r.now).join(' · ') : '기준을 넘는 문제 없음' + (rate ? ' (이용자 만족 ' + rate.now.replace('만족 ', '') + ')' : '');
-        const phys = [dR > .02 ? '혼잡률 ' + pc(ec.b.ratio) + '→' + pc(ec.a.ratio) : '', dS > .02 ? '그늘 ' + pc(eh.b.s) + '→' + pc(eh.a.s) : '', dF > .2 ? '체감 ' + eh.b.feels + '→' + eh.a.feels + '℃' : '', dRest > 10 ? '쉴 곳 ' + Math.round(pl.cmp.b.rest) + '→' + Math.round(pl.cmp.a.rest) + 'm' : ''].filter(Boolean).join(' · ');
+        const chip = (t, c) => '<i class="chip' + (c ? ' ' + c : '') + '">' + esc(t) + '</i>', chips = a => a.length ? '<div class="chips">' + a.join('') + '</div>' : '', sm = t => t ? '<small>' + esc(t) + '</small>' : '';
+        const phys = [dR > .02 ? '혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) : '', dS > .02 ? '그늘 ' + pc(eh.b.s) + ' → ' + pc(eh.a.s) : '', dF > .2 ? '체감 ' + eh.b.feels + ' → ' + eh.a.feels + '℃' : '', dRest > 10 ? '쉴 곳 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' : ''].filter(Boolean);
         const steps = [
-          ['문제', pb, ''],
-          ['접근', String(A.strategy).split(' — ')[0] + ' — ' + A.q + '를 바꿈', '움직이는 요인: ' + String(A.lever).split(' — ')[0]],
-          ['처방', pl.G.length ? gk.map(k => { const g = pl.G.find(x => x.k === k); return NUM[pl.G.indexOf(g)] + ' ' + groupText(g, pl).t.replace(/\s*\([^)]*\)/g, ''); }).join(' · ') : '바꾸지 않음', tot + ' · ' + A.period.replace('(가정)', '').trim()],
-          ['효과', '만족 ' + M.b.raw.toFixed(0) + ' → ' + M.a.raw.toFixed(0) + '점 (붐빌 때 ' + sg(dC) + ', 더울 때 ' + sg(dH) + ')', phys],
-          ['확인', String(M0.what).split(' — ')[0], M0.fit === false ? M0.need : M0.when]
+          ['문제', probs.length ? '기준을 넘은 문제 ' + probs.length + '가지' : '기준을 넘는 문제 없음', chips(probs.slice(0, 4).map(r => chip(r.now, 'bad'))) + (!probs.length && rate ? sm('이용자 만족 ' + rate.now.replace('만족 ', '')) : '')],
+          ['접근', String(A.strategy).split(' — ')[0], sm(A.q + '를 바꿈 · 움직이는 요인 ' + String(A.lever).split(' — ')[0])],
+          ['처방', pl.G.length ? '수단 ' + gk.length + '가지 · ' + tot : '바꾸지 않음', chips(gk.map(k => { const g = pl.G.find(x => x.k === k); return chip(NUM[pl.G.indexOf(g)] + ' ' + groupText(g, pl).t.replace(/\s*\([^)]*\)/g, '')); })) + sm('기간 ' + A.period.replace('(가정)', '').trim())],
+          ['효과', '만족 ' + M.b.raw.toFixed(0) + ' → ' + M.a.raw.toFixed(0) + '점', chips(phys.map(t => chip(t, 'good'))) + sm('붐빌 때 ' + sg(dC) + '점 · 더울 때 ' + sg(dH) + '점')],
+          ['확인', String(M0.what).split(' — ')[0], sm(M0.fit === false ? M0.need : M0.when)]
         ];
-        return '<h4 class="tw-h4">한눈에 보는 논리</h4><ol class="tw-flow">' + steps.map(st => '<li><span>' + st[0] + '</span><div><b>' + esc(st[1]) + '</b>' + (st[2] ? '<small>' + esc(st[2]) + '</small>' : '') + '</div></li>').join('') + '</ol>'; })() +
+        return '<h4 class="tw-h4">한눈에 보는 논리</h4><ol class="tw-flow">' + steps.map((st, n) => '<li><span>' + st[0] + '</span><div><b' + (n === 3 ? ' class="big"' : '') + '>' + esc(st[1]) + '</b>' + st[2] + '</div></li>').join('') + '</ol>'; })() +
       // ② 이곳의 문제
       '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '점 · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
       (probs.length ? probs.map(r => '<li><b>' + r.k + ' — ' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></li>').join('') : '<li><b>기준을 넘는 문제 없음</b></li>') + '</ul>' +

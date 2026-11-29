@@ -670,3 +670,13 @@
 .tw-flow li:nth-child(4)>span{background:#6af5b0;border-color:#6af5b0;color:#04261a}
 .tw-flow b{display:block;font-size:13.5px;font-weight:800;color:#fff;line-height:1.45;padding-top:2px}
 .tw-flow small{display:block;font-size:11.5px;color:rgba(241,247,243,.62);line-height:1.45;margin-top:2px}
+/* 한눈에 보는 논리 — 칩(수치)으로 훑어보기 */
+.tw-flow li{grid-template-columns:46px 1fr;padding-bottom:14px}
+.tw-flow li>span{height:26px;font-size:12px}
+.tw-flow b{font-size:14.5px}
+.tw-flow b.big{font-size:20px;font-weight:900;color:#6af5b0;letter-spacing:-.01em;padding-top:0}
+.tw-flow .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tw-flow .chip{font-style:normal;padding:4px 9px;border-radius:8px;font-size:12.5px;font-weight:700;line-height:1.35;background:rgba(255,255,255,.08);color:#f1f7f3;border:1px solid rgba(241,247,243,.12)}
+.tw-flow .chip.bad{background:rgba(255,157,92,.14);border-color:rgba(255,157,92,.45);color:#ffc7a3}
+.tw-flow .chip.good{background:rgba(106,245,176,.14);border-color:rgba(106,245,176,.45);color:#a8f9d2}
+.tw-flow small{font-size:12px;margin-top:5px}
