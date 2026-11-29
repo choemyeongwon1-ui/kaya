@@ -826,6 +826,13 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
   // recovery-station/needs/js/tour.js 가 산책을 마칠 때 이 기기 localStorage('sf-receipt')에 남긴 기록. 서버로 보내지 않음.
   var FROM = (location.search.match(/[?&]from=(tour|mobile)\b/) || [])[1] || null;
   var TOUR = null;
+  // 돌아가기: 코스 찾기에서 왔으면 코스 찾기로, 모바일 화면에서 왔으면 모바일 화면으로, 아니면 대시보드(#home)
+  (function () {
+    var b = document.getElementById('backPill'); if (!b || !FROM) return;
+    b.href = FROM === 'mobile' ? 'recovery-station/mobile.html' : 'recovery-station/needs/tour.html';
+    b.title = '코스 찾기로 돌아가기';
+    b.lastChild.textContent = '코스 찾기로';
+  })();
   if (FROM) {
     try { TOUR = JSON.parse(localStorage.getItem('sf-receipt') || 'null'); } catch (e) { TOUR = null; }
     if (TOUR && (!TOUR.stops || !TOUR.stops.length || Date.now() - TOUR.at > 12 * 3600e3)) TOUR = null;   // 12시간 지난 기록은 안 씀

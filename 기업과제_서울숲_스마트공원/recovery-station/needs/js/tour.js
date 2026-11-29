@@ -286,7 +286,19 @@ function renderTop() {
       h('div', { class: 'tr-seg', role: 'group', 'aria-label': '지도 바탕' },
         h('button', { type: 'button', 'data-mode': 'sat', 'aria-pressed': 'true', onclick: () => setBase('sat') }, '위성'),
         h('button', { type: 'button', 'data-mode': 'map', 'aria-pressed': 'false', onclick: () => setBase('map') }, '지도')),
-      h('a', { class: 'tr-link tr-back', href: '../#home', target: '_top', 'aria-label': '서울숲, 머무는 숲으로 돌아가기' }, h('span', { 'aria-hidden': 'true' }, '←'), '돌아가기')));
+      h('a', { class: 'tr-link tr-back', href: '../#home', target: '_top', 'aria-label': '서울숲, 머무는 숲으로 돌아가기', onclick: goBack }, h('span', { 'aria-hidden': 'true' }, '←'), '돌아가기')));
+}
+
+// 돌아가기: 온 곳에 맞게 — 대시보드 위 창이면 창만 닫고, 대시보드·맞춤형 추천에서 넘어왔으면 그 화면(보던 탭 그대로)으로, 아니면 메인(#home)으로
+function goBack(e) {
+  try {
+    const x = window.parent !== window && window.parent.document.querySelector('#nd-tour-dlg .x');
+    if (x) { e.preventDefault(); x.click(); return; }
+  } catch { /* 다른 사이트 틀 */ }
+  try {
+    const r = document.referrer && new URL(document.referrer);
+    if (window.top === window && r && r.origin === location.origin && history.length > 1 && /\/recovery-station\/(index\.html)?$|\/needs\/(index\.html)?$/.test(r.pathname)) { e.preventDefault(); history.back(); }
+  } catch { /* 주소 읽기 실패 → 기본 링크 */ }
 }
 
 // ── 지도 ──

@@ -311,6 +311,11 @@ body.tw-full>*:not(.tw){visibility:hidden}
   'use strict';
   var D = '../data/';
   if (new URLSearchParams(location.search).has('embed') && window.parent !== window) document.documentElement.classList.add('embed');
+  // 돌아가기: 대시보드에서 넘어왔으면 보던 탭으로(history.back은 #탭까지 살림), 아니면 메인(#home)
+  document.querySelector('header .back').addEventListener('click', e => {
+    try { const r = document.referrer && new URL(document.referrer);
+      if (r && r.origin === location.origin && history.length > 1 && /\/recovery-station\/(index\.html)?$/.test(r.pathname)) { e.preventDefault(); history.back(); } } catch (err) {}
+  });
   var WX = 'https://api.open-meteo.com/v1/forecast?latitude=37.5444&longitude=127.0374&hourly=apparent_temperature,precipitation_probability&timezone=Asia%2FSeoul&forecast_days=1';
   var AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.5444&longitude=127.0374&hourly=pm2_5&timezone=Asia%2FSeoul&forecast_days=1';
   var LON0 = 127.0430, LAT0 = 37.5440, KY = 111320, KX = 111320 * Math.cos(LAT0 * Math.PI / 180);
