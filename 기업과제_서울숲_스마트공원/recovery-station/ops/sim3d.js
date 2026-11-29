@@ -384,7 +384,7 @@ function glowTex() {
 export async function openTwin(o) {
   applyAltEdits(loadAltEdits());
   const xy = o.xy, low = !!o.low, M = o.model;
-  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=58'; document.head.appendChild(l); }
+  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=59'; document.head.appendChild(l); }
   const root = document.createElement('div'); root.className = 'tw'; root.innerHTML = '<div class="tw-load"><i></i><span>디지털트윈을 불러오는 중…</span></div>'; if (!o.headless) document.body.appendChild(root);
   if (!M || !M.sat) { root.remove(); throw new Error('만족도 모형(model) 수신 실패'); }
 
@@ -1802,9 +1802,18 @@ export async function openTwin(o) {
       '<section class="tw-hero"><small>예측 만족도 · 붐비는 여름 주말 ' + hm(hour) + '</small><div class="n"><span>' + M.b.raw.toFixed(0) + '</span><i>→</i><b>' + M.a.raw.toFixed(0) + '</b><em>점</em><u class="' + (dM > .5 ? 'up' : '') + '">' + sg(dM) + '</u></div>' +
       '<p>' + verdict + '</p><div class="two"><span>붐빌 때 <b class="' + (dC > .5 ? 'up' : '') + '">' + sg(dC) + '</b></span><span>더울 때 <b class="' + (dH > .5 ? 'up' : '') + '">' + sg(dH) + '</b></span></div>' +
       '<div class="meta"><span>비용 <b>' + esc(tot) + '</b></span>' + (perPt ? '<span>1점당 <b>' + esc(perPt) + '</b></span>' : '') + '<span>기간 <b>' + esc(A.period.replace('(가정)', '').trim()) + '</b></span></div></section>' +
-      // ①-2 이 안의 논리 — 바꾸는 것 · 움직이는 요인 · 설치 뒤 확인 지표
-      '<h4 class="tw-h4">이 안의 논리</h4><div class="tw-logic"><div><span>바꾸는 것</span><b>' + esc(A.q) + '</b></div><div><span>움직이는 요인</span><b>' + esc(String(A.lever).split(' — ')[0]) + '</b>' + (String(A.lever).includes(' — ') ? '<small>' + esc(String(A.lever).split(' — ').slice(1).join(' — ')) + '</small>' : '') + '</div></div>' +
-      '<div class="tw-kpih">설치 뒤 이렇게 확인 <small>성과지표 ' + (A.kpi || []).length + '개</small></div><ol class="tw-kpi">' + (A.kpi || []).map((x, i) => '<li><i>' + (i + 1) + '</i><div><b>' + esc(x[0]) + '</b><em>목표 · ' + esc(x[1]) + '</em><small>확인 · ' + esc(x[2]) + '</small></div></li>').join('') + '</ol>' +
+      // ①-2 한눈에 보는 논리 — 문제 → 접근 → 처방 → 효과 → 확인 (아래 세부 내용도 같은 순서)
+      (() => { const M0 = mechOf(pl), dS = eh.a.s - eh.b.s, dR = ec.b.ratio - ec.a.ratio, dRest = pl.cmp.b.rest - pl.cmp.a.rest, dF = eh.b.feels - eh.a.feels;
+        const pb = probs.length ? probs.slice(0, 3).map(r => r.now).join(' · ') : '기준을 넘는 문제 없음' + (rate ? ' (이용자 만족 ' + rate.now.replace('만족 ', '') + ')' : '');
+        const phys = [dR > .02 ? '혼잡률 ' + pc(ec.b.ratio) + '→' + pc(ec.a.ratio) : '', dS > .02 ? '그늘 ' + pc(eh.b.s) + '→' + pc(eh.a.s) : '', dF > .2 ? '체감 ' + eh.b.feels + '→' + eh.a.feels + '℃' : '', dRest > 10 ? '쉴 곳 ' + Math.round(pl.cmp.b.rest) + '→' + Math.round(pl.cmp.a.rest) + 'm' : ''].filter(Boolean).join(' · ');
+        const steps = [
+          ['문제', pb, ''],
+          ['접근', String(A.strategy).split(' — ')[0] + ' — ' + A.q + '를 바꿈', '움직이는 요인: ' + String(A.lever).split(' — ')[0]],
+          ['처방', pl.G.length ? gk.map(k => { const g = pl.G.find(x => x.k === k); return NUM[pl.G.indexOf(g)] + ' ' + groupText(g, pl).t.replace(/\s*\([^)]*\)/g, ''); }).join(' · ') : '바꾸지 않음', tot + ' · ' + A.period.replace('(가정)', '').trim()],
+          ['효과', '만족 ' + M.b.raw.toFixed(0) + ' → ' + M.a.raw.toFixed(0) + '점 (붐빌 때 ' + sg(dC) + ', 더울 때 ' + sg(dH) + ')', phys],
+          ['확인', String(M0.what).split(' — ')[0], M0.fit === false ? M0.need : M0.when]
+        ];
+        return '<h4 class="tw-h4">한눈에 보는 논리</h4><ol class="tw-flow">' + steps.map(st => '<li><span>' + st[0] + '</span><div><b>' + esc(st[1]) + '</b>' + (st[2] ? '<small>' + esc(st[2]) + '</small>' : '') + '</div></li>').join('') + '</ol>'; })() +
       // ② 이곳의 문제
       '<h4 class="tw-h4">이곳의 문제</h4><ul class="tw-prob">' + (rate ? '<li><b>이용자 만족 ' + esc(rate.now.replace('만족 ', '')) + '</b><small>기준 ' + SAT_CUT + '점 · ' + esc(rate.src.split(' · ').slice(1).join(' · ') || rate.src) + '</small></li>' : '') +
       (probs.length ? probs.map(r => '<li><b>' + r.k + ' — ' + esc(r.now) + '</b><small>기준: ' + esc(r.cut) + '</small></li>').join('') : '<li><b>기준을 넘는 문제 없음</b></li>') + '</ul>' +
@@ -1822,6 +1831,8 @@ export async function openTwin(o) {
         const cst = sp.cost === 0 ? sp.costT : sp.cost === 'garden20' ? wonR(COST.garden.lo * 20, COST.garden.hi * 20) : sp.cost === 'bench2' ? wonR(COST.bench.lo * 2, COST.bench.hi * 2) : sp.cost === 'tree3' ? wonR(COST.tree.lo * 3, COST.tree.hi * 3) : sp.costT;
         return '<li><div class="hd"><span class="no">+</span><b>' + esc(sp.t) + '</b><em>' + esc(cst.split(' — ')[0]) + '</em></div><dl><dt>왜</dt><dd>' + esc(r.k + ' — ' + r.now + ' (기준 ' + r.cut + ')') + '</dd><dt>하는 일</dt><dd>' + esc(sp.d) + (cst.includes(' — ') ? ' <span class="weak">(' + esc(cst.split(' — ')[1]) + ')</span>' : '') + '</dd>' +
           (sp.ev ? '<dt>근거</dt><dd>' + esc(sp.ev[0]) + ' ' + cite(sp.ev[1]) + '</dd>' : '') + '<dt>원래 의도</dt><dd><span class="st ' + sp.intent[0] + '">' + ST[sp.intent[0]] + '</span>' + (sp.intent[1] ? ' ' + esc(sp.intent[1]) : '') + '</dd></dl></li>'; }).join('') + '</ol>' : '') +
+      // ④-1 성과지표 — 처방이 끝난 뒤 무엇으로 확인하나
+      '<h4 class="tw-h4">성과지표 <small>설치 뒤 이 지표로 확인</small></h4><ol class="tw-kpi">' + (A.kpi || []).map((x, i) => '<li><i>' + (i + 1) + '</i><div><b>' + esc(x[0]) + '</b><em>목표 · ' + esc(x[1]) + '</em><small>확인 · ' + esc(x[2]) + '</small></div></li>').join('') + '</ol>' +
       // ④-2 어떻게 확인하나(처방 뒤)
       verifyHTML(pl) +
       // ⑤ 자세히

@@ -661,3 +661,12 @@
 .tw-kpi b{display:block;font-size:14px;font-weight:800;color:#fff;line-height:1.4}
 .tw-kpi em{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:rgba(106,245,176,.16);color:#9af8cb;font-style:normal;font-size:12px;font-weight:700;line-height:1.4}
 .tw-kpi small{display:block;margin-top:6px;font-size:11.5px;color:rgba(241,247,243,.62);line-height:1.5}
+/* 한눈에 보는 논리 — 세로 흐름(문제→접근→처방→효과→확인), 단계 사이 연결선 */
+.tw-flow{list-style:none;margin:0 0 4px;padding:0;position:relative}
+.tw-flow li{position:relative;display:grid;grid-template-columns:44px 1fr;gap:10px;padding:0 0 12px}
+.tw-flow li:not(:last-child)::before{content:'';position:absolute;left:21px;top:24px;bottom:0;width:2px;background:linear-gradient(#6af5b0,rgba(106,245,176,.15))}
+.tw-flow li>span{position:relative;z-index:1;height:24px;border-radius:999px;display:grid;place-items:center;background:rgba(106,245,176,.16);border:1px solid rgba(106,245,176,.5);color:#8ff7c4;font-size:11.5px;font-weight:800}
+.tw-flow li:first-child>span{background:rgba(255,157,92,.16);border-color:rgba(255,157,92,.6);color:#ffb88a}
+.tw-flow li:nth-child(4)>span{background:#6af5b0;border-color:#6af5b0;color:#04261a}
+.tw-flow b{display:block;font-size:13.5px;font-weight:800;color:#fff;line-height:1.45;padding-top:2px}
+.tw-flow small{display:block;font-size:11.5px;color:rgba(241,247,243,.62);line-height:1.45;margin-top:2px}
