@@ -54,7 +54,7 @@ const ALT = {
     maint: '녹음수 생육 관리(관수·전정), 계절 정원 교체 식재, 쿨링포그 여름 운영(노즐 청소·수질 관리, 물·전기)', pick: '붐빔보다 「볼거리 부족」·더위·환경 점수가 낮고, 공원이 있어도 회복감을 못 주는 곳일 때', period: '3~6개월(가정, 그늘이 다 차기까지는 여러 해)', proc: '식재 → 공원조성계획 경미한 변경 해당 여부 검토(확인 필요)',
     pros: ['진단: 폭염일(체감 36℃)엔 그늘을 100% 만들어도 날씨 점수 상한이 약 57점 → 그늘만으로는 부족', '처방: 녹음(체류공간 그늘 50%·둘레 80m 수관 40%) + 쿨링포그(증발 냉각, 체감 −2℃ 보수 가정) + 포장 걷어내기(지표온도)를 겹쳐 미기후 자체를 낮춤', '쿨링포그는 서울숲 거울연못에 이미 운영 중인 시설 유형 — 부산 과정공원 실측에서 가동 시 UTCI·PET 개선(2026)', '녹음수 그늘은 차양보다 체감온도를 더 낮춤(Colter 외 2019)', '자연·생물다양성이 높은 곳일수록 기분 회복이 큼 — 도시공원이라고 저절로 회복되지 않음(Yao 외 2021 메타분석)', '이용자가 느끼는 식물 다양성이 클수록 심리적 편익↑(Fuller 외 2007)'], cons: ['그늘이 다 차기까지 여러 해', '쿨링포그는 습도 70% 이상이면 가동 정지·효과 감소(서울시 운영 기준) — 장마 무더위엔 약함', '수용 인원은 늘지 않음 — 혼잡이 원인이면 효과 작음', '「볼거리」 효과는 점수식 밖(설치 후 평가로 확인)'] },
   C: { key: 'C', name: 'C안 · 공간 구조 재편', short: '공간 재편', strategy: '공급 확대 — 성수기(5~9월)에만 펼치는 조립식 쉼터(데크·차양·벤치) + 상설 편의시설', who: '계획가(공원 관리 주체·구청)',
-    use: { key: 'C', shift: false, timeShift: false, sign: null, bench: true, sail: true, tree: false, yard: true, garden: false, toilet: true },
+    use: { key: 'C', shift: false, timeShift: false, sign: null, bench: true, sail: true, sailPerYard: true, tree: false, yard: true, garden: false, toilet: true },
     q: '얼마나 담고 받쳐 주는가', lever: '붐빔·쉴 곳·편의 — 공급 쪽(수용력·시설)',
     kpi: [['체류공간 동시 수용 인원', '피크 혼잡률이 70% 아래가 되는 만큼', '설계 면적 ÷ 1인 면적(가정)'], ['쉼터까지 평균 거리', '60m 이하', 'OSM 벤치·쉼터 위치 + 설치 도면'], ['화장실 250m 공백', '없음', '서울시 공중화장실 위치정보']],
     maint: '해마다 5월 조립·10월 철거와 보관(조립식 데크·차양), 강풍 대비 점검, 화장실 상시 관리', pick: '수요가 공간 용량을 구조적으로 넘고(분산할 여유 거점이 없음), 그늘·편의시설이 절대적으로 부족할 때', period: '6~12개월(가정)', proc: '쉼터 확장·시설 설치 → 공원조성계획 변경(경미한 변경 해당 여부) 검토(확인 필요)',
@@ -79,7 +79,7 @@ const SAT_CUT = 60, MIN_N = 5, OVER_N = 2;
 // 효과 검증(이중차분) — 시범을 시작하면 여기에 한 줄 추가: { hub: 거점 id, alt: 'A', start: 'YYYY-MM-DD'(시행 첫날), days: 비교 기간(일), control: 비교 거점 id(비우면 자동) }
 //   전 기간 = start 앞 days일, 후 기간 = start부터 days일. 결과는 도착 평가(공원 밖 응답 제외) 합계로 자동 계산
 const PILOT = [];
-// 검정력 80%·유의수준 5%(양측), 최소 의미 효과 = 만족 비율 +15%p(팀 가정) — 두 비율 비교 표본식(Fleiss 외 2003, 정규 근사)
+// 검정력 80%·유의수준 5%(양측), 정규 근사 두 평균 비교 표본식 n = 2(Zα+Zβ)²σ²/Δ² (Fleiss 외 2003)
 //   만족 점수(좋아요 100·보통 50·별로 0) 평균 — 판정(gradeOf)과 같은 척도. 최소 의미 효과 +15점(팀 가정), 두 평균 비교 표본식
 const MDE = .15, ZA = 1.96, ZB = .8416, SD0 = .4;   // SD0: 평가 5건 미만일 때 쓰는 점수 표준편차(가정)
 const nTwoMean = sd => Math.ceil(2 * Math.pow(ZA + ZB, 2) * sd * sd / (MDE * MDE));
@@ -280,8 +280,9 @@ function ramp(v) {
   for (let i = 1; i < RAMP.length; i++) if (v <= RAMP[i][0]) { const t = (v - RAMP[i - 1][0]) / (RAMP[i][0] - RAMP[i - 1][0]), a = RAMP[i - 1][1], b = RAMP[i][1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   return RAMP[RAMP.length - 1][1];
 }
-const pctColor = p => p >= 85 ? 0x2fbf7f : p >= 75 ? 0xe8b93a : 0xf07a3a;
-const pctCss = p => p >= 85 ? '#6af5b0' : p >= 75 ? '#f5d58a' : '#ff9d5c';
+// 만족 점수(좋음100·보통50·별로0 평균) 색: 기준(SAT_CUT 60)점 아래 주황, 기준~75 노랑, 75 이상 초록
+const pctColor = p => p >= 75 ? 0x2fbf7f : p >= SAT_CUT ? 0xe8b93a : 0xf07a3a;
+const pctCss = p => p >= 75 ? '#6af5b0' : p >= SAT_CUT ? '#f5d58a' : '#ff9d5c';
 
 async function loadRatings() {
   let live = null;
@@ -547,17 +548,20 @@ export async function openTwin(o) {
     // ③ 그늘: 야외 거점만 — 폭염 시나리오 14시 체류공간 그늘 비율 50%까지, 10~16시 평균으로 가장 효과 큰 자리부터
     const shade = [], sd14 = sunDir(14, SCN.heat.doy), target = Math.max(SHADE_TARGET, shareAt(stay0, [], sd14));
     if (h.type === 'outdoor' && (opt.sail || opt.tree)) {
-      const C = []; stay.forEach(i => { if (TR[i] >= (opt.sailFixed ? .95 : .7)) return; const p = offPath(CX[i], CY[i], 6); if (opt.sail) C.push({ k: 'sail', x: p.x, y: p.y, rot: p.rot, cell: i }); if (opt.tree) [[-6, -6], [6, 6], [-6, 6]].forEach(([ox, oy]) => { const q = offPath(CX[i] + ox, CY[i] + oy, 4); C.push({ k: 'tree', x: q.x, y: q.y, rot: 0, cell: i }); }); });
+      // C안(sailPerYard): 차양은 새로 펼친 조립식 쉼터 한 칸마다 1개, 그 칸 위에만 — 기존 잔디 전체에 그늘을 까는 건 B안(미기후)의 몫
+      const own = opt.sailPerYard ? yards.map(y => y.cell) : stay;
+      const C = []; own.forEach(i => { if (!opt.sailPerYard && TR[i] >= (opt.sailFixed ? .95 : .7)) return; const p = offPath(CX[i], CY[i], 6); if (opt.sail) C.push({ k: 'sail', x: p.x, y: p.y, rot: p.rot, cell: i }); if (opt.tree) [[-6, -6], [6, 6], [-6, 6]].forEach(([ox, oy]) => { const q = offPath(CX[i] + ox, CY[i] + oy, 4); C.push({ k: 'tree', x: q.x, y: q.y, rot: 0, cell: i }); }); });
       const CC = C.filter(t => okPt(t.x, t.y)), NS = stay.length, NH = SDH.length;
       CC.forEach(t => { t.mk = new Uint16Array(NS * NH); stay.forEach((i, j) => SDH.forEach((sd, k) => { t.mk[j * NH + k] = maskOf(t, i, sd); })); });
       const cur = new Uint16Array(NS * NH), mean = mk => { let s = 0; for (let j = 0; j < NS; j++) { const i = stay[j]; for (let k = 0; k < NH; k++) s += Math.min(1, TR[i] + POP[mk[j * NH + k]] / 16 * (1 - TR[i])); } return s / (NS * NH); };
       let base = mean(cur);
-      const capS = opt.sailFixed || (opt.maxShade != null ? opt.maxShade : MAX_SHADE) + 2 * yards.length;   // B안: 목표와 상관없이 차양 고정 개수
-      while (shade.length < capS && (opt.sailFixed || shareAt(stay, shade, sd14) < target)) {
+      const capS = opt.sailPerYard ? Math.min(yards.length, opt.maxShade != null ? opt.maxShade : yards.length) : opt.sailFixed || (opt.maxShade != null ? opt.maxShade : MAX_SHADE) + 2 * yards.length;   // B안: 목표와 상관없이 차양 고정 개수
+      const noTarget = opt.sailFixed || opt.sailPerYard;
+      while (shade.length < capS && (noTarget || shareAt(stay, shade, sd14) < target)) {
         let best = null;
         for (const t of CC) { if (t.used || shade.some(u => Math.hypot(u.x - t.x, u.y - t.y) < (t.k === 'sail' || u.k === 'sail' ? 9 : 7))) continue;
           const tmp = new Uint16Array(cur.length); for (let q = 0; q < cur.length; q++) tmp[q] = cur[q] | t.mk[q]; const v = mean(tmp) - base; if (!best || v > best.v) best = { t, v, tmp }; }
-        if (!best || (!opt.sailFixed && best.v < .004)) break; best.t.used = true; best.t.gain = best.v; shade.push(best.t); cur.set(best.tmp); base += best.v;
+        if (!best || (!noTarget && best.v < .004)) break; best.t.used = true; best.t.gain = best.v; shade.push(best.t); cur.set(best.tmp); base += best.v;
       }
     }
     // ③' 녹음 네트워크(B안): 둘레 80m 수관 피복이 목표(40%)에 못 미치면, 지표온도 편차(A)가 큰 칸부터 녹음수를 더 심음 — 수관 칸 +16%p/주
@@ -614,7 +618,7 @@ export async function openTwin(o) {
     if (trees.length) G.push({ k: 'tree', items: trees, at: cen(trees), z: 10 });
     if (benches.length) G.push({ k: 'bench', items: benches, at: cen(benches), z: 1.6 });
     extra.forEach(t => G.push({ k: t.k, items: [t], at: [t.x, t.y], z: 3 }));
-    const pl = { h, alt: opt.key, sign: opt.sign, diag, fog, cool, cells, stay0, stay, open0, added, yards, shift, shade, benches, extra, G, crowdOn, proven, r14, md, env0: h.env0, env1, cmp: { b: eb, a: ea } };
+    const pl = { h, alt: opt.key, sign: opt.sign, perYard: !!opt.sailPerYard, diag, fog, cool, cells, stay0, stay, open0, added, yards, shift, shade, benches, extra, G, crowdOn, proven, r14, md, env0: h.env0, env1, cmp: { b: eb, a: ea } };
     pl.d14 = { crowd: evalHub(pl, SCN.crowd, SCN.crowd.hr), heat: evalHub(pl, SCN.heat, SCN.heat.hr) };   // 혼잡 15시(주말 최대, 조현민·권태경 2025 Fig.3) · 폭염 14시
     return pl;
   }
@@ -1436,7 +1440,7 @@ export async function openTwin(o) {
     const L = lowList(); if (!L.includes(sel)) L.push(sel);
     $('.tw-lowl').innerHTML = L.map(h => { const tb = topBad(P[h.id]), set = SETS[h.id], pl = set === undefined ? undefined : set ? set.C : null;
       const best = set ? ['A', 'B', 'C'].map(k => [k, gainOf(set[k])]).sort((x, y) => y[1] - x[1])[0] : null, g = best ? (best[1] < .5 ? '대안 3건 수립 · 개선 효과 미미' : '대안 3건 수립 · 최대 개선 ' + f1(best[1]) + '점(' + best[0] + '안)') : '';
-      return '<button type="button" class="tw-lo' + (h.id === sel.id ? ' on' : '') + '" data-h="' + h.id + '"><span class="nm"><b>' + esc(h.name) + '</b>' + (h.pct == null ? '<em class="na">평가 없음</em>' : '<em style="color:' + pctCss(h.pct) + '">😊 ' + Math.round(h.pct) + '%</em>') + '</span>' +
+      return '<button type="button" class="tw-lo' + (h.id === sel.id ? ' on' : '') + '" data-h="' + h.id + '"><span class="nm"><b>' + esc(h.name) + '</b>' + (h.pct == null ? '<em class="na">평가 없음</em>' : '<em style="color:' + pctCss(h.pct) + '">😊 ' + Math.round(h.pct) + '점</em>') + '</span>' +
         '<small>' + (h.n ? '응답 ' + h.n + '건' + (tb ? ' · ' + BAD[tb[0]] + ' ' + tb[1] : '') : '') + '</small>' +
         '<span class="pl">' + (pl === undefined ? '대안 산정 중…' : !pl ? '분석 범위 밖' : g) + '</span></button>'; }).join('');
   }
@@ -1456,7 +1460,7 @@ export async function openTwin(o) {
     if (g.k === 'depave') return { t: '포장 걷어내기 ' + n + '칸 → 잔디·초화', d: '거점 둘레 포장률 높은 뜨거운 칸(지표온도 편차 상위)을 투수 녹지로 · 수용 인원 변화 없음' };
     if (g.k === 'yard') { const nd = g.items.filter(y => y.surf === 'deck').length, nl = n - nd; return { t: '체류공간 확충 ' + n + '칸(' + (n * CELL_M2).toLocaleString() + '㎡)', d: '거점에 붙은 ' + [nd ? '포장 광장 ' + nd + '칸 → 그늘 데크' : '', nl ? '빈 땅 ' + nl + '칸 → 잔디 쉼터' : ''].filter(Boolean).join(', ') + ' · 앉음벽·벤치 · 수용 +' + Math.round(pl.added) + '명' + (pl.alt === 'C' ? ' · 데크는 조립식(5~9월 설치, 비수기 철거)' : '') }; }
     if (g.k === 'sign') { const s = pl.shift, how = '시민 화면 실시간 분산 추천·혼잡 알림'; const where = ' · 시설 없음 — 시민 화면(코스 추천)이 붐비는 시간에 대신 갈 곳·시간을 추천 · 옮기는 비율 = 시민 화면 이용률 ' + pc(REACH) + '(가정) × 따르는 비율 ' + pc(SHIFT) + '(가정)'; if (!s.to) return { t: '혼잡 시간대 분산 안내(' + how + ')', d: '450m 안 여유 거점 없음 → 혼잡 예보로 피크(15시 전후) 방문 ' + pc(s.share) + '를 다른 시간대로 분산(가정) · 약 ' + Math.round(s.n) + '명' + where }; return { t: '혼잡 분산 유도 안내(' + how + (s.tShare ? ' + 혼잡 예보' : '') + ')', d: '붐빌 때 ' + s.to.name + '(같은 시각 ' + pc(s.rTo) + ', 길 따라 ' + Math.round(s.len) + 'm)에 ' + pc(s.share - (s.tShare || 0)) + ' 안내 · 그곳은 ' + pc(s.rTo) + ' → ' + pc(s.rTo1) + (s.tShare ? ' + 남은 인원 중 ' + pc(s.tShare) + '를 예보로 다른 시간대에' : '') + ' · 합계 ' + Math.round(s.n) + '명' + where }; }
-    if (g.k === 'sail') return { t: '대형 차양(그늘막) ' + n + '개', d: '8×8m · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 아래 벤치' };
+    if (g.k === 'sail') return { t: '대형 차양(그늘막) ' + n + '개', d: (pl.perYard ? '새 쉼터 1칸에 1개(조립식 데크·차양·벤치 한 벌, 5~9월) · ' : '') + '8×8m · ' + g.items.map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') + ' · 아래 벤치' };
     if (g.k === 'tree') { const ng = g.items.filter(t => t.grove).length, dg = pl.diag || {}; return { t: '녹음수 ' + n + '그루' + (ng ? '(체류공간 ' + (n - ng) + ' + 녹음 네트워크 ' + ng + ')' : ''), d: (ng ? '둘레 80m 수관 피복 ' + pc(dg.canopy0) + ' → ' + pc(dg.canopy1) + '(목표 ' + pc(CANOPY_TARGET) + ') · 지표온도 높은 칸부터 · ' : '') + '수관 지름 9m로 자랐을 때 · ' + g.items.filter(t => !t.grove).map(t => dirOf(h, t.x, t.y)).slice(0, 3).join(', ') }; }
     if (g.k === 'bench') return { t: '쉼터 벤치 ' + n * 2 + '개', d: '휴게시설 원거리 격자(평균 ' + Math.round(pl.stay0.reduce((s, i) => s + R[i], 0) / pl.stay0.length) + 'm)에' };
     const t = g.items[0]; return { t: FAC[g.k].label, d: t.why + ' · 점수 밖' };
@@ -1656,7 +1660,7 @@ export async function openTwin(o) {
   function verifyHTML(pl) {
     const V = verifyPlan(pl), M0 = mechOf(pl), pc0 = v => Math.round(v * 100) + '%', q = rat.quality, p = P[pl.h.id];
     const li = (b, sm) => '<li><b>' + b + '</b><small>' + sm + '</small></li>';
-    // ② 문제 확정: 만족 비율 95% 구간 위쪽 끝이 기준(60%) 아래인지 — 아니면 몇 건 더 필요한지
+    // ② 문제 확정: 만족 점수 95% 구간 위쪽 끝이 기준(60점) 아래인지 — 아니면 몇 건 더 필요한지
     let st2; const g2 = gradeOf(pl.h.id), c2 = g2.ci;
     if (!c2 || !c2.n) st2 = ['평가 없음', '첫 평가부터 자동 집계 — 그 전까지는 ①의 측정 지표로만 판단'];
     else st2 = c2.n < MIN_N ? ['평가 부족 — ' + c2.n + '건', MIN_N + '건부터 판정 · 그 전까지는 ①의 측정 지표로만 판단']
@@ -1711,11 +1715,12 @@ export async function openTwin(o) {
     const gl = glanceData(set)[picked];
     // 이야기 순서: 결론 → 이곳의 문제 → 수단마다 [왜 → 효과 → 근거 → 비용 → 원래 의도] → 남는 문제 → (자세히)
     const R = critRows(pl), PROB = { '혼잡': ['sign', 'yard'], '더위': ['sail', 'tree', 'fog'], '지표 열': ['depave'], '쉴 곳': ['bench', 'yard'], '볼거리': ['garden', 'photo'], '편의': ['toilet'] };
-    const gk = [...new Set(pl.G.map(g => g.k))], probOf = k => Object.keys(PROB).find(q => PROB[q].includes(k)), rowOf = n => R.find(r => r.k === n);
+    const gk = [...new Set(pl.G.map(g => g.k))], probOf = k => k === 'sail' && pl.perYard ? '혼잡' : Object.keys(PROB).find(q => PROB[q].includes(k)), rowOf = n => R.find(r => r.k === n);
     const costKeys = k => ({ sign: [], yard: ['deck', 'lawn', 'bench'], bench: gk.includes('yard') ? [] : ['bench'], sail: ['sail'], tree: ['tree'], fog: ['fog'], depave: ['depave', 'lawn'], garden: ['garden'], photo: ['photo'], toilet: ['toilet'] })[k] || [];
     const costG = k => { const ls = c.lines.filter(l => costKeys(k).includes(l.k) && l.lo != null); return ls.length ? wonR(ls.reduce((a, l) => a + l.lo, 0), ls.reduce((a, l) => a + l.hi, 0)) + (c.lines.some(l => costKeys(k).includes(l.k) && l.lo == null) ? ' + 견적' : '') : c.lines.some(l => costKeys(k).includes(l.k)) ? '견적 필요' : '0원'; };
     const ec = pl.d14.crowd, eh = pl.d14.heat, both = (a, b) => gk.includes(a) && gk.includes(b);
-    const effOf = k => k === 'sign' || k === 'yard' ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (both('sign', 'yard') ? ' (분산 안내·쉼터 확충 합친 효과)' : '') : k === 'sail' || k === 'tree' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + (both('sail', 'tree') ? ' (그늘막·녹음수 합친 효과)' : '') : k === 'bench' ? '쉼터까지 평균 <b>' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm</b>' : k === 'fog' ? '폭염일 14시 체류공간 체감 <b>' + eh.b.feels + ' → ' + eh.a.feels + '℃</b> · 날씨 점수 ' + Math.round(eh.b.x) + ' → ' + Math.round(eh.a.x) + (gk.includes('tree') ? ' (녹음수 그늘과 합친 값)' : '') : k === 'depave' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b> · 지표온도 평균 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '점수 계산 밖 — 불만 대응';
+    const effOf = k => k === 'sign' || k === 'yard' ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (both('sign', 'yard') ? ' (분산 안내·쉼터 확충 합친 효과)' : '') : k === 'sail' && pl.perYard ? '새로 펼친 쉼터 <b>' + pl.yards.length + '칸</b>을 차양 아래로 — 넓힌 자리가 한여름 땡볕 빈자리가 되지 않게(쉼터 한 칸 = 데크·차양·벤치 한 벌). 기존 잔디 전체 그늘은 B안 몫'
+      : k === 'sail' || k === 'tree' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + (both('sail', 'tree') ? ' (그늘막·녹음수 합친 효과)' : '') : k === 'bench' ? '쉼터까지 평균 <b>' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm</b>' : k === 'fog' ? '폭염일 14시 체류공간 체감 <b>' + eh.b.feels + ' → ' + eh.a.feels + '℃</b> · 날씨 점수 ' + Math.round(eh.b.x) + ' → ' + Math.round(eh.a.x) + (gk.includes('tree') ? ' (녹음수 그늘과 합친 값)' : '') : k === 'depave' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b> · 지표온도 평균 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '점수 계산 밖 — 불만 대응';
     const IR = intentRows(pl), irOf = k => IR.rows.find(r => r.k === k), ST = { ok: '맞음', warn: '조건부', no: '충돌' };
     const cite = k => '<cite title="' + esc(CITE[k] ? CITE[k].f : '') + '">' + esc(CITE[k] ? CITE[k].s : k) + '</cite>';
     const probs = R.filter(r => r.over && r.k !== '이용자 평가'), rate = rowOf('이용자 평가');
@@ -1814,7 +1819,7 @@ export async function openTwin(o) {
       '<details class="tw-asm"><summary>산정 가정 ' + asm.length + '항목</summary><ul>' + asm.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details></details>';
     if (moreOpen) { const d = ui.querySelector('.tw-pred .tw-more'); if (d) d.open = true; }
   }
-  function labelsHTML() { labs.innerHTML = hubs.map(h => '<button type="button" class="tw-lab' + (h.id === sel.id ? ' on' : '') + '" data-h="' + h.id + '">' + esc(h.name) + ' <em style="color:' + (h.pct == null ? '#aab' : pctCss(h.pct)) + '">' + (h.pct == null ? '평가 없음' : '😊' + Math.round(h.pct) + '%') + '</em> <b></b></button>').join(''); }
+  function labelsHTML() { labs.innerHTML = hubs.map(h => '<button type="button" class="tw-lab' + (h.id === sel.id ? ' on' : '') + '" data-h="' + h.id + '">' + esc(h.name) + ' <em style="color:' + (h.pct == null ? '#aab' : pctCss(h.pct)) + '">' + (h.pct == null ? '평가 없음' : '😊' + Math.round(h.pct) + '점') + '</em> <b></b></button>').join(''); }
   function labelScores() { [...labs.children].forEach((el, k) => { const h = hubs[k], pl = plans[h.id]; let t = ''; if (h.id === sel.id && pl && !bare()) { const e = evNow(pl, hour); t = e.b.raw.toFixed(0) + '→' + e.a.raw.toFixed(0) + '점'; } else t = (scn === MIX ? (baseSat(h, SCN.crowd, hour) + baseSat(h, SCN.heat, hour)) / 2 : baseSat(h, scn, hour)).toFixed(0) + '점'; el.querySelector('b').textContent = t; el._w = 0; }); }
   function numsHTML() { const pl = plans[sel.id]; nums.innerHTML = pl && !bare() ? pl.G.map((g, k) => '<span class="tw-num' + (['garden', 'photo', 'toilet'].includes(g.k) ? ' ex' : '') + '">' + NUM[k] + '</span>').join('') : ''; }
   let blocks = [];
@@ -1941,7 +1946,7 @@ export async function openTwin(o) {
     const out = {};
     ui.querySelectorAll('.ed-c').forEach(fs => {
       const k = fs.dataset.k, v = n => fs.querySelector('[name="' + n + '"]'), lines = n => v(n).value.split('\n').map(x => x.trim()).filter(Boolean);
-      const use = { key: k, sign: 'app', maxShade: clamp(Math.round(+v('maxShade').value || 0), 0, 20), maxYard: clamp(Math.round(+v('maxYard').value || 0), 0, 12) };
+      const use = { key: k, sign: 'app', sailPerYard: !!(ALT_DEF[k].use || {}).sailPerYard, maxShade: clamp(Math.round(+v('maxShade').value || 0), 0, 20), maxYard: clamp(Math.round(+v('maxYard').value || 0), 0, 12) };
       MEAS.forEach(([m]) => { use[m] = v(m).checked; });
       out[k] = { short: v('short').value.trim() || ALT_DEF[k].short, period: v('period').value.trim(), proc: v('proc').value.trim(), pros: lines('pros'), cons: lines('cons'), pick: v('pick').value.trim(), use };
     });
@@ -2147,7 +2152,7 @@ export async function openTwin(o) {
         { h: '①-1 문제점', list: probs.concat(['객관 근거 판정(참고): ' + gr.label + ' — ' + gr.act + ' (세부 내용은 부록)']) },
         set && { h: one ? '② 개선방안 — ' + ALT[K1].name : '② 개선방안 — 디지털트윈 대안 A·B·C (선택: 결재권자)', html: glanceHTML(set, 'doc', KS), nx: one ? '같은 거점·같은 자료·같은 계산식으로 만든 A·B·C 세 안 가운데 검토 화면에서 고른 안입니다.' : '세 안은 같은 거점·같은 자료·같은 계산식에서 쓸 수 있는 수단만 달리해 만들었습니다. 안 선택은 결재권자가 합니다.' + (KS.some(k => ALT[k].edited) ? ' 세 안의 수단 구성은 담당 부서가 조정했습니다: ' + KS.map(k => k + '안 ' + MEAS.filter(([m]) => ALT[k].use[m]).map(([, t]) => t.replace(/\(.*\)/, '')).join('·')).join(' / ') + '.' : '') },
         sum && !one && { h: '②-1 대안 비교표', table: sum },
-        one && set && { h: '①-2 이 안을 낸 기준', table: { head: ['항목', '지금', '기준', '판정', '대응'], rows: critRows(set[K1]).map(r => [r.k, r.now, r.cut, r.over ? '기준 넘음' : '괜찮음', r.k === '이용자 평가' ? '—' : r.over && r.put ? r.put : r.over ? (((SUPP[K1] || {})[r.k] || {}).t ? SUPP[K1][r.k].t + '(보완 수단, 점수 밖)' : '현장 조사 후 별도 검토') : r.put ? r.put + '(기본 구성, 효과 작음)' : '—']) }, note: '기준값(혼잡 70%·그늘 50%·쉼터 60m·만족 60%)은 팀 가정이며 현장 계수·설문으로 보정 필요.' },
+        one && set && { h: '①-2 이 안을 낸 기준', table: { head: ['항목', '지금', '기준', '판정', '대응'], rows: critRows(set[K1]).map(r => [r.k, r.now, r.cut, r.over ? '기준 넘음' : '괜찮음', r.k === '이용자 평가' ? '—' : r.over && r.put ? r.put : r.over ? (((SUPP[K1] || {})[r.k] || {}).t ? SUPP[K1][r.k].t + '(보완 수단, 점수 밖)' : '현장 조사 후 별도 검토') : r.put ? r.put + '(기본 구성, 효과 작음)' : '—']) }, note: '기준값(혼잡 70%·그늘 50%·쉼터 60m·만족 60점)은 팀 가정이며 현장 계수·설문으로 보정 필요.' },
         one && set && { h: '②-2 만족도가 오르는 이유', list: [...new Set(set[K1].G.map(g => g.k))].filter(k => WHY[k]).map(k => { const w = WHY[k]; return groupText(set[K1].G.find(g => g.k === k), set[K1]).t + ': ' + w.chain + (w.ev.length ? ' — 근거: ' + w.ev.map(([t, c]) => t + '(' + CITE[c].s + ')').join('; ') : '') + (w.lim ? ' — 한계: ' + w.lim[0] + '(' + CITE[w.lim[1]].s + ')' : ''); }) },
         one && set && (() => { const R = intentRows(set[K1]); return { h: '②-3 대상지 의도 점검', table: { head: ['수단', '판정', '조건'], rows: R.rows.map(r => [r.name, { ok: '맞음', warn: '조건부', no: '충돌' }[r.st], r.t || '—']) }, note: '이곳의 원래 의도: ' + R.it.t + (R.it.src.length ? ' (' + R.it.src.map(c => CITE[c].s).join(', ') + ')' : '') + ' · ' + INTENT_ALL.t + '(' + CITE.dsw.s + ') · ' + CITE.law.f }; })(),
         ...(set ? KS.map(k => ({ apx: 1, h: k + '안 사업 내용 — ' + ALT[k].name, list: facOf(k) })) : []),
