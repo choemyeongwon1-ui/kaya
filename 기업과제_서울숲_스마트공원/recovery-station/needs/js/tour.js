@@ -2279,7 +2279,7 @@ function unlockReceipt() {
 }
 const inFrame = (() => { try { return window.top !== window.self; } catch { return true; } })();   // 모바일 화면(mobile.html) 폰 틀 안이면 틀 밖으로 열기
 const receiptHref = () => `../../영수증.html?from=${inFrame ? 'mobile' : 'tour'}`;
-const WHO_OF = { alone: '혼자', couple: '연인', friends: '친구', kids: '가족', elders: '어르신과', pet: '반려견과' };
+const WHO_OF = { alone: '혼자', couple: '연인', friends: '친구', kids: '아이와', elders: '어르신과', pet: '반려견과' };
 function saveReceipt(walkMin, meters) {
   if (!trip?.stops.length) return false;
   surveyDone = false;   // 새 산책마다 만족도부터 다시
@@ -2496,7 +2496,8 @@ async function boot() {
     if (seed?.journeys) seed.journeys.forEach(j => { j.seed = true; });
     // 시연용: tour.html?wx=heat|dust|rain|cold 이면 그 날씨로 고정
     const demo = ['heat', 'dust', 'rain', 'cold'].find(k => k === new URLSearchParams(location.search).get('wx'));
-    const wxOf = w => annotate(demo ? applyScenario(w, demo) : w, now);
+    if (demo && (now.hour < 9 || now.hour >= 19)) { const d = new Date(now.date); d.setHours(14, 0, 0, 0); Object.assign(now, { date: d, hour: 14, minute: 0 }); }   // 밤 시연: 낮 14시로(해 진 뒤엔 폭염 시연이 성립 안 함)
+    const wxOf = w => annotate(demo ? applyScenario(demo && now.hour === 14 && w ? sampleWeather(undefined, 14) : w, demo) : w, now);
     app = { data, model, now, wx: wxOf(raw ?? sampleWeather()), photos, gardens, seed, news: loadNews(store),
       expo: Object.fromEntries((expo?.items ?? []).map(x => [x.id, x])) };
     if (!raw) wxLive.then(w => { if (w) { app.wx = wxOf(w); paintWeather(); } });

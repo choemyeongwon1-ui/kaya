@@ -10,14 +10,14 @@
     <link rel="stylesheet" href="../assets/index-5a-PIen-.css" onerror="this.onerror=null;this.href='./base.css'" />
     <link rel="stylesheet" href="./tour.css?v=83route" />
     <script>
-      try { var t = localStorage.getItem('sf-theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+      try { localStorage.removeItem('sf-theme'); } catch (e) {}   // 늘 밝은 모드(예전에 어둡게 저장한 값도 지움)
     </script>
   </head>
   <body class="tour-body">
     <div id="tour"></div>
     <noscript>이 화면은 자바스크립트가 켜져 있어야 보입니다.</noscript>
     <script src="./vendor/leaflet.js"></script>
-    <script type="module" src="./js/tour.js?v=130calm"></script>
+    <script type="module" src="./js/tour.js?v=131fix"></script>
     <script src="./mobile-open.js?v=20261125c" defer></script>
   </body>
 </html>

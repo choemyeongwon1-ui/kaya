@@ -25,7 +25,7 @@ const app = {
   scenario: SCENARIOS.some(s => s.key === query.get('s')) ? query.get('s') : 'live',
   time: TIMES.some(t => t.key === query.get('t')) ? query.get('t') : 'now',
   tab: location.hash === '#admin' ? 'admin' : 'citizen',
-  theme: store.get(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light',   // 기기 다크 모드를 따르지 않고 늘 밝게(직접 바꾼 경우만 어둡게)
+  theme: 'light',   // 기기 다크 모드를 따르지 않고 늘 밝게(직접 바꾼 경우만 어둡게)
   extra: (() => { try { const v = JSON.parse(store.get(SURVEY_KEY, '[]')); return Array.isArray(v) ? v.filter(p => p && typeof p.kind === 'string' && Number.isFinite(p.lat) && Number.isFinite(p.lon)) : []; } catch { return []; } })(),
   /** 현장 조사 시설을 바꾸면 모형을 다시 만들고 두 화면을 고칩니다 */
   setExtra(list) { app.extra = list; store.set(SURVEY_KEY, JSON.stringify(list)); app.model = buildModel(app.data, list); screens.citizen?.update(); screens.admin?.update(); },
@@ -55,11 +55,11 @@ function renderShell() {
       h('a', { class: 'tab', href: '../#home' }, '소개'),   // 메인 대시보드 위쪽 메뉴와 같게
       h('a', { class: 'tab goal-tab g1', href: './tour.html' }, h('span', { class: 'tab-n' }, '1'), '맞춤 코스 추천'),
       h('a', { class: 'tab goal-tab g2', href: '../ops/index.html' }, h('span', { class: 'tab-n' }, '2'), '만족도')),
-    h('div', { class: 'spacer' }), h('div', { class: 'meta-bar' }, themeBtn)));
+    h('div', { class: 'spacer' }), null));
   const when = app.now.date.toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const live = app.scenario === 'live' && app.time === 'now';
   const goal = h('section', { class: 'goalbar g3' },
-    h('div', { class: 'goalbar-top' }, h('div', { class: 'goalbar-id' }, h('span', { class: 'goalbar-n' }, '목표 3'), h('h1', null, '맞춤형 추천'),
+    h('div', { class: 'goalbar-top' }, h('div', { class: 'goalbar-id' }, h('span', { class: 'goalbar-n' }, '이용자'), h('h1', null, '맞춤형 추천'),
       h('p', null, '하고 싶은 일·머물 시간·같이 온 사람에 맞춰 갈 곳과 산책길을 골라 주고, 쉬기 어려운 곳은 관리자가 고칠 수 있게 알려 줍니다.'))),
     h('div', { class: 'goalbar-bottom' },
       h('nav', { class: 'subtabs', role: 'tablist', 'aria-label': '세부 화면' }, TABS.map(t => h('button', { type: 'button', role: 'tab', class: 'subtab', 'aria-selected': app.tab === t.key, onclick: () => go(t.key) }, icon(t.icon, 16), h('b', null, t.label), h('span', null, t.sub)))),
@@ -80,7 +80,11 @@ function refresh() {
   const real = seoulNow();
   if (app.time === 'now') {
     app.now = real;
-    app.wx = annotate(applyScenario(app.raw, app.scenario), app.now);
+    if (app.scenario !== 'live' && (real.hour < 9 || real.hour >= 19)) {   // 밤에는 폭염·미세먼지 시연이 성립하지 않아(해 짐·그늘 차이 없음) 오늘 낮 14시로 보여 줌
+      const date = new Date(real.date); date.setHours(14, 0, 0, 0);
+      app.now = { ...real, date, hour: 14, minute: 0 };
+      app.wx = annotate(applyScenario({ ...sampleWeather(undefined, 14), source: '시연 · 낮 14시 기준' }, app.scenario), app.now);
+    } else app.wx = annotate(applyScenario(app.raw, app.scenario), app.now);
   } else {
     const [dow, hour] = app.time.split('-').map(Number), date = new Date(real.date);
     date.setDate(date.getDate() + ((dow - real.dow + 7) % 7)); date.setHours(hour, 0, 0, 0);

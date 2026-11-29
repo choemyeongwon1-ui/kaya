@@ -27,7 +27,7 @@ button{font-family:inherit}
 .hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(1200px 500px at 80% -10%,#2f7a59 0%,transparent 60%),linear-gradient(160deg,#1a4a36 0%,#0f2a1f 70%)}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
 .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center;min-height:460px;padding-top:44px;padding-bottom:28px}
-.navpills{position:fixed;top:14px;left:14px;z-index:60;display:flex;gap:8px}
+.navpills{position:fixed;top:14px;left:14px;z-index:45;display:flex;gap:8px}
 .backpill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px 0 12px;border-radius:999px;background:rgba(20,32,26,.78);color:#fff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,background .2s}
 .backpill:hover{transform:translateX(-2px);background:rgba(20,32,26,.92)}
 .backpill:focus-visible{outline:2px solid #2a78d6;outline-offset:2px}
@@ -510,7 +510,7 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
   <section class="part" id="try">
     <div class="kick rv"><b>01</b>받아 보기</div>
     <h2 class="rv">출구에서 30초면 충분해요</h2>
-    <p class="sub rv"><b>휴대폰 화면의 「QR 찍기」 버튼</b>을 눌러 시작하세요. QR 찍기 → 제일 좋았던 곳 고르기 → 영수증 출력 순서예요.</p>
+    <p class="sub rv" id="subLead"><b>휴대폰 화면의 「QR 찍기」 버튼</b>을 눌러 시작하세요. QR 찍기 → 오늘 기록 확인 → 제일 좋았던 곳 고르기 → 혜택·사진(선택) → 영수증 출력 순서예요.</p>
 
     <div class="stage rv" aria-label="영수증 받기 시연">
       <div class="scene" aria-hidden="true"><svg viewBox="0 0 1200 260" preserveAspectRatio="none"><path fill="currentColor" d="M0 200 Q40 120 80 190 Q110 90 150 180 Q190 110 230 190 Q270 70 320 180 Q360 120 400 195 Q450 100 500 185 Q540 130 580 195 Q620 80 680 185 Q720 120 760 195 Q800 90 860 185 Q900 130 940 195 Q990 70 1040 185 Q1080 120 1120 195 Q1160 100 1200 180 V260 H0Z"/><path fill="var(--tree-2)" d="M0 230 Q60 170 120 225 Q180 160 240 228 Q300 175 360 230 Q430 165 500 228 Q560 180 620 232 Q690 160 760 228 Q820 178 880 232 Q950 165 1020 228 Q1080 180 1140 230 Q1170 200 1200 220 V260 H0Z"/></svg></div>
@@ -831,6 +831,7 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
   var FROM = (location.search.match(/[?&]from=(tour|mobile)\b/) || [])[1] || null;
   var TOUR = null;
   // 코스 찾기 버튼: 모바일 화면에서 왔으면 모바일 화면으로(그 밖에는 큰 화면 코스 찾기). 옆의 홈은 대시보드 메인
+  if (FROM) { var sl = document.getElementById('subLead'); if (sl) sl.innerHTML = '코스 찾기에서 넘어온 <b>오늘 산책 기록</b>이 이미 들어 있어요. 제일 좋았던 곳만 고르면 영수증이 나와요.'; }
   if (FROM === 'mobile') { var bp = document.getElementById('backPill'); if (bp) bp.href = 'recovery-station/mobile.html'; }
   if (FROM) {
     try { TOUR = JSON.parse(localStorage.getItem('sf-receipt') || 'null'); } catch (e) { TOUR = null; }
@@ -848,7 +849,7 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
     COURSES.tour = { route: route, km: Math.round(TOUR.meters / 100) / 10, stops: stops };
     var hm = function (m) { return m >= 60 ? Math.floor(m / 60) + '시간 ' + pad(m % 60) + '분' : m + '분'; };
     var steps = Math.round(TOUR.meters / 0.7);   // 보폭 70cm 가정
-    var WITH_T = { 가족: '가족', 연인: '연인 2명', 친구: '친구', 혼자: '혼자', 어르신과: '어르신과', 반려견과: '반려견과' };
+    var WITH_T = { 아이와: '아이와', 가족: '가족', 연인: '연인 2명', 친구: '친구', 혼자: '혼자', 어르신과: '어르신과', 반려견과: '반려견과' };
     state.course = 'tour';
     state.d = {
       stay: hm(TOUR.stay), steps: steps.toLocaleString('ko-KR'), shade: TOUR.shade ? (TOUR.shade >= 1000 ? (TOUR.shade / 1000).toFixed(1) + 'km' : TOUR.shade + 'm') : '–',
@@ -1016,6 +1017,7 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
     photo: '④ 원하면 기계 카메라로 사진을 찍어 영수증에 함께 인쇄합니다.',
     count: '④ 기계 카메라가 3초 뒤 사진을 찍습니다.',
     check: '④ 사진은 영수증 인쇄처럼 흑백 점으로 바뀌어 찍힙니다.',
+    share: '⑤ 원하면 영수증을 방명록에 남겨 다른 방문객의 오늘과 함께 모읍니다. 이름·얼굴 대신 영수증만 남습니다.',
     done: '⑤ 영수증이 출력되고 마지막에 오늘 날짜 소인이 찍힙니다. 다 나오면 「영수증 크게 보기」를 눌러 보세요.',
   };
   var timers = [];
