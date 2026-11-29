@@ -1780,12 +1780,12 @@ export async function openTwin(o) {
     let h = '<h2>' + esc(sel.name) + '<small>' + esc(sel.zone || '') + ' · 수용 ' + sel.cap.toLocaleString() + '명(가정값) · ' + ({ outdoor: '야외', shade: '그늘', indoor: '실내' }[sel.type] || '') + ' 거점</small></h2>';
     if (p && p.n) {
       const reasons = Object.keys(BAD).filter(k => (p.reasons || {})[k]).sort((a, b) => p.reasons[b] - p.reasons[a]);
-      h += '<div class="tw-rt"><div class="tw-face"><span>😊 ' + p.good + '</span><span>😐 ' + p.mid + '</span><span>😞 ' + p.bad + '</span><b style="color:' + pctCss(pct) + '">만족도 ' + Math.round(pct) + '%</b></div>' +
+      h += '<div class="tw-rt"><div class="tw-face"><span>😊 ' + p.good + '</span><span>😐 ' + p.mid + '</span><span>😞 ' + p.bad + '</span><b style="color:' + pctCss(pct) + '">만족도 ' + Math.round(pct) + '점</b></div>' +
         '<div class="tw-sbar"><i class="g" style="width:' + p.good / p.n * 100 + '%"></i><i class="m" style="width:' + p.mid / p.n * 100 + '%"></i><i class="b" style="width:' + p.bad / p.n * 100 + '%"></i></div>' +
         '<small>이용자 평가 ' + p.n + '건' + (rat.demo ? ' · 시연용 가상 평가' : '(최근 90일)') + ' · 만족도 = (만족×100 + 보통×50) ÷ 응답 수</small>' +
         (reasons.length ? '<ul class="tw-why">' + reasons.map(k => '<li><span>' + BAD[k] + ' <b>' + p.reasons[k] + '</b></span><span>→ ' + REC[k] + '</span></li>').join('') + '</ul>' : '<p class="tw-note">불만 응답 없음.</p>') + evHub(sel.id) + '</div>';
     } else h += '<p class="tw-note">이용자 평가 자료 없음.</p>';
-    $('.tw-rate').innerHTML = '<details class="tw-more"><summary>이용자 평가 · 불만 요인 검증 <small>' + (p && p.n ? '만족도 ' + Math.round(pct) + '% · 응답 ' + p.n + '건' : '자료 없음') + '</small></summary>' + h + '</details>';
+    $('.tw-rate').innerHTML = '<details class="tw-more"><summary>이용자 평가 · 불만 요인 검증 <small>' + (p && p.n ? '만족도 ' + Math.round(pct) + '점 · 응답 ' + p.n + '건' : '자료 없음') + '</small></summary>' + h + '</details>';
     const pl = plans[sel.id];
     if (!pl) { $('.tw-pred').innerHTML = '<p class="tw-note">' + (pl === null ? '분석 범위(팀 20m 격자) 밖 — 산정 불가.' : '대안 산정 중…') + '</p>'; return; }
     const E = evalNow(pl), C = E.crowd, Hh = E.heat, e = E[scn.key], rsn = (P[sel.id] || {}).reasons || {};
@@ -2076,7 +2076,7 @@ export async function openTwin(o) {
     // 1. 현황 및 문제점(세 안 공통의 '지금')
     const tech = [];
     const issue = [];
-    issue.push(p && p.n ? '이용자 평가 ' + p.n + '건 · 만족 ' + Math.round(pct) + '%' + (rat.demo ? ' (시연용 가상 평가 — 실제 제출 전 실측 평가로 교체)' : ' (대시보드 도착 평가, 최근 90일)') + (reasons.length ? ' · 아쉬운 이유: ' + reasons.join(', ') : '') : '이용자 평가 없음');
+    issue.push(p && p.n ? '이용자 평가 ' + p.n + '건 · 만족 ' + Math.round(pct) + '점' + (rat.demo ? ' (시연용 가상 평가 — 실제 제출 전 실측 평가로 교체)' : ' (대시보드 도착 평가, 최근 90일)') + (reasons.length ? ' · 아쉬운 이유: ' + reasons.join(', ') : '') : '이용자 평가 없음');
     if (C) issue.push('혼잡 시나리오(5월 토요일, 가정) 15시 예상 혼잡률 ' + pc(C.b.ratio) + ' (수용 ' + sel.cap.toLocaleString() + '명, 대시보드 가정값) — 혼잡 기준 ' + pc(CROWD_CUT) + (C.b.ratio > CROWD_CUT ? ' 초과' : ' 이하'));
     if (Hh && sel.type === 'outdoor') issue.push('폭염 시나리오(체감 ' + SCN.heat.w.feels + '℃, 2026-08-07 ERA5 재분석값) 14시 체류공간 그늘 비율 ' + pc(Hh.b.s) + ' — 목표 ' + pc(SHADE_TARGET) + '(팀 가정)' + (Hh.b.s < SHADE_TARGET ? ' 미달' : ' 충족') + ' (햇빛 광선 계산)');
     if (base) issue.push('주변 환경 점수 ' + base.env0.toFixed(1) + '점 · 휴게시설까지 평균 ' + Math.round(base.cmp.b.rest) + 'm (팀 20m 격자: Landsat 지표온도·ESA WorldCover·OSM)');
@@ -2084,7 +2084,7 @@ export async function openTwin(o) {
     hubEv(sel.id).forEach(e => tech.push('「' + BAD[e.key] + '」 ' + e.n + '건 — 서울시 실시간 도시데이터와 대조: ' + VTXT[e.park.v] + ' (' + evLine(e.key) + ', Fisher 정확검정)'));
     const stat = { head: ['구분', '현황', '기준·비고'], rows: [
       ['대상지', '서울숲 ' + (sel.zone || '') + ' 「' + sel.name + '」(' + ({ outdoor: '야외', shade: '수림', indoor: '실내' }[sel.type] || '') + ' 거점)', '수용 ' + sel.cap.toLocaleString() + '명(가정값)'],
-      ['이용자 만족도', p && p.n ? Math.round(pct) + '% (응답 ' + p.n + '건)' : '자료 없음', rat.demo ? '시연용 가상 평가' : '대시보드 도착 평가, 최근 90일'],
+      ['이용자 만족도', p && p.n ? Math.round(pct) + '점 (응답 ' + p.n + '건)' : '자료 없음', rat.demo ? '시연용 가상 평가' : '대시보드 도착 평가, 최근 90일'],
       ['주요 불만', reasons.length ? reasons.join(', ') : '없음', '이용자 선택 응답'],
       ['혼잡률(혼잡 시나리오 15시)', C ? pc(C.b.ratio) : '—', '혼잡 기준 ' + pc(CROWD_CUT) + (C && C.b.ratio > CROWD_CUT ? ' 초과' : ' 이하')],
       ['체류공간 그늘 비율(폭염 시나리오 14시)', Hh && sel.type === 'outdoor' ? pc(Hh.b.s) : '해당 없음', '목표 ' + pc(SHADE_TARGET) + '(팀 가정)' + (Hh && sel.type === 'outdoor' ? (Hh.b.s < SHADE_TARGET ? ' 미달' : ' 충족') : '')],
@@ -2135,7 +2135,7 @@ export async function openTwin(o) {
     const check = ['수용 인원·끌림·분산 비율 ' + pc(SHIFT) + '·그늘 목표 ' + pc(SHADE_TARGET) + '·쉼터 사용률 ' + pc(YARD_USE) + '·혼잡 기준 ' + pc(CROWD_CUT) + '은 가정값 — 현장 계수와 설문으로 보정', '단가는 출처가 확인된 값만 넣은 개략값 — 실제 사업비는 설계·견적으로 확정', '녹음수 효과는 수관 지름 9m로 자랐을 때 기준, 심은 직후에는 그늘막이 먼저 효과', '나무 수종·그루 수는 알고리즘 추정값이라 실측(매목조사)이 필요함', '계절 정원 ' + GARDEN_M2 + '㎡·그루당 수관 ' + CANOPY_M2 + '㎡(지름 9m)·공사 기간은 가정값', '폭염 시나리오 날씨(체감 36.3℃)는 관측소 실측이 아니라 ERA5 재분석 모델값', '지표온도 변화는 트윈 계수(수관 −0.839·포장 +1.345, R² 0.21)로 계산 — 산출 스크립트가 저장소에 없어 확인 필요(팀 단순회귀: 수관 −1.61, R² 0.175)', '현재 실측 평가는 모두 「여유·보통」 혼잡과 체감 30℃ 미만에서 나와 붐빔·더위 계수를 평가로 맞추지 못함', '설계도는 기본구상 수준의 개략 설계도이며 실시설계·측량 도면이 아님'];
     const sheets = set ? drawingSet(set, date) : [];
     const gainsTxt = set ? KS.map(k => k + ' ' + f1(gainOf(set[k]))).join(' · ') : '';
-    const lead = (p && p.n ? '이용자 만족도 ' + Math.round(pct) + '%(' + p.n + '건)' : '이용자 평가 부족') + (C ? ', 혼잡 시나리오 예상 혼잡률 ' + pc(C.b.ratio) : '') + (Hh && sel.type === 'outdoor' ? ', 폭염 시나리오 체류공간 그늘 비율 ' + pc(Hh.b.s) : '');
+    const lead = (p && p.n ? '이용자 만족도 ' + Math.round(pct) + '점(' + p.n + '건)' : '이용자 평가 부족') + (C ? ', 혼잡 시나리오 예상 혼잡률 ' + pc(C.b.ratio) : '') + (Hh && sel.type === 'outdoor' ? ', 폭염 시나리오 체류공간 그늘 비율 ' + pc(Hh.b.s) : '');
     return {
       title, date, hub: sel.name, grade: gr, sheets, glance: set ? glanceData(set) : null,
       doc: { org: DOC.from, to: DOC.to, cc: DOC.cc, subj: '서울숲 「' + sel.name + '」 거점 휴게환경 개선 검토 보고', contact: DOC.contact,
