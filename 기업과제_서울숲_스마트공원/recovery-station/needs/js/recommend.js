@@ -1,5 +1,5 @@
 // 시민 화면: 하고 싶은 일·머물 시간·같이 온 사람 → 갈 곳 3곳과 이유
-import { AFFINITY, AFFINITY_DEFAULT, AFF_FIT, AFF_MIN, HOURS, HOURS_DEFAULT_INDOOR, COMPANY, COMPANY_W, PET, NEEDS, ACTIVE_NEEDS, COLD, COOL, WARM, NIGHT, CROWD_STOP, LOOKAHEAD, LATER_MAX, WEIGHTS, SPEED, HEAVY_RAIN, FLOOD_AFTER, QUIET_LEVEL, CROWD_SENS, WATERSIDE, WATER_BONUS, WATER_ON } from './config.js';
+import { AFFINITY, AFFINITY_DEFAULT, AFF_FIT, AFF_MIN, HOURS, HOURS_DEFAULT_INDOOR, COMPANY, COMPANY_W, PET, KIDS_ONLY, NEEDS, ACTIVE_NEEDS, COLD, COOL, WARM, NIGHT, CROWD_STOP, LOOKAHEAD, LATER_MAX, WEIGHTS, SPEED, HEAVY_RAIN, FLOOD_AFTER, QUIET_LEVEL, CROWD_SENS, WATERSIDE, WATER_BONUS, WATER_ON } from './config.js';
 import { hubLoad, crowdLabel, dayCurve } from './crowd.js';
 import { dijkstra } from './graph.js';
 
@@ -192,7 +192,7 @@ export function recommend(model, wx, now, input) {
     if (aff >= .7) match.push(`‘${needLabel}’에 잘 맞는 곳`); else if (aff >= AFF_FIT) match.push(`‘${needLabel}’도 할 수 있는 곳`);
     if (pet ? parts.company >= .8 : group && place.groups?.includes(group)) match.push(`${COMPANY.find(c => c.key === company).label} 가기 좋음`);
     // 반려견과 함께면 건물 안·어린이 놀이터는 빼고(가정), 동물을 기르는 곳은 확인 필요로 알립니다
-    const petBlocked = pet && (PET.no.has(place.id) || (PET.noIndoor && place.type === 'indoor'));
+    const petBlocked = (pet && (PET.no.has(place.id) || (PET.noIndoor && place.type === 'indoor'))) || (KIDS_ONLY.has(place.id) && group !== 'family');   // 아이 전용 시설은 아이와 온 경우만
     const usable = win.hours > 0 && reachable, suitable = usable && enough && !crowded && aff >= AFF_FIT;
     const tier = petBlocked ? 9 : suitable ? 0 : usable && aff >= AFF_MIN ? 1 : !usable && reachable && later && aff >= AFF_MIN ? (win.nextOffset <= LATER_MAX ? 2 : 3) : 9;
     const flags = [];

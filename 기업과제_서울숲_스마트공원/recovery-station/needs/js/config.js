@@ -49,7 +49,9 @@ export const COMPANY_W = {
   pet:     { crowd: 16, walk: 10 },
 };
 // 반려견과 함께일 때 (가정 · 서울숲 공식 안내로 확인 필요): 건물 안과 어린이 놀이터는 빼고, 동물을 기르는 곳은 확인 필요로 표시
-export const PET = { no: new Set(['forest-play']), noIndoor: true, check: new Set(['deer']) };
+// 아이 전용 시설(키즈카페·어린이 놀이터): 아이와 온 경우에만 추천
+export const KIDS_ONLY = new Set(['kids-cafe', 'sand-play', 'barrier-free-play', 'forest-play']);
+export const PET = { no: new Set(['forest-play', 'sand-play', 'barrier-free-play']), noIndoor: true, check: new Set(['deer']) };
 
 // '언제 가면 한산한가' 안내: 이 값 미만의 방문 수준(crowd.js dayCurve, 가장 붐비는 주말 한낮 ≈ 1)이면 한산하다고 봄 (가정)
 // .45 = 평일 피크(12시, 17~20시)와 주말 10~20시를 뺀 시간이 한산으로 잡히는 값 (논문의 '평일 피크를 피한 시간'과 맞춤)

@@ -149,7 +149,8 @@ export function applyScenario(w, key) {
     return x;
   });
   const sc = SCENARIOS.find(s => s.key === key);
-  return { ...w, hourly, scenario: key, heavyRain: key === 'rain', source: `시연 · ${sc.desc}` };
+  const air = key === 'dust' ? { ...(w.air ?? {}), station: w.air?.station ?? '성동구', now: { ...(w.air?.now ?? {}), pm25: hourly[0].pm25, pm10: hourly[0].pm10, pm25Label: '매우나쁨', pm10Label: '매우나쁨' } } : w.air;   // 첫 화면 미세먼지 표시도 시연 값으로
+  return { ...w, hourly, air, scenario: key, heavyRain: key === 'rain', source: `시연 · ${sc.desc}` };
 }
 
 /** 시간별 자료에 낮/밤과 위험 단계를 붙인다. date: 서울 기준 오늘(시연이면 그 계절의 날짜) */

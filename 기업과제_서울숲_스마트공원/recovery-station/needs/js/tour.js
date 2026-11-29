@@ -273,7 +273,7 @@ function liveCard(part) {
         h('div', { class: `now s${live.rank}`, style: `--h:${Math.max(8, 100 * (live.max ?? 0) / top)}%` }, h('i'), h('span', null, '지금')),
         fc.map(f => h('div', { class: `s${rankOf(f.level)}${f === calm ? ' calm' : ''}`, style: `--h:${Math.max(8, 100 * f.max / top)}%`, title: `${hh(f.time)}시 ${f.level} · ${fmtPeople(f.min)}~${fmtPeople(f.max)}명` }, h('i'), h('span', null, hh(f.time))))),
       calm && calm.max < (live.max ?? 0) ? h('small', null, `${hh(calm.time)}시쯤 가장 한산 · ${fmtPeople(calm.min)}~${fmtPeople(calm.max)}명`)
-        : day.length ? h('small', null, '밤 10시 전엔 지금보다 한산한 때가 없어요') : h('small', null, '앞으로 몇 시간 예보예요')) : null,
+        : day.length && (+String(live.time).slice(-5, -3) || 0) >= 7 && (+String(live.time).slice(-5, -3) || 0) < 22 ? h('small', null, '밤 10시 전엔 지금보다 한산한 때가 없어요') : h('small', null, '앞으로 몇 시간 예보예요')) : null,
     rest && h('p', { class: 'tr-lc-src' }, `서울시 실시간 도시데이터 · 휴대폰 신호로 어림한 값 · ${String(live.time).slice(-5)} 기준`));
 }
 
@@ -1849,7 +1849,7 @@ function criteriaBox(legs) {
 function planNotes(legs) {
   const mode = legs[0]?.rec?.mode, notes = [];
   // 미세먼지 나쁨(PM2.5 ≥36·PM10 ≥81 = 환경부 '나쁨' 등급). Shin 2022: 경보 때 야외 방문↓·실내 시설 방문↑ → 실내 위주 안내
-  if (mode?.key === 'dust') notes.push(['alert', '미세먼지 나쁨 · 실내 시설 위주로 골랐어요']);
+  if (mode?.key === 'dust') { const inN = legs.filter(s => s.r?.place?.type === 'indoor').length; notes.push(['alert', inN * 2 >= legs.length ? '미세먼지 나쁨 · 실내 시설 위주로 골랐어요' : '미세먼지 나쁨 · 실내 시설이 이 목적과 맞지 않아 짧게 골랐어요. 마스크를 챙기세요']); }
   // 그늘/볕: 가장 짧은 길과 견줌(Patel 2026 CoolPath)
   const agg = k => legs.reduce((a, s) => { const c = s.cmp?.[k]; if (c) { a.m += c.m; a.k += c.k; a.len += c.len; } return a; }, { m: 0, k: 0, len: 0 });
   const M = agg('main'), B = agg('base');
