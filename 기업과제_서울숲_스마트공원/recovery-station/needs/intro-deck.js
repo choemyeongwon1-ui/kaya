@@ -214,6 +214,39 @@
     '.paper hr{border:0;border-top:1.5px dashed #b9bdb5;margin:9px 0}',
     '.paper .row{display:flex;justify-content:space-between}',
     '.paper .cp{margin-top:4px;padding:9px 10px;border:1.5px dashed #1d4d3a;border-radius:6px;color:#1d4d3a;font-weight:800;text-align:center;font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:13.5px}',
+    /* 장마다 효과: 반짝임·별자리·빛 쓸기 / 파동 / 길 위 빛 / 빗방울 / 떠오르는 표정 / 떨어지는 그늘막 */
+    '.dk-sc[data-k=intro].on .dot{animation:dkTw 2.6s ease-in-out calc(var(--d) + 1s) infinite}',
+    '@keyframes dkTw{50%{opacity:.4;transform:scale(.7)}}',
+    '.cst{fill:none;stroke:rgba(106,245,176,.5);stroke-width:2.5;stroke-linecap:round}',
+    '.sweep{opacity:0}',
+    '.dk-sc.on .sweep{animation:dkSweep 7s ease-in-out 1.5s infinite}',
+    '@keyframes dkSweep{0%{transform:translateX(-500px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(1100px);opacity:0}}',
+    '.sonar.r{stroke:#ff5a3c}.sonar.g{stroke:#6af5b0}',
+    '.dk-sc.on .sonar.inf{animation:rcSonar 2.6s ease-out var(--d) infinite}',
+    '.dk-sc.on .blob.lt1,.dk-sc.on .blob.lt2{animation:dkBreath 3.2s ease-in-out infinite,dkR 1.6s ' + E + ' 5s forwards}',
+    '@keyframes dkR{to{r:var(--r2)}}',
+    '.dk-sc.on .gone{animation:rcOff .6s ease var(--g) forwards}',
+    '.comet{left:0;top:0;offset-distance:0%;offset-rotate:0deg;opacity:0}',
+    '.comet i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px rgba(106,245,176,.35),0 0 30px 8px var(--m)}',
+    '.dk-sc.on .comet{animation:dkComet 3.4s linear var(--d) infinite}',
+    '@keyframes dkComet{0%{offset-distance:0%;opacity:0}6%{opacity:1}92%{opacity:1}100%{offset-distance:100%;opacity:0}}',
+    '.result{position:relative;overflow:hidden}',
+    '.result:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent)}',
+    '.dk-sc.on .result:after{animation:rcShine 2.6s ease-in-out 3.4s infinite}',
+    '.drip{fill:none;stroke:rgba(190,230,255,.75);stroke-width:2.5;opacity:0}',
+    '.dk-sc.on .drip{animation:dkDrip 1.9s ease-out var(--d) infinite}',
+    '@keyframes dkDrip{0%{transform:scale(.2);opacity:.95}100%{transform:scale(2.6);opacity:0}}',
+    '.dk.s-weather .temp i.w-h{animation:dkSpin2 14s linear infinite}.dk.s-weather .temp i.w-r{animation:dkBob 1.4s ease-in-out infinite}',
+    '@keyframes dkSpin2{to{transform:rotate(360deg)}}@keyframes dkBob{50%{transform:translateY(5px)}}',
+    '.dk-sc.on .face.bad{animation:dkShake .45s ease var(--sh) 3}',
+    '@keyframes dkShake{0%,100%{transform:none}25%{transform:translateX(-6px) rotate(-8deg)}75%{transform:translateX(6px) rotate(8deg)}}',
+    '.rise i{position:absolute;left:-12px;top:-96px;font-size:22px;font-style:normal;opacity:0}',
+    '.dk-sc.on .rise i{animation:dkRise 1.7s ease-out var(--d) forwards}',
+    '@keyframes dkRise{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translate(var(--x),-80px) scale(1.15);opacity:0}}',
+    '.drop{opacity:0}',
+    '.dk-sc.on .drop{animation:dkDrop .9s cubic-bezier(.3,1.5,.5,1) var(--d) forwards}',
+    '@keyframes dkDrop{0%{transform:translateY(-160px);opacity:0}50%{opacity:1}100%{transform:none;opacity:1}}',
+    '.fix{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:25px;background:var(--m);box-shadow:0 0 0 7px rgba(106,245,176,.25),0 0 30px var(--m)}',
     /* 영수증 장 효과: 걷기 → 기계 찾기(파동·불꽃) → 쿠폰 고르기 → 인쇄(떨림) → 색종이·쿠폰 빛 */
     '.rwalk{left:0;top:0;offset-distance:0%;offset-rotate:0deg;opacity:0}',
     '.dk-sc.on .rwalk{animation:rcWalk 1.4s cubic-bezier(.45,0,.2,1) .3s forwards,dkFade .3s ease 1.75s reverse forwards}',
@@ -225,7 +258,7 @@
     '@keyframes rcDim{from{opacity:1}to{opacity:.3}}',
     '.burst i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#ffd27a;opacity:0;box-shadow:0 0 10px #ffd27a}',
     '.burst i:nth-child(even){background:var(--m);box-shadow:0 0 10px var(--m)}',
-    '.dk-sc.on .burst i{animation:rcBurst 1s ease-out 1.75s forwards}',
+    '.dk-sc.on .burst i{animation:rcBurst 1s ease-out var(--bd,1.75s) forwards}',
     '@keyframes rcBurst{0%{transform:rotate(var(--a)) translateX(0) scale(1.2);opacity:1}100%{transform:rotate(var(--a)) translateX(64px) scale(.2);opacity:0}}',
     '.kscr .kq{margin:-2px 0 12px;font-size:13px;color:var(--mu)}',
     '.kop{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
@@ -436,7 +469,10 @@
     var S = {};
     // 0. 소개: 공원 안 장소들이 하나씩 켜짐
     var lab = { lake: '서울숲호수', family: '가족마당', deer: '사슴우리', insect: '곤충식물원', wetland: '습지생태원', skate: '스케이트파크', museum: '수도박물관', ginkgo: '은행나무숲' };
-    S.intro = { svg: '', html: Object.keys(HUB).filter(function (k) { return ['museum', 'hangang', 'butterfly', 'gallery'].indexOf(k) < 0; }).map(function (k, i) {
+    var cpath = ['wetland', 'skate', 'family', 'lake', 'ginkgo', 'deer', 'insect'].map(function (k) { return HUB[k]; });
+    S.intro = { svg: '<defs><linearGradient id="dkSw" x1="0" x2="1"><stop offset="0" stop-color="#6af5b0" stop-opacity="0"/><stop offset=".5" stop-color="#6af5b0" stop-opacity=".16"/><stop offset="1" stop-color="#6af5b0" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect class="sweep" x="700" y="150" width="320" height="1300" fill="url(#dkSw)"/>' +
+      cpath.slice(1).map(function (q, i) { return '<path class="cst draw" pathLength="1" d="' + d([cpath[i], q]) + '" style="--d:' + (1.3 + i * 0.28).toFixed(2) + 's;--t:.6s"/>'; }).join(''), html: Object.keys(HUB).filter(function (k) { return ['museum', 'hangang', 'butterfly', 'gallery'].indexOf(k) < 0; }).map(function (k, i) {
       return pin(HUB[k], '<b class="pop" style="--d:' + (0.4 + i * 0.06).toFixed(2) + 's"><span class="dot m' + (lab[k] ? ' ring' : '') + '"></span>' + (lab[k] ? '<span class="lbl">' + lab[k] + '</span>' : '') + '</b>');
     }).join('') };
 
@@ -449,18 +485,20 @@
     S.crowd = {
       svg: '<defs><radialGradient id="dkHot"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".85"/><stop offset=".5" stop-color="#ff8a3c" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient>' +
         '<radialGradient id="dkCalm"><stop offset="0" stop-color="#6af5b0" stop-opacity=".55"/><stop offset="1" stop-color="#6af5b0" stop-opacity="0"/></radialGradient></defs>' +
-        hot.map(function (h) { return '<circle class="blob ' + h[2] + '" cx="' + HUB[h[0]][0] + '" cy="' + HUB[h[0]][1] + '" r="' + h[1] + '" fill="url(#dkHot)"/>'; }).join('') +
-        calm.map(function (h) { return '<circle class="blob ' + h[2] + '" cx="' + HUB[h[0]][0] + '" cy="' + HUB[h[0]][1] + '" r="' + h[1] + '" fill="url(#dkCalm)"/>'; }).join('') +
+        hot.map(function (h) { return '<circle class="blob lt1 ' + h[2] + '" cx="' + HUB[h[0]][0] + '" cy="' + HUB[h[0]][1] + '" r="' + h[1] + '" style="--r2:' + Math.round(h[1] * 0.55) + 'px" fill="url(#dkHot)"/>'; }).join('') +
+        calm.map(function (h) { return '<circle class="blob lt2 ' + h[2] + '" cx="' + HUB[h[0]][0] + '" cy="' + HUB[h[0]][1] + '" r="' + h[1] + '" style="--r2:' + Math.round(h[1] * 1.4) + 'px" fill="url(#dkCalm)"/>'; }).join('') +
+        hot.map(function (h, i) { return '<circle class="sonar r inf" cx="' + HUB[h[0]][0] + '" cy="' + HUB[h[0]][1] + '" r="22" style="--d:' + (0.9 + i * 0.5) + 's"/>'; }).join('') +
         '<g class="fade" style="--d:.8s">' + people + '</g>',
       html: pin(HUB.family, tag('t', '가족마당 <small>북적여요</small>', 'hot', 1.2)) + pin(HUB.gateS, tag('b', '서울숲역 쪽 입구 <small>사람이 몰려요</small>', 'hot', 1.5)) +
-        pin(HUB.deer, tag('b', '사슴우리 <small>한산해요</small>', 'calm', 1.8)) + pin(HUB.ginkgo, tag('t', '은행나무숲 <small>한산해요</small>', 'calm', 2.1)),
+        pin(HUB.deer, tag('b', '사슴우리 <small>한산해요</small>', 'calm', 1.8)) + pin(HUB.ginkgo, tag('t', '은행나무숲 <small>한산해요</small>', 'calm', 2.1)) +
+        pin([1250, 560], '<span class="gone" style="--g:4.6s">' + tag('t', '⏱ 지금', '', 0.6) + '</span>' + tag('t', '⏩ 1시간 뒤 모습', 'm', 5.0)),
     };
 
     // 2. 고르기: 카드에서 셋을 고르면 길이 그려지고 들를 곳 번호가 뜸
     var chip = function (t, sel, del) { return '<span class="chip' + (sel ? ' sel' : '') + '" style="--d:' + (del || 0) + 's">' + t + '</span>'; };
     S.pick = {
       svg: rt('glow draw', ROUTE, 3.1, 2.4) + rt('main draw', ROUTE, 3.1, 2.4),
-      html: pin(START, '<b class="pop" style="--d:3s"><span class="dot"></span>' + '<span class="tag b">여기서 출발</span></b>') +
+      html: '<div class="pin comet" style="--d:5.6s;offset-path:path(\'' + d(ROUTE) + '\')"><b><i></i></b></div>' + pin(START, '<b class="pop" style="--d:3s"><span class="dot"></span>' + '<span class="tag b">여기서 출발</span></b>') +
         STOPS.map(function (s, i) { return pin(s.p, '<b class="pop" style="--d:' + (3.6 + i * 0.6) + 's"><span class="num">' + (i + 1) + '</span></b>' + tag(i === 2 ? 'b' : 't', s.n, 'm', 3.8 + i * 0.6)); }).join(''),
       hud: '<div class="card"><h6>무엇을 하고 싶나요?</h6><div class="chips">' + chip('🚶 산책', 1, 1.2) + chip('🧺 피크닉') + chip('🦌 동물 보기', 1, 1.6) + chip('📸 사진') + chip('🌿 조용히 쉬기') + '</div>' +
         '<h6>누구와 왔나요?</h6><div class="chips">' + chip('🙋 혼자') + chip('💑 연인과', 1, 2.0) + chip('👨‍👩‍👧 가족과') + '</div>' +
@@ -471,22 +509,23 @@
     // 3. 날씨: 더운 날(땡볕 길 대신 그늘 길) ↔ 비 오는 날(실내로)
     var sunny = [START, [1519, 672], [1372, 610], [1265, 600], [1150, 650], [1060, 760], STOPS[2].p];   // 그늘 없는 잔디마당 쪽
     S.weather = {
-      svg: '<g class="wx-heat">' + '<path class="rt hot shimmer fade" style="--d:.6s" d="' + d(sunny) + '"/>' + rt('glow draw', ROUTE, 1.6, 2.2) + rt('main draw', ROUTE, 1.6, 2.2) + '<g class="canopies"></g></g>' +
-        '<g class="wx-rain">' + rt('glow', RAIN) + '<path class="rt main" d="' + d(RAIN) + '"/></g>',
+      svg: '<g class="wx-heat">' + '<g class="gone" style="--g:3.9s"><path class="rt hot shimmer fade" style="--d:.6s" d="' + d(sunny) + '"/></g>' + rt('glow draw', ROUTE, 1.6, 2.2) + rt('main draw', ROUTE, 1.6, 2.2) + '<g class="canopies"></g></g>' +
+        '<g class="wx-rain">' + rt('glow', RAIN) + '<path class="rt main" d="' + d(RAIN) + '"/>' + [[1360, 760], [1450, 900], [1250, 920], [1180, 820], [1400, 1040], [1520, 980], [1230, 1060], [1330, 980], [1480, 780], [1150, 980]].map(function (q, i) { return '<circle class="drip" cx="' + q[0] + '" cy="' + q[1] + '" r="18" style="--d:' + (i * 0.19).toFixed(2) + 's"/>'; }).join('') + '</g>',
       html: '<div class="wx-heat">' + pin([1372, 610], tag('t', '☀️ 땡볕 길', 'hot', 1)) + pin([1080, 800], tag('b', '🌳 그늘이 이어진 길', 'm', 2.6)) + '</div>' +
         '<div class="wx-rain">' + pin(HUB.insect, '<b><span class="dot m ring"></span></b><span class="tag b m">🏠 곤충식물원 · 실내</span>') + pin(HUB.butterfly, '<span class="tag r">🦋 나비정원</span>') + '</div>',
       hud: '<div class="card"><h6>오늘 날씨</h6><div class="temp"><i class="w-h">☀️</i><i class="w-r">🌧️</i><div><b><span class="tnum">33</span><sup>℃</sup></b><p class="w-h">한낮 · 햇볕이 뜨거워요</p><p class="w-r">비가 와요 · 미세먼지 나쁨</p></div></div>' +
         '<div class="say w-h">그늘 많은 길로 바꿨어요 🌳</div><div class="say w-r">실내에서 즐기는 코스로 바꿨어요 🏠</div></div>',
     };
 
+    var rise = function (t) { return '<b class="rise">' + [['😊', -26, 0], ['💚', 8, .18], ['✨', 30, .34], ['😊', -4, .5]].map(function (r) { return '<i style="--x:' + r[1] + 'px;--d:' + (t + r[2]).toFixed(2) + 's">' + r[0] + '</i>'; }).join('') + '</b>'; };
     // 4. 표정: 걷는 점이 들를 곳에 닿을 때마다 표정이 뜨고, 아쉬운 곳 다음 길은 바로 바뀜
     S.rate = {
       svg: rt('glow', join([SEG[0], SEG[1]])) + rt('main', join([SEG[0], SEG[1]])) + '<path class="rt main out" style="--d:5.4s" d="' + d(SEG[2]) + '"/>' +
         rt('glow draw', ALT, 5.6, 1.4) + rt('main draw', ALT, 5.6, 1.4),
       html: STOPS.map(function (s, i) { return pin(s.p, '<b><span class="num">' + (i + 1) + '</span></b>'); }).join('') +
-        pin(STOPS[0].p, '<b class="pop" style="--d:1.7s"><span class="face">😊</span></b>') +
-        pin(STOPS[1].p, '<b class="pop" style="--d:4.9s"><span class="face bad">☹️</span></b>' + tag('l', '너무 붐벼요 → <b style="color:var(--m)">한적한 길로 바꿨어요</b>', 'hot', 5.3)) +
-        pin(STOPS[2].p, '<b class="pop" style="--d:8.9s"><span class="face">😊</span></b>') +
+        pin(STOPS[0].p, '<b class="pop" style="--d:1.7s"><span class="face">😊</span></b>' + rise(2.0)) +
+        pin(STOPS[1].p, '<b class="pop" style="--d:4.9s;--sh:5.5s"><span class="face bad">☹️</span></b>' + tag('l', '너무 붐벼요 → <b style="color:var(--m)">한적한 길로 바꿨어요</b>', 'hot', 5.3)) +
+        pin(STOPS[2].p, '<b class="pop" style="--d:8.9s"><span class="face">😊</span></b>' + rise(9.2)) +
         '<div class="pin walkpin"><b><span class="walker"></span></b></div>',
     };
 
@@ -517,9 +556,10 @@
         '<radialGradient id="dkR"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".9"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient></defs>' +
         good.map(function (k, i) { return '<circle class="pop" style="--d:' + (0.5 + i * 0.1).toFixed(2) + 's" cx="' + HUB[k][0] + '" cy="' + HUB[k][1] + '" r="58" fill="url(#dkG)"/>'; }).join('') +
         mid.map(function (k, i) { return '<circle class="pop" style="--d:' + (0.8 + i * 0.1).toFixed(2) + 's" cx="' + HUB[k][0] + '" cy="' + HUB[k][1] + '" r="54" fill="url(#dkY)"/>'; }).join('') +
-        '<circle class="blob pop" style="--d:1.4s" cx="' + HUB.family[0] + '" cy="' + HUB.family[1] + '" r="95" fill="url(#dkR)"/>' +
+        '<g class="gone" style="--g:4.6s"><circle class="blob pop" style="--d:1.4s" cx="' + HUB.family[0] + '" cy="' + HUB.family[1] + '" r="95" fill="url(#dkR)"/></g>' +
+        [4.3, 4.7, 5.1].map(function (t) { return '<circle class="sonar g" cx="' + HUB.family[0] + '" cy="' + HUB.family[1] + '" r="26" style="--d:' + t + 's"/>'; }).join('') +
         '<circle class="fade" style="--d:4.6s" cx="' + HUB.family[0] + '" cy="' + HUB.family[1] + '" r="95" fill="url(#dkG)"/>',
-      html: pin(HUB.family, tag('t', '가족마당 · "그늘이 없어요"가 많아요 ☹️', 'hot', 2) + '<span class="tag b m pop" style="--d:3.4s">⛱ 그늘막·벤치를 먼저 보완해요</span>') +
+      html: pin(HUB.family, '<b class="drop" style="--d:3.6s"><span class="fix">⛱</span></b><b class="burst" style="--bd:4.3s">' + Array.apply(null, Array(12)).map(function (_, i) { return '<i style="--a:' + (i * 30) + 'deg"></i>'; }).join('') + '</b>') + pin(HUB.family, tag('t', '가족마당 · "그늘이 없어요"가 많아요 ☹️', 'hot', 2) + '<span class="tag b m pop" style="--d:3.4s">⛱ 그늘막·벤치를 먼저 보완해요</span>') +
         pin(HUB.deer, tag('b', '사슴우리 😊', 'calm', 1.2)) + pin(HUB.wetland, tag('r', '습지생태원 😊', 'calm', 1.4)) + pin(HUB.mirror, tag('r', '거울연못 🙂', '', 1.6)),
     };
     S.why = { svg: '', html: '' };
