@@ -10,7 +10,8 @@ import { loadData, buildModel } from './model.js?v=2';   // ?v: model.js got pla
 import { seoulNow, fetchWeather, sampleWeather, annotate, applyScenario, kmaDays } from './weather.js';
 import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDENTITY, IDENTITY_MEAN, ACCESS_URL, SPEED, CALORIE } from './config.js?v=50'; // ?v: config.js got CALORIE — bust cached copies
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
-import { planRoute } from './route.js';
+import { planRoute } from './route.js?v=2';   // ?v: 길 위 화장실 공백(toiletMax)
+import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
 import { dijkstra } from './graph.js';
 import { crowdScale } from './crowd.js';
 import { loadNews, todayIso } from './news.js';
@@ -1393,16 +1394,37 @@ function shortestOrder(from, picks) {
   }
   return best.map(i => picks[i - 1]);
 }
-function makeLeg(from, r, rec) {
-  const m = app.model, now = app.now, fb = trip.fb;
-  const sunMode = !rec.mode.day ? 'none' : rec.mode.key === 'cool' || rec.mode.key === 'cold' ? 'sun' : 'shade';
-  const env = { scale: crowdScale(now.dow, now.hour), sunMode, floodPenalty: null };
+/** 길 조건: 날씨·같이 온 사람·남긴 의견에서 자동으로 정한 것 */
+function legEnv(rec) {
+  const now = app.now, sunMode = !rec.mode.day ? 'none' : rec.mode.key === 'cool' || rec.mode.key === 'cold' ? 'sun' : 'shade';
+  return { scale: crowdScale(now.dow, now.hour), sunMode, floodPenalty: null };
+}
+function legPrefs(rec) {
+  const fb = trip.fb, elders = st.company === 'elders';
   // 실시간으로 '약간 붐빔' 이상이면 누구와 왔든 한산한 길을 고릅니다(Lin 2023: 혼잡 인지 → 공간 분산)
   // 그늘 길: 더운 날 + 자외선 높은 날(Patel 2026 CoolPath · Lee & Park 2020 녹지 냉각)
   // 쉼터 간격: 어르신 동행은 100m(팀 기준 REST_STD.care · 좌석 밀도가 1순위라는 Lin 2024 Kano-IPA가 방향 근거)
-  const elders = st.company === 'elders';
-  const prefs = { shade: rec.mode.key === 'hot' || (rec.mode.key === 'mild' && rec.mode.uvHigh) || !!fb.bump.thermal, rest: elders || !!fb.bump.toilet, restGap: elders ? REST_STD.care.seat : null, nostairs: st.company === 'kids' || elders, quiet: st.company === 'alone' || st.company === 'pet' || !!fb.bump.crowd || (live?.rank ?? 0) >= 2 };
-  const route = planRoute(m, from.node, r.place.node, prefs, env, rec.speed);
+  return { shade: rec.mode.key === 'hot' || (rec.mode.key === 'mild' && rec.mode.uvHigh) || !!fb.bump.thermal, rest: elders || !!fb.bump.toilet, restGap: elders ? REST_STD.care.seat : null, nostairs: st.company === 'kids' || elders, quiet: st.company === 'alone' || st.company === 'pet' || !!fb.bump.crowd || (live?.rank ?? 0) >= 2 };
+}
+/** 길 종류. '맞춤 길'은 위 조건을 모두 반영, 나머지는 한 가지 조건만 따른 길(같은 장소 순서에서 길만 바꿈) */
+// 그늘진 길은 실제 거리의 0.86배로 느껴 고름(Sci Rep 2022, PMC8844002) — 길 비교의 '체감 거리'와 1.2배 허용의 근거
+const SHADE_FEEL = .86;
+let rpCache = null;
+const careCompany = () => st.company === 'elders' || st.company === 'kids';
+const restGapStd = () => careCompany() ? REST_STD.care.seat : 200;   // route.js 기본 간격 200m와 같음
+const ROUTE_STYLES = [
+  { key: 'auto', label: '맞춤 길', p: P => P },
+  { key: 'short', label: '가장 짧은 길', p: () => ({}) },
+  { key: 'shade', label: '그늘 길', p: () => ({ shade: true }) },
+  { key: 'quiet', label: '한산한 길', p: () => ({ quiet: true }) },
+  { key: 'easy', label: '계단·흙길 없는 길', p: () => ({ nostairs: true }) },
+  { key: 'rest', label: '쉬어 가는 길', p: () => ({ rest: true, restGap: restGapStd() }) },
+];
+const styleOf = key => ROUTE_STYLES.find(x => x.key === key) ?? ROUTE_STYLES[0];
+function makeLeg(from, r, rec, style = trip.routeStyle ?? 'auto', pre = undefined) {
+  const m = app.model, env = legEnv(rec), sunMode = env.sunMode;
+  const prefs = styleOf(style).p(legPrefs(rec));
+  const route = pre !== undefined ? pre : planRoute(m, from.node, r.place.node, prefs, env, rec.speed);
   const coords = [[from.lat, from.lon], ...(route?.main?.coords ?? []), [r.place.lat, r.place.lon]];
   const meters = (route?.main?.meters ?? 0) + Math.round((from.off ?? 0) + r.place.off);
   // 가장 짧은 길과 견줄 값(햇볕 정보가 있는 구간 기준, 그늘 m)
@@ -1410,7 +1432,101 @@ function makeLeg(from, r, rec) {
   const cmp = { main: sh(route?.main), base: sh(route?.base), sunMode, prefs,
     unpaved: [route?.main?.unpaved ?? 0, route?.base?.unpaved ?? 0], biz: [route?.main?.bizLen ?? 0, route?.base?.bizLen ?? 0],   // [고른 길, 가장 짧은 길] m
     dist: [route?.main?.meters ?? 0, route?.base?.meters ?? 0], stairs: [route?.main?.stairs ?? 0, route?.base?.stairs ?? 0] };
-  return { r, rec, coords, meters, cmp, walkMin: Math.max(1, Math.round(meters / rec.speed)), gardens: gardensNear(coords, r.place.id), rating: null };
+  return { r, rec, coords, meters, cmp, from: { node: from.node, off: from.off ?? 0 }, walkMin: Math.max(1, Math.round(meters / rec.speed)), gardens: gardensNear(coords, r.place.id), rating: null };
+}
+
+/**
+ * 길 비교: 남은 구간마다 길 종류별로 다시 찾아 같은 잣대로 견줌.
+ * 판정 기준(REST_STD는 관리자 화면 '쉬기 어려운 곳' 진단과 같은 값)
+ */
+function routeChoices(legs) {
+  const m = app.model, out = [];
+  for (const S of ROUTE_STYLES) {
+    if (S.key === 'shade' && legs.every(s => legEnv(s.rec).sunMode === 'none')) continue;   // 밤엔 그늘 길이 의미 없음
+    const routes = legs.map(s => planRoute(m, s.from.node, s.r.place.node, S.p(legPrefs(s.rec)), legEnv(s.rec), s.rec.speed));
+    if (routes.some(x => !x?.main)) continue;
+    let len = 0, shadeM = 0, known = 0, stairs = 0, unpaved = 0, biz = 0, gap = 0, toilet = 0;
+    routes.forEach((x, i) => { const s = x.main, lg = legs[i];
+      len += s.meters + Math.round(lg.from.off + lg.r.place.off);
+      if (s.shade != null) { shadeM += s.shade * s.sunKnown; known += s.sunKnown; }
+      stairs += s.stairs; unpaved += s.unpaved; biz += s.bizLen; gap = Math.max(gap, s.maxGap); toilet = Math.max(toilet, s.toiletMax ?? 0); });
+    const sig = routes.map(x => x.main.edges.map(e => e.id).join(',')).join('|');
+    const same = out.find(o => o.sig === sig);
+    if (same) { same.alias.push(S.label); continue; }   // 같은 길이면 이름만 합침
+    const speed = legs[0].rec.speed;
+    out.push({ key: S.key, label: S.label, alias: [], sig, routes, len, min: Math.max(1, Math.round(len / speed)), shade: known > 50 ? shadeM / known : null,
+      feel: Math.round(len - (1 - SHADE_FEEL) * shadeM), stairs, unpaved, biz, gap, toilet });
+  }
+  const short = out.find(o => o.key === 'short' || o.alias.includes('가장 짧은 길')) ?? out[0];
+  const sunMode = legEnv(legs[0].rec).sunMode, P = legPrefs(legs[0].rec), care = careCompany(), std = REST_STD[care ? 'care' : 'all'];
+  for (const o of out) {
+    const c = [], ratio = o.len / Math.max(1, short.len);
+    c.push({ k: '거리', v: `${fmtM(o.len)}${P.shade && sunMode === 'shade' && o.shade != null && o.len - o.feel >= 20 ? ` (그늘 덕에 체감 ${fmtM(o.feel)})` : ''}`,
+      t: ratio <= PREF_DETOUR + .02 ? 'ok' : ratio <= REST_DETOUR + .02 ? 'mid' : 'bad' });
+    if (o.shade != null && sunMode !== 'none') {
+      const pct = Math.round(o.shade * 100);
+      c.push(sunMode === 'sun' ? { k: '볕', v: `${100 - pct}%`, t: null }
+        : { k: '그늘', v: `${pct}%`, t: P.shade ? (pct >= std.shade * 100 ? 'ok' : pct >= std.shade * 70 ? 'mid' : 'bad') : null });
+    }
+    c.push({ k: '계단', v: o.stairs ? `${o.stairs}곳` : '없음', t: P.nostairs ? (o.stairs ? 'bad' : 'ok') : null });
+    if (o.unpaved || P.nostairs) c.push({ k: '흙길', v: o.unpaved ? fmtM(o.unpaved) : '없음', t: P.nostairs ? (o.unpaved ? 'mid' : 'ok') : null });
+    c.push({ k: '쉴 곳 없는 구간', v: `최대 ${fmtM(o.gap)}`, t: o.gap <= restGapStd() ? 'ok' : o.gap <= restGapStd() * 1.5 ? 'mid' : 'bad' });
+    c.push({ k: '화장실까지', v: `최대 ${fmtM(o.toilet)}`, t: o.toilet <= std.toilet ? 'ok' : o.toilet <= std.toilet * 1.5 ? 'mid' : 'bad' });
+    if (o.biz || P.quiet) c.push({ k: '상가 옆 길', v: o.biz ? fmtM(o.biz) : '없음', t: P.quiet ? (o.biz <= 30 ? 'ok' : o.biz <= short.biz ? 'mid' : 'bad') : null });
+    o.checks = c;
+    const judged = c.filter(x => x.t);
+    o.score = judged.reduce((a, x) => a + (x.t === 'ok' ? 1 : x.t === 'mid' ? .5 : 0), 0); o.of = judged.length;
+    o.pass = judged.filter(x => x.t === 'ok').length;
+  }
+  // 점수가 같으면 지금 길 → 짧은 길 순
+  const cur = trip.routeStyle ?? 'auto', isCur = o => o.key === cur || o.alias.includes(styleOf(cur).label);
+  const best = [...out].sort((a, b) => b.score - a.score || isCur(b) - isCur(a) || a.len - b.len)[0];
+  if (best) best.best = true;
+  // 어느 길로 가도 못 맞추는 기준 = 길이 아니라 시설이 모자란 것
+  out.lack = out.length ? out[0].checks.filter(x => x.t === 'bad' && out.every(o => o.checks.find(y => y.k === x.k)?.t === 'bad')).map(x => x.k) : [];
+  return out;
+}
+/** 고른 길 종류로 남은 구간을 바꿈(장소·순서는 그대로) */
+function useRouteStyle(o) {
+  trip.routeStyle = o.key;
+  trip.stops = trip.stops.map((s, i) => i < trip.idx ? s : { ...s, ...makeLeg(i ? asFrom(trip.stops[i - 1].r.place) : trip.from, s.r, s.rec, o.key, o.routes[i - trip.idx]), why: s.why, rating: s.rating });
+  save(); drawCourse(); renderPlan(true);
+}
+function routePicker(legs, open = false) {
+  const cur = trip.routeStyle ?? 'auto', body = h('div', { class: 'tr-rp-in' });
+  const fill = () => {
+    const key = [trip.id, trip.idx, ...legs.slice(trip.idx).map(s => s.r.place.id), JSON.stringify(trip.fb.bump)].join('/');
+    if (rpCache?.key !== key) rpCache = { key, list: routeChoices(legs.slice(trip.idx)) };
+    const list = rpCache.list;
+    const care = careCompany(), std = REST_STD[care ? 'care' : 'all'];
+    body.replaceChildren(
+      h('p', { class: 'tr-crit-note' }, `같은 장소·순서에서 길만 바꿔, 같은 기준으로 견줬어요(${care ? '어르신·아이 기준' : '일반 기준'}). 눌러서 그 길로 바꿀 수 있어요.`),
+      list.lack.length ? h('p', { class: 'tr-rp-lack' }, `어느 길로 가도 「${list.lack.join('」·「')}」 기준은 못 맞춰요. 길이 아니라 그 주변에 ${list.lack.map(k => k.startsWith('쉴') ? '벤치' : k.startsWith('화장실') ? '화장실' : k).join('·')} 같은 시설이 모자란 곳이라, 가는 길에 들를 곳을 미리 봐 두세요.`) : null,
+      h('div', { class: 'tr-rp-list' }, list.map(o => {
+        const on = o.key === cur || (cur !== 'auto' && o.alias.includes(styleOf(cur).label));
+        return h('button', { type: 'button', class: `tr-rp${on ? ' on' : ''}${o.best ? ' best' : ''}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => { if (!on) useRouteStyle(o); } },
+          h('div', { class: 'tr-rp-h' },
+            h('b', null, o.label, o.alias.length ? h('small', null, ` = ${o.alias.join(' · ')}`) : null),
+            h('span', null, `${fmtM(o.len)} · ${o.min}분`),
+            o.of ? h('em', null, `기준 ${o.pass}/${o.of}`) : null),
+          o.best || on ? h('div', { class: 'tr-rp-tags' }, on ? h('i', { class: 'now' }, '지금 길') : null, o.best ? h('i', { class: 'top' }, '이 조건에 가장 알맞음') : null) : null,
+          h('ul', null, o.checks.map(x => h('li', { class: x.t ?? 'na' }, h('span', null, x.t === 'ok' ? '✓' : x.t === 'bad' ? '✕' : x.t === 'mid' ? '△' : '·'), `${x.k} `, h('b', null, x.v)))));
+      })),
+      h('table', { class: 'tr-crit-ev tr-rp-std' }, h('tbody', null, [
+        ['거리', `가장 짧은 길의 ${PREF_DETOUR}배 이내 ✓ · ${REST_DETOUR}배 이내 △`, `그늘진 길은 같은 거리도 약 ${Math.round((1 - SHADE_FEEL) * 100)}% 짧게 느껴 고름(Sci Rep 2022, 보행 경로 선택) → 1÷${SHADE_FEEL}≈${(1 / SHADE_FEEL).toFixed(2)}배. ${PREF_DETOUR}배는 이 값에 맞춘 팀 값`, 'mixed'],
+        ['쉴 곳 없는 구간', `${restGapStd()}m 이하 ✓`, `영국 교통부 Inclusive Mobility(2021)는 보행로 쉴 곳을 50m 간격으로 권장. 서울숲 벤치 분포로는 어려워 ${care ? '100m' : '200m'}를 팀 값으로 씀`, 'mixed'],
+        ['화장실까지', `길 위 어디서든 ${std.toilet}m 이하 ✓`, `관리자 화면 '쉬기 어려운 곳' 진단 기준과 같은 팀 값(${std.label})`, 'team'],
+        ['그늘', `더운 날 ${Math.round(std.shade * 100)}% 이상 ✓`, '녹지 그늘이 걷는 길 온도를 낮춤(Lee & Park 2020). 비율 기준은 팀 값', 'mixed'],
+        ['계단·흙길', '어르신·아이와 함께면 없어야 ✓', '포장 정보는 OpenStreetMap에서 공원 안 길의 약 26%만 있음. 경사는 아직 반영 못 함', 'measured'],
+      ].map(([k, v, src, kind]) => h('tr', null, h('th', null, k), h('td', null, h('div', null, v), h('small', null, src)), h('td', null, h('em', { class: EV_TAG[kind][1] }, EV_TAG[kind][0])))))));
+  };
+  const box = h('details', { class: 'tr-crit tr-rp-box', open: open || null },
+    h('summary', null, icon('pin', 13), '어떤 길로 갈까요?', h('small', null, `지금 ${styleOf(cur).label} · 다른 길과 비교`)), body);
+  body.append(h('p', { class: 'tr-crit-note' }, '길을 견주는 중…'));
+  const go = () => { if (!body.dataset.done) { body.dataset.done = '1'; setTimeout(fill, 30); } };
+  box.addEventListener('toggle', () => { if (box.open) go(); });
+  if (open) go();
+  return box;
 }
 /** 머물 시간을 넘지 않게 뒤에서부터 덜어 냅니다(담은 곳은 남기고, 빠진 자리 다음 구간은 다시 이어 그림) */
 function fitTime(legs, left) {
@@ -1626,7 +1742,7 @@ function startRow() {
       h('button', { type: 'button', class: 'tr-mini', onclick: () => { box.hidden = !box.hidden; } }, '바꾸기')),
     box);
 }
-function renderPlan() {
+function renderPlan(pickerOpen = false) {
   const legs = trip.stops, walk = sum(legs, s => s.walkMin), total = walk + dwell() * legs.length;
   mount('tr-s-result', [
     tripHead(),
@@ -1638,6 +1754,7 @@ function renderPlan() {
       h('div', null, h('b', null, total, h('small', null, '분')), h('span', null, '머무는 시간 포함'))),
     h('p', { class: 'tr-kcal-note' }, `칼로리는 ${KCAL_NOTE}`),
     planNotes(legs),
+    routePicker(legs, pickerOpen),
     criteriaBox(legs),
     startRow(),
     h('ol', { class: 'tr-tl' }, legs.map((s, i) => tlItem(s, i))),

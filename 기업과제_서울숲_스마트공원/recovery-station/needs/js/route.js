@@ -23,9 +23,17 @@ export function restsAlong(model, sum) {
   return { stops, maxGap: Math.round(maxGap) };
 }
 
+/** 길 위 어느 지점에서든 가장 가까운 화장실까지 걷는 거리 중 가장 먼 값 m (길이 지나는 '화장실 공백') */
+function toiletMax(model, sum) {
+  if (!model.dToilet) return null;
+  let mx = 0;
+  for (const u of sum.nodes) { const d = model.dToilet[u]; if (Number.isFinite(d) && d > mx) mx = d; }
+  return Math.round(mx);
+}
+
 function finish(model, legs, speed) {
   const s = summarize(model.g, legs);
-  return { ...s, minutes: Math.max(1, Math.round(s.meters / speed)), floodLen: floodLen(model, s), ...restsAlong(model, s) };
+  return { ...s, minutes: Math.max(1, Math.round(s.meters / speed)), floodLen: floodLen(model, s), toiletMax: toiletMax(model, s), ...restsAlong(model, s) };
 }
 
 /**
