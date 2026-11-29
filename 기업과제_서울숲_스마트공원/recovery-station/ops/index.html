@@ -1033,7 +1033,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
     var base = location.pathname, dbg = /[?&]debug3d\b/.test(location.search) ? '&debug3d' : ''; if (review && history.replaceState) history.replaceState(null, '', base + '?review=' + encodeURIComponent(h.id) + dbg);
     document.body.classList.add('tw-go'); $('tip').style.opacity = 0;
     var hr0 = S.hour >= 7 && S.hour <= 19 ? S.hour : 14, coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-    import('./sim3d.js?v=92stage').then(function (m) {
+    import('./sim3d.js?v=93real').then(function (m) {
       return m.openTwin({ hub: h, hubs: S.hubs, xy: xy, toLL: toLL, city: CITY, rings: RINGS, hour: hr0, predict: predict, auto: !!auto, alt: alt, review: !!review,
         model: { tp: tp, wxf: wxf, densScore: densScore, wxScore: wxScore, sat: sat },
         mobile: W < 760 || coarse, low: W < 760 || coarse || (navigator.hardwareConcurrency || 8) <= 4,
@@ -1061,7 +1061,7 @@ body.tw-full>*:not(.tw){visibility:hidden}
   function engStart() {
     if (ENG || engStart.busy) return; engStart.busy = true;
     var coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
-    import('./sim3d.js?v=92stage').then(function (m) {
+    import('./sim3d.js?v=93real').then(function (m) {
       return m.openTwin({ headless: true, hub: S.hubs[0], hubs: S.hubs, xy: xy, toLL: toLL, city: CITY, rings: RINGS, hour: 14, predict: predict, model: { tp: tp, wxf: wxf, densScore: densScore, wxScore: wxScore, sat: sat }, low: true, mobile: W < 760 || coarse });
     }).then(function (e) {
       ENG = e; ENG.done = {};
@@ -1108,9 +1108,9 @@ body.tw-full>*:not(.tw){visibility:hidden}
     if (set === undefined) return '<section class="abc"><h4>개선안 A·B·C</h4><div class="note">디지털트윈 동일 산정식으로 대안 산정 중…</div></section>';
     if (!set) return '';
     // 요약만: 판정 한 줄 + A·B·C 한 줄씩(평균 효과 · 비용 · 기간). 자세한 비교·근거·수목·제안서는 디지털트윈에서
-    var gC = ENG.gainMax(set), gr = ENG.gradeOf(h.id), isOk = gr.key === 'ok', rec = (isOk || gC < .5) ? null : ENG.finalAlt(set, h.id);
+    var gC = ENG.gainMax(set), gr = ENG.gradeOf(h.id), isOk = gr.key === 'ok', rec = (isOk || gC < .5) ? null : ENG.finalAlt(set, h.id); if (rec === 'none') rec = null;
     var row = function (k) { var pl = set[k], g = ENG.gainOf(pl);
-      return '<button type="button" class="abc-s' + (k === rec ? ' rec' : '') + '" data-tw="' + h.id + '" data-alt="' + k + '"><span class="abc-b k' + k + '">' + k + ' ' + esc(ENG.ALT[k].short) + '</span><b class="' + (g > .5 ? 'up' : '') + '">' + f1s(g) + '점</b><small>' + esc(ENG.costTxt(ENG.costOf(pl))) + ' · ' + esc(ENG.ALT[k].period) + '</small>' + (k === rec ? '<em>추천</em>' : '') + '</button>'; };
+      return '<button type="button" class="abc-s' + (k === rec ? ' rec' : '') + '" data-tw="' + h.id + '" data-alt="' + k + '"><span class="abc-b k' + k + '">' + k + ' ' + esc(ENG.ALT[k].short) + '</span><b class="' + (g > .5 ? 'up' : '') + '">' + f1s(g) + '점</b><small>' + esc(ENG.costTxt(ENG.costOf(pl))) + ' · ' + esc(ENG.ALT[k].period) + (ENG.fitOf && !ENG.fitOf(pl) ? ' · 이 거점엔 부적합' : '') + '</small>' + (k === rec ? '<em>추천</em>' : '') + '</button>'; };
     return '<section class="abc"><h4>개선안 요약 <span class="abc-b gr ' + gr.cls + '">' + esc(gr.label) + '</span><small style="font-weight:500;font-size:11px;opacity:.6;margin-left:6px">방문객 평가 기준</small></h4>' +
       ['A', 'B', 'C'].map(row).join('') +
       '<div class="note">' + (isOk ? '만족이 확인된 곳이라 추천안 없음 — 아래 안은 참고용. ' : gC < .5 ? '세 안 모두 0.5점 미만 — 개선 효과 미미. ' : '') + '점수 = 붐비는 날 15시·더운 날 14시 평균 효과(모형 예측치) · 줄을 누르면 디지털트윈에서 자세한 비교·근거·수목 현황·제안서</div></section>';
