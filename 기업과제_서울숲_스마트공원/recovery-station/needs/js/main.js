@@ -15,7 +15,7 @@ const TABS = [
 const TIMES = [
   { key: 'now', label: '지금' },
   { key: '3-10', label: '평일 오전 10시' }, { key: '3-14', label: '평일 오후 2시' }, { key: '5-19', label: '금요일 저녁 7시' },
-  { key: '6-14', label: '토요일 오후 2시' }, { key: '0-16', label: '일요일 오후 4시' },
+  { key: '6-15', label: '토요일 오후 3시' }, { key: '0-16', label: '일요일 오후 4시' },
 ];
 const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 브라우저 */ } } };
 const query = new URLSearchParams(location.search);
