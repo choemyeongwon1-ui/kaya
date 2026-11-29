@@ -27,10 +27,14 @@ button{font-family:inherit}
 .hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(1200px 500px at 80% -10%,#2f7a59 0%,transparent 60%),linear-gradient(160deg,#1a4a36 0%,#0f2a1f 70%)}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
 .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center;min-height:460px;padding-top:44px;padding-bottom:28px}
-.backpill{position:fixed;top:14px;left:14px;z-index:60;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px 0 12px;border-radius:999px;background:rgba(20,32,26,.78);color:#fff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,background .2s}
+.navpills{position:fixed;top:14px;left:14px;z-index:60;display:flex;gap:8px}
+.backpill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px 0 12px;border-radius:999px;background:rgba(20,32,26,.78);color:#fff;font-size:13px;font-weight:800;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,background .2s}
 .backpill:hover{transform:translateX(-2px);background:rgba(20,32,26,.92)}
 .backpill:focus-visible{outline:2px solid #2a78d6;outline-offset:2px}
 .backpill svg{width:16px;height:16px}
+.backpill[hidden]{display:none}
+.backpill.go{height:42px;padding:0 18px 0 14px;font-size:14px;background:#3ddc97;color:#062a1b;box-shadow:0 0 0 3px rgba(61,220,151,.28),0 8px 22px rgba(0,0,0,.22)}
+.backpill.go:hover{background:#5ee8ab}
 .fromtour{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:7px 13px;border-radius:12px;background:rgba(207,232,135,.12);color:#e9f3cf;font-size:13px;font-weight:600}
 .fromtour[hidden]{display:none}
 .tag{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:999px;background:rgba(207,232,135,.14);color:var(--lime);font-size:13px;font-weight:800;letter-spacing:.02em}
@@ -486,7 +490,7 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
 </style>
 </head>
 <body>
-<a class="backpill" id="backPill" href="recovery-station/#home" title="서울숲 대시보드로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>대시보드로</a>
+<nav class="navpills" aria-label="이동"><a class="backpill" id="backPill" href="recovery-station/#home" title="서울숲 대시보드로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>대시보드로</a><a class="backpill" id="homePill" href="recovery-station/#home" title="서울숲 대시보드 홈으로" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg>홈</a></nav>
 
 <header class="hero">
   <div class="wrap">
@@ -831,7 +835,9 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
     var b = document.getElementById('backPill'); if (!b || !FROM) return;
     b.href = FROM === 'mobile' ? 'recovery-station/mobile.html' : 'recovery-station/needs/tour.html';
     b.title = '코스 찾기로 돌아가기';
+    b.classList.add('go');   // 산책 뒤 가장 자연스러운 다음 걸음이라 눈에 띄게
     b.lastChild.textContent = '코스 찾기로';
+    var hm = document.getElementById('homePill'); if (hm) hm.hidden = false;   // 돌아가기가 코스 찾기로 바뀌면 대시보드 홈 버튼을 따로 보임
   })();
   if (FROM) {
     try { TOUR = JSON.parse(localStorage.getItem('sf-receipt') || 'null'); } catch (e) { TOUR = null; }
