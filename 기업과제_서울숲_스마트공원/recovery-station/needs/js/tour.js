@@ -280,7 +280,7 @@ function liveCard(part) {
 function renderTop() {
   el.top.replaceChildren(
     h('div', { class: 'tr-top-l' },
-      h('a', { class: 'tr-brand', href: './' }, h('span', { class: 'tr-mark' }, icon('tree', 14)), h('b', null, '머무는 숲'), h('span', { class: 'tr-brand-sub' }, '코스 찾기')),
+      h('a', { class: 'tr-brand', href: '../#home', target: '_top' }, h('span', { class: 'tr-mark' }, icon('tree', 14)), h('b', null, '머무는 숲'), h('span', { class: 'tr-brand-sub' }, '코스 찾기')),
       h('div', { class: 'tr-live-wrap' }, liveEl, livePop)),
     h('div', { class: 'tr-top-r' },
       h('div', { class: 'tr-seg', role: 'group', 'aria-label': '지도 바탕' },
