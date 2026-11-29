@@ -5,7 +5,7 @@
 // - 표 public.comfort_votes · public.course_votes 는 RLS로 외부 접근이 막혀 있고, 이 서버만 service_role로 씀
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type' };
 const PLACES = new Set(['family-lawn', 'mirror-pond', 'horse-plaza', 'stage', 'courts', 'visitor', 'forest-play', 'insect', 'butterfly', 'deer', 'lake', 'wetland', 'culture-ctr', 'water-museum']);
-const REASONS = new Set(['crowded', 'far', 'boring', 'weather', 'facility', 'quiet', 'view', 'rest', 'fun']);
+const REASONS = new Set(['crowded', 'far', 'boring', 'weather', 'facility', 'unsafe', 'dirty', 'bike', 'pet', 'quiet', 'view', 'rest', 'fun']);
 const COMPANY = new Set(['alone', 'couple', 'friends', 'kids', 'elders', 'pet']);
 // 코스 전체(kind:'course', 표 public.course_votes): 좋은 점(smooth 동선 자연스러움 · varied 볼거리 다양 · rested 쉬며 걷기 좋음)
 // / 아쉬운 점(backtrack 되돌아감 · norest 쉴 곳 없음 · long 김 · short 짧음 · samey 비슷한 곳만)
@@ -56,7 +56,7 @@ Deno.serve(async req => {
       const row = {
         place: b.place, face: b.face,
         day: k.toISOString().slice(0, 10), hour: k.getUTCHours(),
-        reasons: Array.isArray(b.reasons) ? [...new Set(b.reasons.filter((r: unknown) => typeof r === 'string' && REASONS.has(r)))].slice(0, 5) : [],
+        reasons: Array.isArray(b.reasons) ? [...new Set(b.reasons.filter((r: unknown) => typeof r === 'string' && REASONS.has(r)))].slice(0, 9) : [],
         feels: num(b.feels, -30, 50), pm25: num(b.pm25, 0, 500),
         crowd: Number.isInteger(b.crowd) && b.crowd >= 0 && b.crowd <= 3 ? b.crowd : null,
         company: COMPANY.has(b.company) ? b.company : null,

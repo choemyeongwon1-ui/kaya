@@ -428,7 +428,7 @@ export async function openTwin(o) {
   const FE = (feats0 && feats0.features || []).map(f => ({ k: f.properties.kind, ring: f.geometry.coordinates[0].map(q => xy(q[0], q[1])) }));
   // 실제 공원 경계(OpenStreetMap 「서울숲」 경계, 2026-11-09 수집 — data/meta.json) — 기본설계 도면용
   // 길 중심선·폭(OpenStreetMap, data/paths.json — width 태그 있으면 그 값, 없으면 유형별 표준폭 추정)
-  let PATHW = [], PATHT = 0; J(D + 'paths.json').then(g => { PATHW = g.ways.map(w => ({ hw: w[0], w: w[1], tag: w[2], pts: w[3].map(q => xy(q[0], q[1])) })); PATHT = PATHW.filter(w => w.tag).length; }).catch(() => {});
+  let PATHW = [], PATHT = 0; J(D + 'paths.json').then(g => { PATHW = g.ways.map(w => ({ hw: w[0], w: w[1], tag: w[2], pts: w[3].map(q => xy(q[0], q[1])) })); PATHT = PATHW.filter(w => w.tag).length; try { if (REVIEW) reviewHTML(); } catch (e) { } }).catch(() => {});   // 자전거길 처방은 길 자료가 온 뒤 다시 그림
   let PARKB = []; J(D + 'park.geojson').then(g => { const gm = g.features ? g.features[0].geometry : g.geometry, ps = gm.type === 'Polygon' ? [gm.coordinates] : gm.coordinates; PARKB = ps.map(pg => pg[0].map(q => xy(q[0], q[1]))); }).catch(() => {});
   const CWATER = (city && city.water || []).map(w => Array.isArray(w[0]) ? w : pairs(w, 0)).filter(p => p.length > 2);
   const NX = net ? net.nodes.map(q => xy(q[0], q[1])) : [], NE = net ? net.edges.filter(e => NX[e[0]] && NX[e[1]]) : [];

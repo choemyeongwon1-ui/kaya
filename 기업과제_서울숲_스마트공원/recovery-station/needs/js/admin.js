@@ -209,8 +209,8 @@ export function createAdmin(root, app) {
 
   // ── 방문자 쾌적함(도착 표정 3개, 익명 서버 합계) → 어디가·언제·어떤 상황에서 아쉬운가 ──
   const COMFORT_MIN = 5;   // 응답이 이보다 적으면 '표본 적음'으로 흐리게
-  const REASON_LABEL = { crowded: '붐빔', far: '멂', boring: '볼 게 별로', weather: '덥거나 추움', facility: '쉴 곳·화장실 부족', quiet: '한산함', view: '경치', rest: '쉬기 좋음', fun: '할 거리' };
-  const BAD_REASONS = ['crowded', 'far', 'boring', 'weather', 'facility'];
+  const REASON_LABEL = { crowded: '붐빔', far: '멂', boring: '볼 게 별로', weather: '덥거나 추움', facility: '쉴 곳·화장실 부족', unsafe: '불안', dirty: '지저분', bike: '자전거 위험', pet: '반려견 불편', quiet: '한산함', view: '경치', rest: '쉬기 좋음', fun: '할 거리' };
+  const BAD_REASONS = ['crowded', 'far', 'boring', 'weather', 'facility', 'unsafe', 'dirty', 'bike', 'pet'];
   const BANDS = [['오전', 6, 11], ['점심', 11, 14], ['오후', 14, 17], ['저녁', 17, 21], ['밤', 21, 30]];
   const comfort = { days: 90, data: null, busy: false, failed: false };
   async function loadComfort() {
