@@ -467,6 +467,22 @@
     '  .dk-stats{grid-template-columns:1fr}.dk-stats section{padding:20px 18px 14px}.dk-flow{flex-direction:column;gap:10px}.dk-flow ol{grid-template-columns:1fr}.dk-flow ol:before,.dk-flow ol:after{display:none}.dk-head{flex-direction:column;align-items:flex-start;gap:16px}.dk-res{grid-template-columns:1fr}.dk-nav{left:20px;right:20px;bottom:18px;gap:12px}.dk-steps{gap:5px}.dk-steps button{font-size:0}.dk-arrow{width:42px;height:42px}}',
     '@media (prefers-reduced-motion:reduce){.dk *,.dk *:before,.dk *:after{transition-duration:.01s !important;animation-duration:.01s !important;animation-delay:0s !important}}',
   ].join('\n');
+  css = scopeCss(css);   // 소개 장 스타일(.num·.card·.chip 등 흔한 이름)이 대시보드 다른 화면 숫자·카드를 흐트러뜨리지 않게 .dk 안으로 한정
+
+  // 규칙마다 선택자 앞에 .dk 를 붙임(.dk·.dk-*·html로 시작하는 것과 @keyframes·@property는 그대로, @media 안은 다시 적용)
+  function scopeCss(t) {
+    var out = '', i = 0, n = t.length;
+    while (i < n) {
+      var b = t.indexOf('{', i); if (b < 0) { out += t.slice(i); break; }
+      var sel = t.slice(i, b).trim(), dep = 1, j = b + 1;
+      while (j < n && dep) { if (t[j] === '{') dep++; else if (t[j] === '}') dep--; j++; }
+      var body = t.slice(b + 1, j - 1);
+      if (sel.charAt(0) === '@') out += sel + '{' + (/^@media/.test(sel) ? scopeCss(body) : body) + '}\n';
+      else out += sel.split(',').map(function (x) { x = x.trim(); return /^(\.dk\b|html\b|body\b|:root)/.test(x) ? x : '.dk ' + x; }).join(',') + '{' + body + '}\n';
+      i = j;
+    }
+    return out;
+  }
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
