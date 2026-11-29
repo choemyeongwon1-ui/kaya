@@ -96,6 +96,8 @@
 .tw-lab.on{background:#f1f7f3;color:#08110d}.tw-lab.on b{color:#08110d}
 .tw-num{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:#0b7a45;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .tw-num.ex{background:#56635c}
+.tw-num .nm{position:absolute;left:25px;top:50%;transform:translateY(-50%);white-space:nowrap;font-style:normal;font-size:12px;font-weight:700;letter-spacing:-.2px;background:rgba(255,255,255,.94);color:#16392a;padding:3px 8px;border-radius:11px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.tw-num.ex .nm{color:#56635c}
 .tw-report{position:absolute;inset:0;z-index:5;display:grid;place-items:start center;overflow:auto;padding:30px 16px;background:rgba(3,8,6,.7)}
 .tw-report[hidden]{display:none}
 .tw-sheet{width:min(780px,100%);background:#fff;color:#14201a;border-radius:14px;padding:34px 40px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
