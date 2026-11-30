@@ -430,6 +430,9 @@ function centerMe() {
   watchMe(); toast({ ico: 'target', small: '내 위치', title: me.err ? `${me.err} 위치를 쓸 수 없어요` : '위치를 찾는 중이에요' }, 2600);
 }
 /** 출발점: 내 위치가 공원(또는 그 앞길) 가까이면 내 위치, 아니면 가장 가까운 입구 */
+// 위치를 모를 때 출발할 입구: 늘 같은 곳이 아니도록 무작위로 고르고, 처음부터/한 바퀴 더 할 때 다시 고름
+let demoGate = null;
+const EDGE_STARTS = ['water-museum', 'wind-hill'];
 function resolveStart() {
   const m = app.model, gates = m.gates;
   const gateOf = (g, note) => ({ node: g.node, off: g.off ?? 0, lat: g.lat, lon: g.lon, name: g.name, gate: g.id, note });
@@ -441,7 +444,12 @@ function resolveStart() {
     const d = here.distanceTo([near.lat, near.lon]);
     return gateOf(near, `지금 서울숲에서 ${d < 1000 ? `${Math.round(d)}m` : `${(d / 1000).toFixed(1)}km`} 떨어져 있어서 가장 가까운 입구에서 출발해요`);
   }
-  return gateOf(gates[0], me.err ? `${me.err} 입구에서 출발해요` : '위치를 찾는 동안 입구에서 출발하는 코스로 보여 드려요');
+  if (!demoGate) {
+    // 입구 자료는 2곳뿐이라, 공원 가장자리 거점(남쪽 수도박물관·서쪽 바람의 언덕) 앞도 출발 후보로 섞음
+    const pool = [...gates, ...EDGE_STARTS.map(id => m.hubById[id]).filter(Boolean).map(p => ({ ...p, name: `${p.name} 앞` }))];
+    demoGate = pool[Math.floor(Math.random() * pool.length)];
+  }
+  return gateOf(demoGate, me.err ? `${me.err} 입구에서 출발해요` : '위치를 찾는 동안 입구에서 출발하는 코스로 보여 드려요');
 }
 
 // ── 패널 바꾸기 ──
@@ -2080,10 +2088,9 @@ function renderArrived(s) {
       const b = e.currentTarget, on = !tags.has(x.key);
       on ? tags.add(x.key) : tags.delete(x.key);
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      countdown(1800);
     } }, x.label))));
   };
-  // 표정 하나만 누르면 끝(1초 평가). 😊·😐는 잠깐 뒤 저절로 다음 곳, 😞는 까닭(붐빔·더위·쉴 곳…)을 고를 때까지 기다림
+  // 표정을 누르면 까닭 칩·의견 칸이 열림. 저절로 넘어가지 않고 '보내고 다음 곳으로'를 눌러야 넘어감(의견 고를 시간을 줌)
   const pick = faces(v => {
     const flip = !val || (val >= 4) !== (v >= 4);
     val = v;
@@ -2092,7 +2099,7 @@ function renderArrived(s) {
     form.classList.add('open');
     label.textContent = last ? '보내고 마치기' : '보내고 다음 곳으로';
     next.disabled = false; next.classList.add('tr-glow-on');
-    if (v >= 4) countdown(2200); else if (v === 3) countdown(3500); else stop();
+    stop();
   }, `${p.name} 쾌적함`);
   const form = h('div', { class: 'tr-form' }, h('div', { class: 'tr-form-in' }, tagBox, h('div', { class: 'tr-form-row' }, more), noteBox));
   const rt = rtOf(p.id);
@@ -2466,11 +2473,12 @@ function countUp(v, digits = 0) {
 function newCourse() {
   if (!st.need || !st.company || !st.stay) return restart();
   const seen = (trip?.stops ?? []).map(s => s.r.place.id);
-  st.must.clear(); st.startPick = 'auto';
+  st.must.clear(); st.startPick = 'auto'; demoGate = null;
   begin(null, seen);
 }
 let basicsApi = null;
 function restart() {
+  demoGate = null;
   flushCourse(); basicsApi?.setGarden(false);
   layers.route.clearLayers(); layers.plan.clearLayers(); layers.pins.clearLayers(); layers.garden.clearLayers(); layers.shot.clearLayers(); layers.gshot.clearLayers(); layers.prog.clearLayers();
   trip = null; hud = null; document.body.classList.remove('tr-walking');
