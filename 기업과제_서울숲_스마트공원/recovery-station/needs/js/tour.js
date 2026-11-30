@@ -17,10 +17,10 @@ import { crowdScale } from './crowd.js';
 import { loadNews, todayIso } from './news.js';
 import { h, icon, iconSvg, fmtM, esc } from './ui.js';
 import { faces, staticFace, faceHtml, upsertJourney, loadReviews, sendComfort, sendCourse, sendVisit } from './review.js?v=3visit';
-import { mountBasics } from './basics.js?v=7';   // 지도 기본 정보(화장실·매점·쉼터…·정원 꽃) 켜고 끄기
+import { mountBasics } from './basics.js?v=8';   // 지도 기본 정보(화장실·매점·쉼터…·정원 꽃) 켜고 끄기
 import { fetchLiveCrowd, fmtPeople } from './live.js';
 import { fetchPrograms, upcomingPrograms, pickPrograms, genericPlace } from './programs.js';
-import { mountTreeCam, clearTreePins } from './trees.js?v=13';   // 「이 나무 뭐지?」 카메라로 수종 알아보기
+import { mountTreeCam, clearTreePins } from './trees.js?v=14';   // 「이 나무 뭐지?」 카메라로 수종 알아보기
 import { refreshFlow, drawFlow, clearFlow, soonBusy, surges, roadJam, recordAuto, autoCard, SURGE_MIN, SURGE_X } from './cityflow.js?v=24';   // 30분 뒤 예측(역 하차 급증·서울시 예측)
 
 const L = window.L;
@@ -355,6 +355,12 @@ const padding = () => desk() ? { paddingTopLeft: [48, 96], paddingBottomRight: [
 function visiblePoint(lift = 0) {
   const s = map.getSize();
   return desk() ? L.point((s.x - panelW()) / 2, s.y / 2 + lift) : L.point(s.x / 2, s.y * .25 + lift * .7);
+}
+// 폰: 사진 카드(장소 점 위로 약 195px)가 윗줄 버튼(약 158px까지)에 가리지 않도록 장소 점을 그 아래, 패널 위에 둠
+function shotLift() {
+  const H = map.getSize().y, panelTop = el.panel.getBoundingClientRect().top || H * .55;
+  const y = Math.max(H * .25 + 84, Math.min(160 + 195, panelTop - 28));
+  return (y - H * .25) / .7;
 }
 function flyToVisible(ll, zoom, sec = .8, lift = 0) {
   return new Promise(res => {
@@ -1232,8 +1238,9 @@ const legsKcal = legs => sum(legs, s => kcalOf(s.meters, s.rec?.speed));
 const KCAL_NOTE = `몸무게 ${CALORIE.kg}kg 기준 어림값이에요`;
 const courseLen = new Map();
 function courseStats(c) {
-  if (courseLen.has(c.id)) return courseLen.get(c.id);
-  const m = app.model, g = m.gates[0], speed = speedFor(c.company);
+  // 코스를 누르면 실제로 출발하는 곳(내 위치·고른 입구)에서 다시 짜므로, 카드 숫자도 같은 출발점 기준으로 계산
+  const m = app.model, g = resolveStart(), speed = speedFor(c.company), key = `${c.id}@${g.node}`;
+  if (courseLen.has(key)) return courseLen.get(key);
   const env = { scale: crowdScale(app.now.dow, app.now.hour), sunMode: 'none', floodPenalty: null };
   let from = g, meters = 0;
   for (const id of c.stops) {
@@ -1242,7 +1249,7 @@ function courseStats(c) {
     from = p;
   }
   const r = { meters, minutes: Math.max(1, Math.round(meters / speed)), kcal: kcalOf(meters, speed) };
-  courseLen.set(c.id, r);
+  courseLen.set(key, r);
   return r;
 }
 /** 고르기 어렵다면: 지금 상황 맞춤 코스(퇴근길 30분) + 추천 코스. 처음엔 2개만, 나머지는 '더 보기' */
@@ -1261,7 +1268,7 @@ function quickBlock() {
       h('div', { class: 'tr-course-img' }, ph ? h('img', { src: ph.src, alt: '', loading: 'lazy' }) : icon('route', 20)),
       h('div', { class: 'tr-course-body' },
         h('b', null, c.name),
-        h('small', { class: 'tr-course-chain' }, `${c.stops.length}곳 · ${s.minutes}분 · 약 ${s.kcal}kcal`))));
+        h('small', { class: 'tr-course-chain' }, `${c.stops.length}곳 · 걷는 시간 약 ${s.minutes}분 · 약 ${s.kcal}kcal`))));
   });
   const rest = list.length - shown;
   return h('section', { class: 'tr-pop tr-quick' },
@@ -1384,6 +1391,7 @@ function planFrom(from, count, seen0, queue = [], mustIds = []) {
     if (!r) break;
     picks.push({ r, rec });
     seen.add(r.place.id); must.delete(r.place.id); prev = r.place; f = asFrom(r.place);
+    const twin = { 'kids-cafe': 'forest-play', 'forest-play': 'kids-cafe' }[r.place.id]; if (twin) { seen.add(twin); must.delete(twin); }   // 같은 자리 두 이름은 한 곳으로
   }
   // 정해 둔 코스(queue)는 순서를 지키고, 그 밖에는 고른 장소들을 가장 덜 걷는 순서로 다시 놓습니다
   const ordered = queue.length ? picks : shortestOrder(from, picks);
@@ -1571,9 +1579,9 @@ function gardenList() {
   const inSeason = g => g.months === 'all' || (Array.isArray(g.months) && g.months.includes(month));
   const fresh = (app.news ?? []).filter(n => n.kind === 'garden' && n.place && (!n.from || n.from <= today) && (!n.to || today <= n.to))
     .map(n => ({ id: n.id, name: n.title, place: n.place, text: n.text, fresh: true, season: true }));
-  const items = (app.gardens?.items ?? []).filter(g => g.place).map(g => ({ ...g, season: inSeason(g), next: Array.isArray(g.months) ? (g.months.find(m => m > month) ?? g.months[0]) : null }));
+  const items = (app.gardens?.items ?? []).filter(g => g.place && g.sure !== false).map(g => ({ ...g, season: inSeason(g), next: Array.isArray(g.months) ? (g.months.find(m => m > month) ?? g.months[0]) : null }));
   // 박람회 정원: 배치도로 어림한 자리(lat/lon)가 있으면 정원 하나하나를 지도 점으로, 없는 것만 지점 묶음으로 남김
-  const own = Object.values(app.expo ?? {}).filter(x => x.remains !== '철거' && Number.isFinite(x.lat) && Number.isFinite(x.lon))
+  const own = Object.values(app.expo ?? {}).filter(x => x.remains === '남음' && x.remains_sure && Number.isFinite(x.lat) && Number.isFinite(x.lon))
     .map(x => ({ ...x, pos: [x.lat, x.lon], expo: true, season: true, spot: app.model.hubById[x.place]?.name ?? null }));
   const placed = new Set(own.map(x => x.id));
   const rest = items.map(g => g.gardens ? { ...g, gardens: g.gardens.filter(id => !placed.has(id)) } : g).filter(g => !g.gardens || g.gardens.length);
@@ -1604,7 +1612,7 @@ function gardenUnits(gs) {
   for (const g of [...gs].sort((a, b) => (a.dest - b.dest) || (a.at - b.at))) {
     const ids = g.gardens ?? null;
     if (!ids) { out.push({ ...g, spot: g.spot ?? g.hub?.name }); continue; }
-    for (const id of ids) { const x = app.expo?.[id]; if (x) out.push({ ...x, hub: g.hub, at: g.at, dest: g.dest, season: true, expo: true, spot: g.hub?.name }); }
+    for (const id of ids) { const x = app.expo?.[id]; if (x && x.remains === '남음' && x.remains_sure) out.push({ ...x, hub: g.hub, at: g.at, dest: g.dest, season: true, expo: true, spot: g.hub?.name }); }
   }
   return out;
 }
@@ -2005,7 +2013,7 @@ function gardenShot(g, auto = false) {
 async function showShot(s, i) {
   const p = s.r.place, ph = photoOf(p.id);
   layers.shot.clearLayers();
-  await flyToVisible([p.lat, p.lon], 17.8, .75, desk() ? 110 : 120);
+  await flyToVisible([p.lat, p.lon], 17.8, .75, desk() ? 110 : shotLift());
   const img = ph ? `<img src="${esc(ph.src)}" alt="${esc(ph.caption)}">` : `<div class="tr-shot-none">${icon(p.type === 'indoor' ? 'home' : 'tree', 28).outerHTML}</div>`;
   const credit = ph ? creditLine(ph) : '';
   L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="tr-shot">${img}<div class="tr-shot-cap"><span>${i + 1}</span><b>${esc(p.name)}</b></div>${credit}</div>`, iconSize: [240, 0], iconAnchor: [120, 30] }), interactive: false, zIndexOffset: 1000 }).addTo(layers.shot);

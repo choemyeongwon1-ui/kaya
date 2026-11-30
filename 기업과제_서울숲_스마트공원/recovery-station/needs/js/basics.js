@@ -124,7 +124,8 @@ export function mountBasics(o) {
   map.on('zoomend', () => { draw(); syncGarden(); });
   map.on('layeradd layerremove', e => { const p = e.layer?.options?.pane; if (p !== 'tr-basic' && p !== 'zone' && !(e.layer instanceof L.Tooltip)) later(); });
 
-  const counts = () => GROUPS.forEach(g => { bar.querySelector(`[data-k="${g.key}"] .n`).textContent = points.filter(p => g.kinds.includes(p.kind)).length; });
+  // 개수는 공식 위치자료(서울시 공중화장실)가 대부분인 화장실만 보여 줌. 벤치·음수대·주차 등은 OSM에 일부만 올라 있어 개수가 실제보다 훨씬 적게 보임
+  const counts = () => GROUPS.forEach(g => { bar.querySelector(`[data-k="${g.key}"] .n`).textContent = g.key === 'toilet' ? points.filter(p => g.kinds.includes(p.kind)).length : ''; });
   // 서울시 화장실(중계 서버)을 받아 지도 화장실에 짝지음: 별칭 → 40m 안 가장 가까운 화장실 → 공원 안이면 새 화장실. 못 받으면 파일에 넣어 둔 값 그대로
   const inPark = (lon, lat) => { let c = false; const ring = r => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > lat) !== (b[1] > lat) && lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } };
     const geo = g => { if (!g) return; if (g.type === 'FeatureCollection') g.features.forEach(f => geo(f.geometry)); else if (g.type === 'Feature') geo(g.geometry); else if (g.type === 'Polygon') ring(g.coordinates[0]); else if (g.type === 'MultiPolygon') g.coordinates.forEach(pg => ring(pg[0])); };

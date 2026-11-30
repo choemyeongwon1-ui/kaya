@@ -92,13 +92,17 @@ export function thermalMode(wx, stayMin) {
 export const MODE_TEXT = { rain: '비가 옵니다', dust: '미세먼지가 나쁩니다', hot: '덥습니다', cold: '춥습니다', cool: '쌀쌀합니다', mild: '걷기 좋은 날씨입니다' };
 export const MODE_NOUN = { rain: '비', dust: '미세먼지', hot: '더위', cold: '추위', cool: '쌀쌀함', mild: '맑음' };
 
-function thermalScore(place, mode, waterOn = false) {
+function thermalScore(place, mode, waterOn = false, vulnerable = false) {
   const tree = place.tree ?? .5, indoor = place.type === 'indoor';
   switch (mode.key) {
     case 'rain': return indoor ? 1 : place.type === 'shade' ? .3 : 0;
     case 'dust': return indoor ? 1 : .3;
     case 'cold': return indoor ? 1 : .2;
-    case 'hot':  return indoor ? .9 : Math.min(1, tree + (waterOn && WATERSIDE.has(place.id) ? WATER_BONUS : 0));
+    case 'hot': {
+      const out = Math.min(1, tree + (waterOn && WATERSIDE.has(place.id) ? WATER_BONUS : 0));
+      // 어르신·아이는 체감 31℃(주제서 폭염 주의 예시 기준) 이상이면 그늘보다 실내를 먼저
+      return vulnerable && mode.fmax >= 31 ? (indoor ? 1 : .55 * out) : indoor ? .9 : out;
+    }
     case 'cool': return indoor ? .8 : mode.day ? .4 + .6 * (1 - tree) : .5;
     default:     return indoor ? .6 : mode.uvHigh ? .5 + .5 * tree : .75;
   }
@@ -142,6 +146,8 @@ export function recommend(model, wx, now, input) {
   const w = { ...WEIGHTS, ...(COMPANY_W[company] ?? {}) };
   if (stay <= 30) w.walk = Math.max(w.walk, 15);
   const pet = company === 'pet';
+  const vulnerable = company === 'elders' || company === 'kids';
+  if (vulnerable && mode.key === 'hot' && mode.fmax >= 31) w.thermal = Math.max(w.thermal, 22);
   const wsum = Object.values(w).reduce((a, b) => a + b, 0);
   const needLabel = NEEDS.find(n => n.key === need)?.label ?? '';
   const want = Math.min(stay, 180), walkCap = clamp(stay * .25, 10, 25);
@@ -164,7 +170,7 @@ export function recommend(model, wx, now, input) {
       company: pet ? clamp(.4 + .6 * (AFFINITY[place.id]?.walk ?? AFFINITY_DEFAULT)) : group ? (place.groups?.includes(group) ? 1 : .35) : .6,
       stay: clamp(win.remainMin / want),
       crowd: 1 - clamp(avg * (CROWD_SENS[place.id] ?? 1)),
-      thermal: thermalScore(place, mode, waterOn),
+      thermal: thermalScore(place, mode, waterOn, vulnerable),
       toilet: clamp(1 - place.dToilet / 300),
       walk: reachable ? clamp(1 - walkMin / walkCap) : 0,
     };
@@ -205,7 +211,9 @@ export function recommend(model, wx, now, input) {
     return { place, score, parts, win, crowd: laterC ?? nowC, crowded, avg, walkM, walkMin, aff, reasons, match, flags, suitable, usable, tier, miss };
   });
 
-  const picks = all.filter(r => r.tier < 9).sort((a, b) => a.tier - b.tier || (a.tier >= 2 ? a.win.nextOffset - b.win.nextOffset : 0) || b.score - a.score).slice(0, 3);
+  const SAME = { 'kids-cafe': 'forest-play', 'forest-play': 'kids-cafe' }, seen = new Set();   // 같은 자리(숲속놀이터 안 키즈카페)는 한 곳만
+  const picks = all.filter(r => r.tier < 9).sort((a, b) => a.tier - b.tier || (a.tier >= 2 ? a.win.nextOffset - b.win.nextOffset : 0) || b.score - a.score)
+    .filter(r => { if (seen.has(SAME[r.place.id])) return false; seen.add(r.place.id); return true; }).slice(0, 3);
   const good = all.filter(r => r.suitable).length;
   const fit = good >= 3 ? 'good' : good ? 'partial' : 'none';
   // 이 일에 맞는 자리(적합도 AFF_FIT 이상)가 지금 왜 안 되는지 — 가장 흔한 이유

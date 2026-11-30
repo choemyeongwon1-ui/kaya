@@ -2679,7 +2679,7 @@ export async function openTwin(o) {
         rel: LAW.rel,
         body: [
           '서울숲 「' + sel.name + '」 거점은 ' + lead + ' 등으로 휴게환경 개선이 필요합니다.',
-          one ? '디지털트윈으로 ' + ALT[K1].name + '을 만들어 예측 만족도(평균 ' + (set ? f1(gainOf(set[K1])) : '—') + '점), 비용, 기간, 설계도를 정리했습니다.' : '디지털트윈으로 같은 진단에서 전략이 다른 세 안(A ' + ALT.A.short + '·B ' + ALT.B.short + '·C ' + ALT.C.short + ')을 만들어 예측 만족도(평균 ' + gainsTxt + '점), 비용, 기간, 설계도를 비교했습니다.',
+          one ? '디지털트윈으로 ' + ALT[K1].name + (((ALT[K1].name.slice(-1).charCodeAt(0) - 0xAC00) % 28) ? '을' : '를') + ' 만들어 예측 만족도(평균 ' + (set ? f1(gainOf(set[K1])) : '—') + '점), 비용, 기간, 설계도를 정리했습니다.' : '디지털트윈으로 같은 진단에서 전략이 다른 세 안(A ' + ALT.A.short + '·B ' + ALT.B.short + '·C ' + ALT.C.short + ')을 만들어 예측 만족도(평균 ' + gainsTxt + '점), 비용, 기간, 설계도를 비교했습니다.',
           one ? '검토하시어 추진 여부를 결정(붙임 마지막 장 검토 의견서)해 주시기 바랍니다.' : '검토하시어 추진할 안을 결정(붙임 마지막 장 검토 의견서)해 주시기 바랍니다.'],
         att: '붙임  검토 보고서 1부.  끝.' },
       sections: [

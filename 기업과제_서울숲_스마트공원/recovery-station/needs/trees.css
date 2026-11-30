@@ -82,5 +82,5 @@ body:not(.tr-walking) .tc-btn{display:none}
 /* 네온 깜빡임: 가끔 한두 번 꺼졌다 켜짐 */
 @keyframes tcFlick{0%,91%,93.5%,96%,100%{opacity:1}92%,95%{opacity:.45}}
 @media(max-width:899px){.tc-btn.top{padding:7px 11px 7px 9px;font-size:12px;gap:6px}
-  body.tr-walking .tr-brand b{display:none}body.tr-walking .tr-top .tr-link.tr-back{display:none!important}}   /* 걷는 동안 폰에선 '머무는 숲' 글자·돌아가기를 접어 자리 만들기 */
+  .tc-btn.top{position:fixed;left:12px;top:108px;z-index:1150}}   /* 폰에선 윗줄이 좁아 '돌아가기'가 밀려나므로, 지도 버튼 줄 아래 왼쪽에 따로 띄움 */
 @media(prefers-reduced-motion:reduce){.tc-btn.top{animation:none}}

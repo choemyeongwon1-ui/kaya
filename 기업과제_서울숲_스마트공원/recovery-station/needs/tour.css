@@ -24,6 +24,7 @@ html,body.tour-body{margin:0;height:100%;overflow:hidden;background:var(--bg);co
 .tr-map:not(.tr-mapmode) .tr-fade{display:none}
 .tr-map .leaflet-control-attribution{font-size:9px;background:rgba(5,11,8,.5);color:var(--mute);backdrop-filter:blur(8px);border-radius:8px 0 0 0;padding:2px 8px}
 .tr-map .leaflet-control-attribution a{color:var(--ink-2)}
+@media(max-width:899px){.tr-map .leaflet-bottom.leaflet-right{bottom:auto;top:110px}.tr-map .leaflet-control-attribution{max-width:58vw;border-radius:8px 0 0 8px;line-height:1.2;font-size:8px;padding:1px 6px}}   /* 폰에선 아래 패널에 가려지지 않게 지도 출처를 오른쪽 위(위치 버튼 아래)로 */
 .tr-vignette{position:absolute;inset:0;z-index:500;pointer-events:none;
   background:radial-gradient(110% 85% at 38% 48%,transparent 50%,rgba(2,6,4,.6) 100%),linear-gradient(180deg,rgba(2,6,4,.45),transparent 18%)}
 
@@ -551,7 +552,7 @@ html,body.tour-body{margin:0;height:100%;overflow:hidden;background:var(--bg);co
   .tr-locate{left:auto;right:12px;bottom:auto;top:64px;width:40px;height:40px}
   .tr-nav-main>b{font-size:28px;min-width:80px}
   .tr-gshot{width:200px}.tr-gshot img{height:104px}.tr-gshot small{top:86px}
-  .tr-shot{width:200px;left:20px}.tr-shot img{height:120px}.tr-shot small{top:100px}
+  .tr-shot{width:200px;left:20px;bottom:0}.tr-shot img{height:120px}.tr-shot small{top:100px}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
 
