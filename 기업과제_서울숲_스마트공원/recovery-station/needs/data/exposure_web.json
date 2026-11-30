@@ -1,0 +1,19 @@
+{
+  "note": "노출 근거(웹 기사·소개 글에 포토스팟·명소로 등장한 장소). 2026-11-30 웹 검색 3회 결과를 손으로 정리. 대부분 서울시 미디어허브(시민기자, 2018~2025) — 공식 매체라 SNS 반응 자체는 아님. 인스타·네이버 언급 수는 naver_exposure.py / 인스타 수동 확인으로 보충 예정.",
+  "checked": "2026-11-30",
+  "items": [
+    { "spot": "거울연못", "id": "mirror-pond", "why": "수면에 비친 메타세쿼이아, 최고 포토존으로 소개", "season": "연중", "src": ["https://mediahub.seoul.go.kr/archives/1158486", "https://mediahub.seoul.go.kr/archives/2010856", "https://mediahub.seoul.go.kr/archives/1301833"] },
+    { "spot": "메타세쿼이아 길", "id": null, "why": "거울연못과 함께 최고 포토존", "season": "연중·가을", "src": ["https://mediahub.seoul.go.kr/archives/2010856"], "missing": "우리 장소 목록에 없음" },
+    { "spot": "은행나무숲", "id": "ginkgo-forest", "why": "서울 단풍길 110선, 야경 명소", "season": "가을(11월)", "src": ["https://mediahub.seoul.go.kr/archives/1158486", "https://mediahub.seoul.go.kr/archives/1301833", "https://mediahub.seoul.go.kr/archives/2016122"] },
+    { "spot": "군마상", "id": "horse-plaza", "why": "사진 스팟, 야간 말 조형물", "season": "연중·야간", "src": ["https://mediahub.seoul.go.kr/archives/1158486", "https://mediahub.seoul.go.kr/archives/2006022"] },
+    { "spot": "사슴 방사장·보행가교", "id": "deer", "why": "보행교에서 내려다봄, 먹이 주기 체험(아이 동반 인기)", "season": "연중", "src": ["https://mediahub.seoul.go.kr/archives/2016122"] },
+    { "spot": "바람의 언덕", "id": "wind-hill", "why": "추천 동선(거울연못→은행나무숲→보행가교→사슴→바람의 언덕→한강)에 포함", "season": "연중", "src": ["https://mediahub.seoul.go.kr/archives/2016122"] },
+    { "spot": "튤립 군락(문화예술공원)", "id": null, "why": "30종 10만여 본, 4월 중순~말 절정", "season": "봄(4월)", "src": ["https://mediahub.seoul.go.kr/archives/2014176", "https://mediahub.seoul.go.kr/archives/2010849", "https://mediahub.seoul.go.kr/archives/2001350", "https://mediahub.seoul.go.kr/archives/2007624"], "missing": "우리 장소 목록에 없음(계절 장소)" },
+    { "spot": "벚꽃길(생태숲)", "id": "cherry-tree-path", "why": "사진 찍느라 인산인해", "season": "봄(4월 초)", "src": ["https://mediahub.seoul.go.kr/archives/2013953"] },
+    { "spot": "가족마당", "id": "family-lawn", "why": "피크닉 명소, 튤립 시즌 붐빔", "season": "봄·가을", "src": ["https://mediahub.seoul.go.kr/archives/2014485"] },
+    { "spot": "커뮤니티센터 앞 연못·조각공원", "id": null, "why": "사진 소재가 많다고 소개", "season": "연중", "src": ["https://mediahub.seoul.go.kr/archives/1158486"], "missing": "우리 장소 목록에 없음" },
+    { "spot": "서울숲호수", "id": "lake", "why": "야경 산책코스", "season": "야간", "src": ["https://mediahub.seoul.go.kr/archives/2006022"] },
+    { "spot": "곤충식물원", "id": "insect", "why": "무료 관람으로 소개", "season": "연중", "src": ["https://mediahub.seoul.go.kr/archives/2016122"] },
+    { "spot": "수도박물관", "id": "water-museum", "why": "인근에 함께 둘러볼 곳", "season": "연중", "src": ["https://mediahub.seoul.go.kr/archives/2016122"] }
+  ]
+}
