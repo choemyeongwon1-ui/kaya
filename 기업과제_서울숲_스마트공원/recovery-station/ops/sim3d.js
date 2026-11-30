@@ -2105,26 +2105,21 @@ export async function openTwin(o) {
         res = { c, eff, lo, hi, minN, done: kst(0) >= s2, txt: lo > 0 ? '만족 점수가 유의하게 올랐음' : hi < 0 ? '만족 점수가 유의하게 내렸음' : '아직 판단할 수 없음(구간이 0을 포함)' };
       } else res = { c, eff: null, txt: '전·후 기간 중 응답이 없는 칸이 있음' };
     }
-    const how = k === 'A' ? '시민 화면(코스 추천)에서 이 거점이 붐빌 때 여유 거점·시간대를 추천하는 시범 — 시설·공사 없이 학생팀이 바로 할 수 있음(효과는 시민 화면 이용자 범위)'
-      : '시설이라 시범 설치는 어려움 → 설치 전 4주·설치 후 4주를 같은 계절에 비교(설치 시점 = 시행 첫날). 그 전에는 이미 그늘·쉼터가 있는 비슷한 거점과 같은 체감온도 구간 만족을 비교해 방향을 확인';
+    const how = (k === 'A' ? '길 재조성·식재라' : k === 'B' ? '식재라' : '시설이라') + ' 시범 설치는 어려움 → 설치 전 4주·설치 후 4주를 같은 계절에 비교(설치 시점 = 시행 첫날). 그 전에는 이미 그늘·쉼터가 있는 비슷한 거점과 같은 체감온도 구간 만족을 비교해 방향을 확인';
     return { h, k, p1, p2, sd, n1, nCell, ctrl, recv, far: !!far.length, pace, appWeeks, fieldDays, pil, res, how, nNow: p ? p.n : 0 };
   }
   // ① 원리 — 만족 자료 없이 지금 측정·계산할 수 있는 지표로, 이 안이 노리는 요인이 실제로 움직이는지
   function mechOf(pl) {
     const k = pl.alt, ec = pl.d14.crowd, eh = pl.d14.heat;
     if (k === 'A') {
+      // A안(동선 변환)의 실제 수단 = 산책길 재조성(가로수·초화 띠)·녹음수·길가 벤치. 바꿀 것(수단 묶음)이 하나도 없을 때만 부적합
+      if (!pl.G.length) return { what: '산책길 체류 인원·그늘·쉴 곳', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' · 폭염일 14시 그늘 ' + pc(eh.b.s) + ' — 이 거점엔 다시 꾸밀 길·그늘·쉴 곳이 없음', need: 'A안이 할 일 없음 — 부적합', when: '지금 계산으로 판단 완료', fit: false };
       const d = ec.b.ratio > 0 ? 1 - ec.a.ratio / ec.b.ratio : 0, n = d >= .05 ? 2 * Math.ceil(2 * Math.pow(ZA + ZB, 2) * COUNT.cv * COUNT.cv / (d * d)) : null;
-      // 옮겨 갈 여유 거점·시간대가 없을 때만 부적합. 효과가 작은 건 시민 화면 이용률 탓 — 원리는 시민 화면 기록으로 확인
-      const nT = pl.shade.filter(t => t.k === 'tent').length, nC = (pl.chairs || []).length;
-      if (!pl.shift && !nT && !nC) return { what: '거점 체류 인원·그늘·쉴 곳', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' — 옮겨 갈 곳도, 펼칠 그늘·의자가 필요한 곳도 없음', need: 'A안이 할 일 없음 — 부적합', when: '지금 계산으로 판단 완료', fit: false };
-      if ((nT || nC) && (!pl.shift || !n)) return { what: [nT ? '천막 아래·양지 흑구온도(맑은 날 13~15시)' : '', nC ? '피크 시간 의자 점유율(15시 앉아 있는 의자 ÷ 꺼낸 의자)' : '', pl.shift ? '시민 화면 이용률·추천 호응률(접속 집계·도착 평가)' : ''].filter(Boolean).join(' · '),
-        pred: '모형 예측: ' + [nT ? '폭염일 14시 그늘 ' + pc(eh.b.s) + ' → ' + pc(eh.a.s) : '', nC ? '쉼터까지 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' : '', pl.shift ? '15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) : ''].filter(Boolean).join(' · '),
-        need: '하루 시범 운영으로 바로 확인 — ' + [nT ? '천막 아래가 양지보다 시원한지(문헌: 그늘 흑구온도 5~7℃↓, ' + CITE.armson.s + ')' : '', nC ? '의자가 실제로 쓰이는지(점유율 50% 이상이면 유지, 아니면 묶음 수 줄임)' : ''].filter(Boolean).join(', '),
-        when: nT && nC ? '의자는 지금 주말 · 천막은 6~8월 폭염일' : nT ? '6~8월 폭염일' : '지금 가능 — 주말 오후' };
-      if (!n) return { what: '시민 화면 이용률·추천 호응률 — 시민 화면 기록(피크 시간 접속 수 ÷ 현장 계수 인원, 추천 뒤 추천 거점 도착 평가 수)', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '(−' + Math.round(d * 100) + '%, 이용률 ' + pc(REACH) + ' 가정 — 40%면 약 −' + Math.round(d * 100 * .4 / REACH) + '%)', need: '혼잡 변화가 작아 현장 계수로는 가려내기 어려움 → 효과의 두 고리(이용률 ' + pc(REACH) + '·호응률 ' + pc(SHIFT) + ')에 실제로 이르는지 시민 화면 기록으로 확인 · 이용률이 낮으면 한산 시간 혜택(성수 상권 제휴)으로 끌어올림', when: '추천 거점 도착 평가는 지금 쌓임 · 피크 시간 접속 수 집계는 시민 화면에 추가 필요' };
-      return { what: '거점 체류 인원 — 현장 표본 계수(13~17시 15분 간격), 시범 거점과 비교 거점을 같은 날 함께', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '(−' + Math.round(d * 100) + '%)',
-        need: n ? '전·후 각 ' + n + '회 계수 = 주말 ' + Math.ceil(n / COUNT.perDay) + '일씩(변동계수 ' + Math.round(COUNT.cv * 100) + '% 가정, 비교 거점 보정 2배)' : '예측 감소가 5% 미만이라 계수로 가려내기 어려움 — 이 거점에선 A안 우선순위 낮음',
-        when: '지금 가능 — 주말 오후면 계절과 관계없이 분산 안내 호응을 볼 수 있음(혼잡 수준은 여름보다 낮음)' };
+      const dS = eh.a.s - eh.b.s, dRest = pl.cmp.b.rest - pl.cmp.a.rest;
+      const pr = [d > .01 ? '15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '(−' + Math.round(d * 100) + '%)' : '', dS > .01 ? '폭염일 14시 그늘 ' + pc(eh.b.s) + ' → ' + pc(eh.a.s) : '', dRest > 5 ? '쉼터까지 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm' : ''].filter(Boolean);
+      return { what: '산책길·거점 체류 인원(현장 표본 계수, 13~17시 15분 간격) · 길 그늘률(태양 위치 계산) · 쉼터까지 거리(설계 도면)', pred: '모형 예측: ' + (pr.join(' · ') || '물리 변화 작음'),
+        need: '그늘률·쉼터 거리는 설계 도면과 태양 위치 계산으로 바로 확인' + (n ? ' · 체류 인원은 조성 전·후 각 ' + n + '회 계수 = 주말 ' + Math.ceil(n / COUNT.perDay) + '일씩(변동계수 ' + Math.round(COUNT.cv * 100) + '% 가정, 비교 거점 보정 2배)' : ' · 혼잡 변화가 5% 미만이라 체류 인원 계수로는 가려내기 어려움 — 그늘률·쉼터 거리로 판단'),
+        when: '그늘률·거리는 지금(도면 단계) · 체류 인원은 조성 뒤 주말 오후 · 가로수 그늘은 자라면서 커짐' };
     }
     if (k === 'B' && pl.lure && eh.a.s - eh.b.s < .05 && eh.b.feels - eh.a.feels < .5) return { what: '거점·유인 정원 체류 인원 — 조성 전후 주말 15시 현장 계수(두 곳 같은 날)', pred: '모형 예측: 15시 혼잡률 ' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + ' · 유인 정원이 피크 인원 ' + pc(pl.lure.share) + ' 가져감(Huff 모형)', need: '「어디로 갈지 정하고 왔나요?」 현장 설문 1문항으로 목적지 미정 비율(가정 ' + pc(LURE_FLEX) + ')을 먼저 확인 → 조성 전·후 주말 2일씩 계수', when: '설문은 지금 가능 · 계수는 정원 조성 뒤' };
     if (k === 'B' && !pl.lure && eh.a.s - eh.b.s < .05 && eh.b.feels - eh.a.feels < .5) return { what: '체류공간 그늘·체감', pred: '모형 예측: 폭염일 14시 그늘 ' + pc(eh.b.s) + ' · 체감 ' + eh.b.feels + '℃ — 거의 안 바뀜', need: '이 거점은 B안이 노리는 요인(그늘·체감)이 이미 충족되거나 더 낮출 여지가 없음 — B안 부적합, 다른 안 검토', when: '지금 계산으로 판단 완료', fit: false };
