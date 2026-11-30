@@ -433,6 +433,14 @@ function centerMe() {
 // 위치를 모를 때 출발할 입구: 늘 같은 곳이 아니도록 무작위로 고르고, 처음부터/한 바퀴 더 할 때 다시 고름
 let demoGate = null;
 const EDGE_STARTS = ['water-museum', 'wind-hill'];
+function pickDemo() {
+  if (!demoGate) {
+    // 입구 자료는 2곳뿐이라, 공원 가장자리 거점(남쪽 수도박물관·서쪽 바람의 언덕) 앞도 출발 후보로 섞음
+    const m = app.model, pool = [...m.gates, ...EDGE_STARTS.map(id => m.hubById[id]).filter(Boolean).map(p => ({ ...p, name: `${p.name} 앞` }))];
+    demoGate = pool[Math.floor(Math.random() * pool.length)];
+  }
+  return demoGate;
+}
 function resolveStart() {
   const m = app.model, gates = m.gates;
   const gateOf = (g, note) => ({ node: g.node, off: g.off ?? 0, lat: g.lat, lon: g.lon, name: g.name, gate: g.id, note });
@@ -442,14 +450,11 @@ function resolveStart() {
     if (s && (m.inPark(lon, lat) || s.off <= NEAR_START)) return { node: s.node, off: s.off, lat, lon, name: '내 위치', mine: true };
     const near = gates.reduce((a, g) => here.distanceTo([g.lat, g.lon]) < here.distanceTo([a.lat, a.lon]) ? g : a);
     const d = here.distanceTo([near.lat, near.lon]);
+    // 2km보다 멀면(집·학교에서 미리 보는 경우) 가까운 입구가 늘 같으므로, 아래 무작위 출발로 미리 보기 코스를 보여 줌
+    if (d > 2000) return gateOf(pickDemo(), `지금 서울숲에서 ${(d / 1000).toFixed(1)}km 떨어져 있어서, 출발점을 바꿔 가며 미리 보기 코스를 보여 드려요`);
     return gateOf(near, `지금 서울숲에서 ${d < 1000 ? `${Math.round(d)}m` : `${(d / 1000).toFixed(1)}km`} 떨어져 있어서 가장 가까운 입구에서 출발해요`);
   }
-  if (!demoGate) {
-    // 입구 자료는 2곳뿐이라, 공원 가장자리 거점(남쪽 수도박물관·서쪽 바람의 언덕) 앞도 출발 후보로 섞음
-    const pool = [...gates, ...EDGE_STARTS.map(id => m.hubById[id]).filter(Boolean).map(p => ({ ...p, name: `${p.name} 앞` }))];
-    demoGate = pool[Math.floor(Math.random() * pool.length)];
-  }
-  return gateOf(demoGate, me.err ? `${me.err} 입구에서 출발해요` : '위치를 찾는 동안 입구에서 출발하는 코스로 보여 드려요');
+  return gateOf(pickDemo(), me.err ? `${me.err} 입구에서 출발해요` : '위치를 찾는 동안 입구에서 출발하는 코스로 보여 드려요');
 }
 
 // ── 패널 바꾸기 ──
