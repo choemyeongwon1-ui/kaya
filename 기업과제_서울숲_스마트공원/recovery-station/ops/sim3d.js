@@ -1449,6 +1449,20 @@ export async function openTwin(o) {
     return pl.G.map((g, i) => [String(i + 1), groupText(g, pl).t, (spec[g.k] || (() => ''))(g), String(g.k === 'walk' ? Math.round(g.items.reduce((a, t) => a + (t.len || 0), 0)) + 'm' : g.k === 'fgarden' || g.k === 'rgarden' || g.k === 'lure' ? plantM2(g.k, g.items).toLocaleString() + '㎡' : g.k === 'bench' ? g.items.length * 2 : g.k === 'yard' || g.k === 'depave' || g.k === 'fog' ? g.items.length + '칸' : g.items.length), dirOf(h, g.at[0], g.at[1])]);
   }
 
+  // 고정 장단점 문구를 실제 안과 맞춤: 수용이 느는데 '거의 그대로', 정원이 없는데 '꽃 정원', 가장 비싸지 않은데 '비용이 가장 큼' 같은 모순 제거
+  function pcFix(pl, set, arr) {
+    const hasSail = pl.shade.some(t => t.k === 'sail'), perg = pl.shade.some(t => t.k === 'sail' && t.ondeck);
+    const hasG = !!pl.lure || pl.extra.some(t => t.k === 'garden') || (pl.deco || []).some(t => t.k === 'fgarden' || t.k === 'rgarden');
+    const co = x => { const c = costOf(x); return c.hi || c.lo || 0; }, top = !set || KS0.every(j => !set[j] || co(set[j]) <= co(pl) + 1);
+    return (arr || []).map(t => {
+      if (pl.added > 0 && /수용 인원[은이]? 거의 그대로/.test(t)) return null;   // 수용 증가는 계산된 장점 줄(수용 인원 +N명)에 이미 있음
+      if (!hasG && /꽃 정원|정원이 사람을/.test(t)) return null;
+      if (!pl.shade.some(x => x.k === 'tree') && /그늘이 다 차기|가로수 그늘|나무 그늘은/.test(t)) return null;
+      if (!top && /비용이 가장 큼/.test(t)) return null;
+      if (!hasSail) { t = t.replace('데크·그늘막', '데크'); if (/그늘막/.test(t)) return null; }
+      return perg ? t.replace(/그늘막/g, '덩굴 퍼걸러') : t;
+    }).filter(Boolean);
+  }
   // ---------- 세 안 한눈에: 데이터로 매긴 강점 배지 + 장단점(숫자) + 이럴 때 고르세요 ----------
   function glanceData(set) {
     const v = {}; KS0.forEach(k => { const pl = set[k], c = pl.d14.crowd, hh = pl.d14.heat, sv = sensOf(pl), co = costOf(pl); v[k] = { pl, dc: c.a.raw - c.b.raw, dh: hh.a.raw - hh.b.raw, g: sv.g0, lo: sv.lo, hi: sv.hi, w: sv.hi - sv.lo, co }; });
@@ -1461,7 +1475,7 @@ export async function openTwin(o) {
     KS0.forEach(k => {
       const x = v[k], pl = x.pl, c = pl.d14.crowd, hh = pl.d14.heat, h = pl.h, pros = [], cons = [];
       if (c.b.ratio > CROWD_CUT) { if (c.a.ratio <= CROWD_CUT) pros.push('혼잡 시나리오 혼잡률 ' + pc(c.b.ratio) + ' → ' + pc(c.a.ratio) + ' (기준 ' + pc(CROWD_CUT) + ' 아래로)'); else cons.push('혼잡 시나리오 혼잡률 ' + pc(c.a.ratio) + ' — 기준 ' + pc(CROWD_CUT) + ' 위에 남음'); }
-      if (pl.added > 0) pros.push('수용 인원 +' + Math.round(pl.added).toLocaleString() + '명 (쉼터 ' + pl.yards.filter(y => !y.depave).length + '칸)');
+      if (pl.added > 0) { const ny = pl.yards.filter(y => !y.depave).length; pros.push('수용 인원 +' + Math.round(pl.added).toLocaleString() + '명' + (ny ? ' (쉼터 ' + ny + '칸)' : '')); }
       if (pl.diag && pl.diag.grove) pros.push('둘레 80m 수관 피복 ' + pc(pl.diag.canopy0) + ' → ' + pc(pl.diag.canopy1) + ' (목표 ' + pc(CANOPY_TARGET) + ', 녹음수 ' + pl.diag.grove + '주 추가)');
       if (pl.diag && pl.diag.depave) pros.push('포장 ' + pl.diag.depave + '칸 걷어내 잔디로 — 지표온도·환경 점수 개선');
       if (pl.cool) pros.push('쿨링포그 ' + pl.cool.n + '칸 — 폭염일 체감 ' + hh.b.feels + ' → ' + hh.a.feels + '℃, 날씨 점수 ' + Math.round(hh.b.x) + ' → ' + Math.round(hh.a.x));
@@ -1473,7 +1487,7 @@ export async function openTwin(o) {
       if (x.co.unknown) cons.push('단가 확인 안 된 항목 ' + x.co.unknown + '개(견적 필요)');
       if (x.w > 4) cons.push('가정에 따라 효과가 ' + f1(x.lo) + ' ~ ' + f1(x.hi) + '점으로 크게 달라짐');
       if (!pl.G.length) cons.unshift('이 거점에서는 이 전략으로 바꿀 것이 없음(기준을 넘지 않음)');
-      out[k] = { badges: badge[k], pros: pros.concat(ALT[k].pros), cons: cons.concat(ALT[k].cons), pick: ALT[k].pick, g: x.g, lo: x.lo, hi: x.hi, dc: x.dc, dh: x.dh, cost: costTxt(x.co), period: ALT[k].period, does: doesTxt(pl) };
+      out[k] = { badges: badge[k], pros: pcFix(pl, set, pros.concat(ALT[k].pros)), cons: pcFix(pl, set, cons.concat(ALT[k].cons)), pick: ALT[k].pick, g: x.g, lo: x.lo, hi: x.hi, dc: x.dc, dh: x.dh, cost: costTxt(x.co), period: ALT[k].period, does: doesTxt(pl) };
     });
     return out;
   }
@@ -2150,7 +2164,7 @@ export async function openTwin(o) {
   function critRows(pl) {
     const h = pl.h, p = P[h.id], pct = satPct(p), rs = (p && p.reasons) || {}, c14 = pl.d14.crowd.b, h14 = pl.d14.heat.b, rest = pl.cmp.b.rest;
     const evC = hubEv(h.id).find(e => e.key === 'crowded'), proven = !!(evC && evC.park.v === 'yes' && evC.n >= 2), cut = proven ? NB_FREE : CROWD_CUT;
-    const has = k => pl.G.some(g => g.k === k), names = ks => ks.filter(has).map(k => ({ sign: '분산 안내', yard: '쉼터 확충', sail: '그늘막', tree: '녹음수', fog: '쿨링포그', depave: '포장 걷어내기', bench: '벤치', garden: '계절 정원', photo: '포토존', toilet: '화장실' })[k]).join(' · ');
+    const has = k => pl.G.some(g => g.k === k), names = ks => ks.filter(has).map(k => ({ sign: '분산 안내', yard: '쉼터 확충', sail: pl.shade.some(t => t.k === 'sail' && t.ondeck) ? '덩굴 퍼걸러' : '그늘막', tree: '녹음수', fog: '쿨링포그', depave: '포장 걷어내기', bench: '벤치', garden: '계절 정원', photo: '포토존', toilet: '화장실' })[k]).join(' · ');
     const R = [];
     const a14 = pl.d14.crowd.a, e14 = pl.d14.heat.a;
     R.push({ k: '혼잡', after: '15시 혼잡률 ' + pc(a14.ratio), okAfter: a14.ratio <= cut, now: '15시 혼잡률 ' + pc(c14.ratio), cut: pc(cut) + ' 넘으면' + (proven ? ' (「혼잡」 불만이 실시간 측정과 일치해 55%로 낮춤)' : ''), over: c14.ratio > cut, put: names(['sign', 'yard']), src: '혼잡률 = 예상 인원 ÷ 수용 인원(수용은 대시보드 가정값) · 기준 70%는 팀 가정, 55%는 이웃 거점 「여유」 기준' });
@@ -2192,9 +2206,12 @@ export async function openTwin(o) {
     const costKeys = k => ({ walk: ['walk', 'wdeck'], gate: ['gate'], rgarden: ['rgarden'], fgarden: ['fgarden'], sign: [], yard: ['deck', 'lawn', 'bench'], bench: gk.includes('yard') ? [] : ['bench'], sail: ['sail'], tree: ['tree'], fog: ['fog'], tent: ['tent'], chair: ['chair'], lure: ['lure'], depave: ['depave', 'lawn'], garden: ['garden'], photo: ['photo'], toilet: ['toilet'] })[k] || [];
     const costG = k => { const ls = c.lines.filter(l => costKeys(k).includes(l.k) && l.lo != null); return ls.length ? wonR(ls.reduce((a, l) => a + l.lo, 0), ls.reduce((a, l) => a + l.hi, 0)) + (c.lines.some(l => costKeys(k).includes(l.k) && l.lo == null) ? ' + 견적' : '') : c.lines.some(l => costKeys(k).includes(l.k)) ? '견적 필요' : '0원'; };
     const ec = pl.d14.crowd, eh = pl.d14.heat, both = (a, b) => gk.includes(a) && gk.includes(b);
+    // 쉼터를 넓히면 체류 면적(분모)이 커져 그늘 '비율'이 떨어져 보일 수 있음 → 그늘 '면적'을 함께 보여 줌
+    const sa0 = pl.stay0.length * CELL_M2, sa1 = pl.stay.length * CELL_M2, shB = eh.b.s * sa0, shA = eh.a.s * sa1, sailNm = pl.shade.some(t => t.k === 'sail' && t.ondeck) ? '덩굴 퍼걸러' : '그늘막';
+    const shArea = sa1 > sa0 ? ' · 그늘 면적 <b>' + Math.round(shB).toLocaleString() + ' → ' + Math.round(shA).toLocaleString() + '㎡</b>' + (eh.a.s < eh.b.s - .005 && shA > shB ? ' (쉼터를 넓혀 머무는 면적이 ' + Math.round(sa0).toLocaleString() + ' → ' + Math.round(sa1).toLocaleString() + '㎡로 늘어 비율은 낮아 보이지만 그늘 면적은 늘어남)' : '') : '';
     const PK = pl.park, pkTxt = PK ? PK.from.name + ' 15시 혼잡률 <b>' + pc(PK.r0) + ' → ' + pc(PK.r1) + '</b> · ' + pl.h.name + '(으)로 약 ' + Math.round(PK.n) + '명' : '';
     const effOf = k => k === 'walk' ? (PK ? pkTxt + ' (진입축·게이트 합친 효과)' : '데크 동선 — 점수 계산 밖') : k === 'gate' ? '발견성 — 점수 계산 밖, 진입부 보행 계수로 확인' : k === 'rgarden' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b>' + (PK ? ' · ' + pkTxt : '') : k === 'fgarden' ? (PK && !gk.includes('walk') ? pkTxt : '끌림·볼거리 — 점수 계산 밖') : k === 'sign' || k === 'yard' || k === 'lure' ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (both('sign', 'yard') ? ' (분산 안내·쉼터 확충 합친 효과)' : gk.includes('sign') && (pl.chairs || []).some(t => t.pop) ? ' (분산 안내·팝업 좌석 합친 효과)' : '') : k === 'sail' && pl.perYard ? '새로 펼친 쉼터 <b>' + pl.yards.length + '칸</b>을 차양 아래로 — 넓힌 자리가 한여름 땡볕 빈자리가 되지 않게(쉼터 한 칸 = 데크·차양·벤치 한 벌). 기존 잔디 전체 그늘은 B안 몫'
-      : k === 'sail' || k === 'tree' || k === 'tent' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + (both('sail', 'tree') ? ' (그늘막·녹음수 합친 효과)' : '') : k === 'chair' && (pl.chairs || []).some(t => t.pop) ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (gk.includes('sign') ? ' (분산 안내와 합친 효과)' : '') + ' · 쉴 곳까지 평균 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm'
+      : k === 'sail' || k === 'tree' || k === 'tent' ? '폭염일 14시 그늘 <b>' + pc(eh.b.s) + ' → ' + pc(eh.a.s) + '</b>' + shArea + (both('sail', 'tree') ? ' (' + sailNm + '·녹음수 합친 효과)' : '') : k === 'chair' && (pl.chairs || []).some(t => t.pop) ? '15시 혼잡률 <b>' + pc(ec.b.ratio) + ' → ' + pc(ec.a.ratio) + '</b>' + (gk.includes('sign') ? ' (분산 안내와 합친 효과)' : '') + ' · 쉴 곳까지 평균 ' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm'
       : k === 'bench' || k === 'chair' ? '쉼터까지 평균 <b>' + Math.round(pl.cmp.b.rest) + ' → ' + Math.round(pl.cmp.a.rest) + 'm</b>' : k === 'fog' ? '폭염일 14시 체류공간 체감 <b>' + eh.b.feels + ' → ' + eh.a.feels + '℃</b> · 날씨 점수 ' + Math.round(eh.b.x) + ' → ' + Math.round(eh.a.x) + (gk.includes('tree') ? ' (녹음수 그늘과 합친 값)' : '') : k === 'depave' ? '둘레 80m 환경 점수 <b>' + pl.env0.toFixed(0) + ' → ' + pl.env1.toFixed(0) + '</b> · 지표온도 평균 ' + pl.cmp.a.dLst.toFixed(2) + '℃' : '점수 계산 밖 — 불만 대응';
     const IR = intentRows(pl), irOf = k => IR.rows.find(r => r.k === k), ST = { ok: '맞음', warn: '조건부', no: '충돌' };
     const cite = k => '<cite title="' + esc(CITE[k] ? CITE[k].f : '') + '">' + esc(CITE[k] ? CITE[k].s : k) + '</cite>';
@@ -2261,7 +2278,7 @@ export async function openTwin(o) {
       // ⑤ 자세히
       '<details class="tw-deep"><summary>자세히 보기<small>장점·단점 · 점수 계산 · 근거 전체 · 단가 출처 · 대상지 의도 · 왜 이곳인가</small></summary>' +
       '<p class="tw-why2"><b>이럴 때 고르세요</b>' + esc(A.pick) + '</p>' +
-      '<div class="tw-pc2 tw-pc3"><section class="pro"><h5>장점</h5><ul>' + (A.site ? A.pros : gl.pros).slice(0, 4).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section><section class="con"><h5>단점</h5><ul>' + (A.site ? A.cons : gl.cons).slice(0, 4).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section></div>' +
+      '<div class="tw-pc2 tw-pc3"><section class="pro"><h5>장점</h5><ul>' + (A.site ? pcFix(pl, set, A.pros) : gl.pros).slice(0, 4).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section><section class="con"><h5>단점</h5><ul>' + (A.site ? pcFix(pl, set, A.cons) : gl.cons).slice(0, 4).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section></div>' +
       whyHTML(pl) +
       '<p class="tw-rng">가정을 바꿔 보면 <b>' + sg(sv.lo) + ' ~ ' + sg(sv.hi) + '점</b><small>두 시나리오(혼잡 15시·폭염 14시) 평균 · 기준 가정 ' + sg(sv.g0) + '점 · 실측 아닌 모형값</small></p>' +
       '<details class="tw-more"><summary>단가와 출처</summary>' + tb(budTable(pl)) + '</details>' +
@@ -2480,7 +2497,8 @@ export async function openTwin(o) {
   }
   function budTable(pl) {
     const c = costOf(pl);
-    const rows = c.lines.map(l => { const u = COST[l.k] || {}; return [l.label, Math.round(l.q).toLocaleString() + l.unit, u.lo == null ? '견적 필요' : wonR(u.lo, u.hi) + '/' + l.unit, wonR(l.lo, l.hi), l.src]; });
+    const perg = pl.shade.some(t => t.k === 'sail' && t.ondeck);
+    const rows = c.lines.map(l => { const u = COST[l.k] || {}; return [l.k === 'sail' && perg ? '덩굴 퍼걸러(6×6m)' : l.label,Math.round(l.q).toLocaleString() + l.unit, u.lo == null ? '견적 필요' : wonR(u.lo, u.hi) + '/' + l.unit, wonR(l.lo, l.hi), l.src]; });
     rows.push(['합계', '', '', c.lo ? wonR(c.lo, c.hi) : '없음', '항목별 사례 단가 범위를 더한 값(설치비 별도 항목은 각 줄 참고)' + (c.unknown ? ' — 견적 필요 ' + c.unknown + '건(그늘막·벤치 등) 제외' : '')]);
     if (c.refLo) rows.push(['참고 총액(그늘막 참고값 포함)', '', '', wonR(c.lo + c.refLo, c.hi + c.refHi), '그늘막 1개 약 742만~768만원(스마트 그늘막 2026 나라장터 낙찰 기준)을 더한 참고값 — 8×8m 구조물 단가는 견적 필요']);
     return { head: ['항목', '수량', '단가(범위)', '금액(범위)', '단가 출처'], rows };
@@ -2625,8 +2643,8 @@ export async function openTwin(o) {
       ['평균 효과 · 가정 바꾸면', ...KS.map(k => { const sv = sensOf(set[k]); return f1(sv.g0) + '점 · ' + f1(sv.lo) + ' ~ ' + f1(sv.hi) + '점'; })],
       ['개략 비용', ...KS.map(k => costTxt(costOf(set[k])))],
       ['기간', ...KS.map(k => ALT[k].period)],
-      ['장점', ...KS.map(k => ALT[k].pros.join(' / '))],
-      ['단점', ...KS.map(k => ALT[k].cons.join(' / '))]
+      ['장점', ...KS.map(k => pcFix(set[k], set, ALT[k].pros).join(' / '))],
+      ['단점', ...KS.map(k => pcFix(set[k], set, ALT[k].cons).join(' / '))]
     ] } : null;
     // 안별 시설 목록
     const facOf = k => { const pl = set[k], fac = pl.G.map((g, i) => { const t = groupText(g, pl); return NUM[i] + ' ' + t.t + ' — ' + t.d; }), sp = shadeSpecies();
