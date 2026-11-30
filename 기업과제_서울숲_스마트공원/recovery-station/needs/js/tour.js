@@ -10,7 +10,7 @@ import { loadData, buildModel } from './model.js?v=2';   // ?v: model.js got pla
 import { seoulNow, fetchWeather, sampleWeather, annotate, applyScenario, kmaDays } from './weather.js';
 import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDENTITY, IDENTITY_MEAN, ACCESS_URL, SPEED, CALORIE } from './config.js?v=50'; // ?v: config.js got CALORIE — bust cached copies
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
-import { planRoute } from './route.js?v=2';   // ?v: 길 위 화장실 공백(toiletMax)
+import { planRoute } from './route.js?v=3';   // ?v: 길 위 화장실 공백(toiletMax)
 import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
 import { dijkstra } from './graph.js';
 import { crowdScale } from './crowd.js';

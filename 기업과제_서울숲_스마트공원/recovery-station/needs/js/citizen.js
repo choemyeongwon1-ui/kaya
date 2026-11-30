@@ -191,7 +191,7 @@ export function createCitizen(root, app) {
     }
     if (!p) return { kind: 'route', s, p: null, env, sunMode, sum: null };
     const r = planRoute(m, s.node, p.place.node, prefs, env, rec.speed), b = Math.round(p.place.off);
-    return { kind: 'route', s, p, env, sunMode, sum: withEnds(r?.main ?? null, a, b, rec.speed), base: withEnds(r?.base ?? null, a, b, rec.speed), same: !r, end: p.place };
+    return { kind: 'route', s, p, env, sunMode, sum: withEnds(r?.main ?? null, a, b, rec.speed), base: withEnds(r?.base ?? null, a, b, rec.speed), same: !r, end: p.place, noBetter: !!r?.noBetter };
   }
   function renderRoute() {
     const p = plan.p, sum = plan.sum, sunWord = plan.sunMode === 'sun' ? '볕 드는 길' : '그늘';
@@ -224,6 +224,7 @@ export function createCitizen(root, app) {
         if (sum.stops.length > plan.base.stops.length || sum.maxGap < plan.base.maxGap - 20) parts.push('쉼터를 더 가까이 지납니다.');
         notes.push(`가장 짧은 길(${fmtM(plan.base.meters)}, ${plan.base.minutes}분)보다 ${fmtM(Math.abs(d))} ${d > 0 ? '더 걷습니다' : '덜 걷습니다'}. ${parts.length ? `대신 ${parts.join(' ')}` : '고른 조건에 더 맞는 길입니다.'}`);
       }
+      if (plan.kind === 'route' && plan.noBetter) notes.push(`돌아가도 ${st.prefs.shade && plan.sunMode !== 'none' ? sunWord : '한산함'}이 15% 이상 나아지는 길이 없어서, 가장 짧은 길로 안내합니다.`);
       if (plan.kind === 'course') {
         if (sum.tooShort) notes.push(`${p.place.name}까지 곧장 가도 ${sum.minutes}분이 걸려, 가장 짧은 길로 안내합니다.`);
         else if (Math.abs(sum.minutes - st.minutes) >= 4) notes.push(`길이 맞는 코스가 없어 ${sum.minutes}분 코스로 잡았습니다.`);

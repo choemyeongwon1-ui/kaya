@@ -60,6 +60,18 @@ export function planRoute(model, from, to, prefs, env, speed) {
     tree = new Map(); cost = costOf(prefs, env, {}, w); main = build(seq);
     if (!main || main.meters <= base.meters * PREF_DETOUR + 20) break;
   }
+  // '의미 있을 때만 돌아가기' — undercover.ph(MIT) 추천 규칙을 옮김: 돌아가는 길이 피하려는 노출(더운 날 볕·추운 날 그늘,
+  // 또는 붐빔·상가 옆 길)을 가장 짧은 길보다 MIN_CUT(15%) 이상 줄이지 못하면 돌아갈 이유가 없으니 가장 짧은 길로 안내
+  let gain = null, noBetter = false;
+  if (main && main.meters > base.meters + 5 && (prefs.shade || prefs.quiet) && !prefs.nostairs && !(base.floodLen > main.floodLen)) {
+    const cut = (a, b) => (b > 0 ? 1 - a / b : 0);
+    const exp = s => (s.shade == null || !s.sunKnown ? null : (env.sunMode === 'sun' ? s.shade : 1 - s.shade) * s.sunKnown);
+    const parts = [];
+    if (prefs.shade && env.sunMode !== 'none' && exp(main) != null && exp(base) != null) parts.push(cut(exp(main), exp(base)));
+    if (prefs.quiet) parts.push(Math.max(cut(main.crowd, base.crowd), cut(main.bizLen, base.bizLen)));
+    gain = parts.length ? Math.max(...parts) : 0;
+    if (gain < MIN_CUT) { main = base; seq = [from, to]; tree = new Map(); cost = e => e.len; noBetter = true; }
+  }
   const via = [];
   if (prefs.rest && main) {
     // 쉼터 사이가 먼 구간에 쉼터를 하나씩 끼워 넣습니다. 가장 짧은 길의 REST_DETOUR배까지만 돌아갑니다.
@@ -80,7 +92,18 @@ export function planRoute(model, from, to, prefs, env, speed) {
       seq = [...seq.slice(0, best.pos), best.r.node, ...seq.slice(best.pos)]; main = best.sum; via.push(best.r);
     }
   }
-  return { main, base, via };
+  return { main, base, via, gain, noBetter };
+}
+export const MIN_CUT = .15;   // undercover.ph REC_MIN_CUT와 같은 값(가장 짧은 길 대비 노출 15% 이상 감소)
+
+/** 길의 마지막 1/4 구간이 전체 평균보다 얼마나 쾌적한가(+면 끝이 더 좋음). 피크엔드 법칙(Kahneman 외 1993): 경험은 가장 좋았던 순간과 끝으로 기억된다 */
+function endLift(s, sunMode) {
+  const q = e => { const v = [1 - e.crowd]; if (sunMode !== 'none' && e.sun != null) v.push(sunMode === 'sun' ? e.sun : 1 - e.sun); return v.reduce((a, b) => a + b, 0) / v.length; };
+  let all = 0, L = 0; for (const e of s.edges) { all += q(e) * e.len; L += e.len; }
+  if (!L) return 0;
+  let end = 0, el = 0;
+  for (let i = s.edges.length - 1; i >= 0 && el < L / 4; i--) { const e = s.edges[i]; end += q(e) * e.len; el += e.len; }
+  return end / el - all / L;
 }
 
 /** 공원 안에 고루 퍼진 지점을 뽑습니다(가장 먼 점부터 고르기) */
@@ -153,6 +176,7 @@ export function planCourse(model, from, to, minutes, prefs, env, speed) {
     if (prefs.shade && s.shade != null && env.sunMode !== 'none') score += (env.sunMode === 'sun' ? s.shade : 1 - s.shade) * .8;
     if (prefs.quiet) score += s.crowd * .8;
     if (prefs.rest) score += -Math.min(3, s.stops.length) * .12 + Math.min(1, s.maxGap / target) * .5;
+    score -= endLift(s, env.sunMode) * .6;   // 피크엔드: 끝 구간이 가장 쾌적한 코스를 우선
     if (!best || score < best.score) best = { score, s };
   }
   if (!best) return null;
