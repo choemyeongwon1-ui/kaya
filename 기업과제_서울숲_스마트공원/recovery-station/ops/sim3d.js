@@ -398,10 +398,10 @@ function treeGeo(kind, hi) {
   const put = (g, f, trunk) => { const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { const q = f(p[i], p[i + 1], p[i + 2]); pos.push(q[0], q[1], q[2]); nor.push(n[i], n[i + 1], n[i + 2]); if (trunk) col.push(tc[0], tc[1], tc[2]); else { const c = q[3]; col.push(c, c, c); } } g.dispose(); };
   const lobes = (L, det, sx, sy, cy) => L.forEach(([x, y, z, r], li) => {
     const g = new THREE.IcosahedronGeometry(r, det).toNonIndexed(), tint = (hash3(li, 3, 7) - .5) * .12;
-    put(g, (vx, vy, vz) => { const k = 1 + (hash3(Math.round(vx * 40), Math.round(vy * 40), Math.round(vz * 40) + li) - .5) * .3; return [(vx * k + x) * sx, (vy * k + y) * sy + cy, (vz * k + z) * sx, .58 + .55 * clamp01((vy + r) / (2 * r)) + tint]; });
+    put(g, (vx, vy, vz) => { const k = 1 + (hash3(Math.round(vx * 40), Math.round(vy * 40), Math.round(vz * 40) + li) - .5) * .5; return [(vx * k + x) * sx, (vy * k + y) * sy + cy, (vz * k + z) * sx, .42 + .72 * Math.pow(clamp01((vy * k + y + r) / (2 * r + 1.2)), .8) + tint]; });
   });
   const trunk = (h, r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, 1, hi ? 7 : 5).toNonIndexed(); put(g, (x, y, z) => [x, (y + .5) * h, z], true); };
-  if (kind === 0) { trunk(3.4, .3, .18); lobes(hi ? [[0, 0, 0, 1.05], [.62, -.15, .2, .74], [-.58, -.1, -.28, .76], [.12, .45, -.4, .68], [-.18, .3, .55, .68]] : [[0, 0, 0, 1.1], [.6, -.1, .2, .78], [-.5, .1, -.3, .8]], hi ? 1 : 0, 3, 2.7, 5.2); }
+  if (kind === 0) { trunk(3.4, .3, .18); lobes(hi ? [[0, .1, 0, .9], [.72, -.2, .18, .6], [-.66, -.12, -.3, .62], [.15, .52, -.48, .55], [-.22, .42, .6, .56], [.5, .25, .62, .48], [-.6, .35, .25, .5], [.35, -.45, -.55, .5], [-.2, -.5, .45, .48]] : [[0, 0, 0, 1.1], [.6, -.1, .2, .78], [-.5, .1, -.3, .8]], hi ? 1 : 0, 3, 2.7, 5.2); }
   if (kind === 1) { trunk(4.2, .26, .15); lobes(hi ? [[0, -.55, 0, .82], [0, .2, 0, .86], [0, .85, 0, .68]] : [[0, -.4, 0, .85], [0, .5, 0, .8]], hi ? 1 : 0, 2.2, 3.2, 6.4); }
   if (kind === 2) {
     trunk(2.2, .25, .14);
@@ -1565,11 +1565,12 @@ export async function openTwin(o) {
   // ---------- 바닥: 자료로 그린 평면(숲·잔디·포장·길·물) + 나무 아래 그늘 + 잔결(디테일 텍스처) ----------
   const MG = 160, gx0 = bx0 - MG, gx1 = bx1 + MG, gy0 = by0 - MG, gy1 = by1 + MG, GW = gx1 - gx0, GH = gy1 - gy0;
   const TS = low ? 2048 : 3072, cw = GW >= GH ? TS : Math.round(TS * GW / GH), ch = GW >= GH ? Math.round(TS * GH / GW) : TS, K = cw / GW;
-  function planTex() {
+  function planTex(sat) {
     const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
     const px = p => [(p[0] - gx0) * K, (gy1 - p[1]) * K], path = ring => { ring.forEach((q, k) => { const p = px(q); k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); };
     const fillRing = (ring, col) => { x.beginPath(); path(ring); x.fillStyle = col; x.fill(); };
     let s = 9; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    if (sat) return satPlan(c, x, px, path, sat);
     x.fillStyle = '#8d8b86'; x.fillRect(0, 0, cw, ch);
     for (let k = 0; k < cw * ch / 1400; k++) { x.fillStyle = rnd() > .5 ? 'rgba(60,60,58,.06)' : 'rgba(200,198,190,.05)'; const r = (2 + rnd() * 6) * K; x.fillRect(rnd() * cw, rnd() * ch, r, r); }
     x.save(); x.beginPath(); (o.rings || []).forEach(path); x.clip();
@@ -1596,6 +1597,36 @@ export async function openTwin(o) {
     FE.filter(f => f.k === 'water').concat(CWATER.map(r => ({ ring: r }))).forEach(f => fillRing(f.ring, '#34596a'));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return add(t);
   }
+  // 위성 사진 바탕(여름 사진): 사진 위에 보행로만 옅게, 나무 밑 그늘은 아주 약하게(사진에 이미 그림자가 있음)
+  function satPlan(c, x, px, path, sat) {
+    x.imageSmoothingEnabled = true; x.drawImage(sat, 0, 0, cw, ch);
+    x.save(); x.beginPath(); (o.rings || []).forEach(path); x.clip();
+    const ao = document.createElement('canvas'); ao.width = ao.height = 64; { const a = ao.getContext('2d'), g = a.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(14,22,8,.3)'); g.addColorStop(1, 'rgba(14,22,8,0)'); a.fillStyle = g; a.fillRect(0, 0, 64, 64); }
+    TL.forEach(t => { const p = px(t), r = t[2] * 1.2 * K; x.drawImage(ao, p[0] - r, p[1] - r, 2 * r, 2 * r); });
+    x.lineCap = x.lineJoin = 'round';
+    [[3.4, 'rgba(110,100,82,.28)'], [2.4, 'rgba(218,208,186,.5)']].forEach(([w, col]) => { x.strokeStyle = col; x.lineWidth = w * K; x.beginPath(); NE.forEach(e => { const a = px(NX[e[0]]), b = px(NX[e[1]]); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); }); x.stroke(); });
+    x.restore();
+    x.strokeStyle = 'rgba(200,240,180,.3)'; x.lineWidth = 1.2 * K; x.beginPath(); (o.rings || []).forEach(path); x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return add(t);
+  }
+  // 위성 타일 모자이크 → 지역 좌표(m) 사각형에 맞춘 캔버스. Esri World Imagery Wayback 릴리스 15045(여름, 잎 무성) · CORS 허용
+  const SAT_URL = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/15045/';
+  function satCanvas(x0, y0, x1, y1, Z, maxPx) {
+    if (!o.toLL) return Promise.resolve(null);
+    const N2 = 256 * Math.pow(2, Z), mx = lon => (lon + 180) / 360 * N2, my = lat => { const sn = Math.sin(lat * Math.PI / 180); return (.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * N2; };
+    const a = o.toLL(x0, y1), b = o.toLL(x1, y0), X0 = mx(a[0]), Y0 = my(a[1]), X1 = mx(b[0]), Y1 = my(b[1]);
+    const tx0 = Math.floor(X0 / 256), tx1 = Math.floor(X1 / 256), ty0 = Math.floor(Y0 / 256), ty1 = Math.floor(Y1 / 256);
+    const mos = document.createElement('canvas'); mos.width = (tx1 - tx0 + 1) * 256; mos.height = (ty1 - ty0 + 1) * 256; const mc = mos.getContext('2d');
+    const jobs = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { mc.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); ok(1); }; im.onerror = () => ok(0); im.src = SAT_URL + Z + '/' + ty + '/' + tx; }));
+    return Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(() => ok(null), 25000))]).then(r => {
+      if (!r || r.filter(Boolean).length < r.length * .8) return null;
+      const w = Math.min(maxPx, Math.round(X1 - X0)), h = Math.round(w * (Y1 - Y0) / (X1 - X0)), out = document.createElement('canvas'); out.width = w; out.height = h;
+      out.getContext('2d').drawImage(mos, X0 - tx0 * 256, Y0 - ty0 * 256, X1 - X0, Y1 - Y0, 0, 0, w, h);
+      try { out.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) { return null; }
+      return out;
+    });
+  }
   // 잔결: r = 고운 결(5m 반복), g = 큰 얼룩
   const detail = add(canvasTex(256, 256, (x, w, h) => {
     const img = x.createImageData(w, h); let s = 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, G = []; for (let k = 0; k < 81; k++) G.push(rnd());
@@ -1606,13 +1637,19 @@ export async function openTwin(o) {
   }, false));
   const layer = (mesh, ord) => { mesh.renderOrder = ord; mesh.material.depthWrite = false; mesh.receiveShadow = true; scene.add(mesh); return mesh; };
   const outer = layer(new THREE.Mesh(add(new THREE.PlaneGeometry(20000, 20000)), std(0x8d8b86, { roughness: 1 })), -3); outer.rotation.x = -Math.PI / 2; outer.position.set((gx0 + gx1) / 2, 0, -(gy0 + gy1) / 2);
-  const gmat = std(0xffffff, { map: planTex(), roughness: 1 });
+  const DET = { value: 1 }; let disposed = false; const gmat = std(0xffffff, { map: planTex(), roughness: 1 });
   gmat.onBeforeCompile = sh => {
-    sh.uniforms.uDetail = { value: detail }; sh.uniforms.uRep = { value: new THREE.Vector2(GW / 5, GH / 5) };
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D uDetail; uniform vec2 uRep;\nvoid main() {')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, texture2D(uDetail, vMapUv * uRep).r * 1.55, .32) * mix(1.0, texture2D(uDetail, vMapUv * uRep / 11.0).g * 1.55, .28);');
+    sh.uniforms.uDetail = { value: detail }; sh.uniforms.uRep = { value: new THREE.Vector2(GW / 5, GH / 5) }; sh.uniforms.uDet = DET;
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D uDetail; uniform vec2 uRep; uniform float uDet;\nvoid main() {')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= mix(1.0, texture2D(uDetail, vMapUv * uRep).r * 1.55, .32 * uDet) * mix(1.0, texture2D(uDetail, vMapUv * uRep / 11.0).g * 1.55, .28 * uDet);');
   };
   const ground = layer(new THREE.Mesh(add(new THREE.PlaneGeometry(GW, GH)), gmat), -2); ground.rotation.x = -Math.PI / 2; ground.position.set(gx0 + GW / 2, 0, -(gy0 + GH / 2));
+  {
+    satCanvas(gx0, gy0, gx1, gy1, 17, o.low ? 2048 : 4096).then(sc => { if (!sc || disposed) return; const old = gmat.map; gmat.map = planTex(sc); DET.value = .2; gmat.needsUpdate = true; if (old) old.dispose(); dirty = true; window.__twinSat = 1; });
+    const OX = (gx0 + gx1) / 2, OY = (gy0 + gy1) / 2, OR = 3200;
+    satCanvas(OX - OR, OY - OR, OX + OR, OY + OR, 15, 2048).then(sc => { if (!sc || disposed) return; const t = add(new THREE.CanvasTexture(sc)); t.colorSpace = THREE.SRGBColorSpace;
+      const m = layer(new THREE.Mesh(add(new THREE.PlaneGeometry(2 * OR, 2 * OR)), std(0xffffff, { map: t, roughness: 1 })), -2.5); m.rotation.x = -Math.PI / 2; m.position.set(OX, -.02, -OY); outer.material.color.set(0x6b7064); dirty = true; });
+  }
   const waterMat = std(0x2b5362, { roughness: .07, metalness: 0, envMapIntensity: 1.3 });
   FE.filter(f => f.k === 'water').map(f => f.ring).concat(CWATER).forEach(r => { const m = layer(new THREE.Mesh(add(new THREE.ShapeGeometry(new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1]))))), waterMat), -1); m.rotation.x = -Math.PI / 2; m.position.y = .02; });
 
@@ -1620,8 +1657,12 @@ export async function openTwin(o) {
   const BLD = [];   // 시점 고를 때 가림 검사용(평면 좌표 외곽선·높이)
   if (city && city.buildings) {
     const facade = add(canvasTex(128, 128, (x, w, h) => {
-      x.fillStyle = '#d6d2ca'; x.fillRect(0, 0, w, h); const g = x.createLinearGradient(0, 22, 0, 104); g.addColorStop(0, '#6f8494'); g.addColorStop(1, '#3c4a55');
-      x.fillStyle = g; x.fillRect(14, 22, 100, 82); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(14, 22, 100, 10); x.fillStyle = '#9a968e'; x.fillRect(62, 22, 4, 82); x.fillRect(0, 118, w, 10);
+      x.fillStyle = '#aaa59b'; x.fillRect(0, 0, w, h);   // 콘크리트(따뜻한 회색) + 얼룩
+      for (let k = 0; k < 260; k++) { x.fillStyle = Math.random() > .5 ? 'rgba(60,56,50,.05)' : 'rgba(255,250,240,.05)'; x.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 9, 2 + Math.random() * 6); }
+      const g = x.createLinearGradient(0, 24, 0, 100); g.addColorStop(0, '#5d6b74'); g.addColorStop(.55, '#2f3a42'); g.addColorStop(1, '#253037');   // 유리: 위는 하늘 반사, 아래는 어둡게
+      x.fillStyle = g; x.fillRect(12, 24, 104, 76); x.fillStyle = 'rgba(200,215,225,.12)'; x.fillRect(12, 24, 104, 8);
+      x.fillStyle = '#7d786f'; x.fillRect(62, 24, 3, 76); x.fillRect(37, 24, 2, 76); x.fillRect(89, 24, 2, 76);   // 창살
+      x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(12, 100, 104, 4); x.fillStyle = '#8f8a80'; x.fillRect(0, 112, w, 16);   // 창 아래 그림자 + 층 띠
     }));
     facade.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const RP = [], RC = [], WP = [], WU = [], WC = []; let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -1630,7 +1671,7 @@ export async function openTwin(o) {
       if (p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
       const v2 = p.map(q => new THREE.Vector2(q[0], q[1])); if (THREE.ShapeUtils.isClockWise(v2)) { v2.reverse(); p = p.slice().reverse(); }
       BLD.push({ p, h, x0: Math.min(...p.map(q => q[0])), x1: Math.max(...p.map(q => q[0])), y0: Math.min(...p.map(q => q[1])), y1: Math.max(...p.map(q => q[1])) });
-      const t = .8 + rnd() * .22, tw = [t, t * (.97 + rnd() * .05), t * (.94 + rnd() * .06)];
+      const t = .66 + rnd() * .3, wm = rnd() - .5, tw = [t * (1 + wm * .06), t, t * (1 - wm * .08)];
       THREE.ShapeUtils.triangulateShape(v2, []).forEach(tr => [tr[0], tr[2], tr[1]].forEach(k => { RP.push(p[k][0], h, -p[k][1]); RC.push(tw[0], tw[1], tw[2]); }));
       let u0 = 0;
       for (let i = 0; i < p.length; i++) {
@@ -1642,7 +1683,7 @@ export async function openTwin(o) {
     const g = add(new THREE.BufferGeometry()), nR = RP.length / 3, nW = WP.length / 3;
     g.setAttribute('position', new THREE.Float32BufferAttribute(RP.concat(WP), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(nR * 2).fill(0).concat(WU), 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(RC.concat(WC), 3));
     g.computeVertexNormals(); g.addGroup(0, nR, 0); g.addGroup(nR, nW, 1);
-    const m = new THREE.Mesh(g, [std(0x9c9ea0, { roughness: .9, vertexColors: true, side: THREE.DoubleSide }), std(0xffffff, { map: facade, roughness: .7, metalness: .05, vertexColors: true, side: THREE.DoubleSide })]);
+    const m = new THREE.Mesh(g, [std(0x85847f, { roughness: .9, vertexColors: true, side: THREE.DoubleSide }), std(0xffffff, { map: facade, roughness: .55, metalness: .1, envMapIntensity: .8, vertexColors: true, side: THREE.DoubleSide })]);
     m.castShadow = m.receiveShadow = true; scene.add(m);
   }
 
@@ -1650,8 +1691,8 @@ export async function openTwin(o) {
   let TREES = [];
   const TM = new Float32Array(Math.max(1, TL.length) * 16), TC = new Float32Array(Math.max(1, TL.length) * 3);
   { const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-    TL.forEach((t, k) => { qt.setFromAxisAngle(up, t[4]); sc.setScalar(t[2] / 3); ps.set(t[0], 0, -t[1]); m4.compose(ps, qt, sc); m4.toArray(TM, k * 16);
-      if (t[5] === 2) c.setHSL(.33 + t[3] * .03, .32, .2 + t[3] * .05); else if (t[5] === 1) c.setHSL(.22 + t[3] * .05, .44, .31 + t[3] * .06); else c.setHSL(.24 + t[3] * .07, .38 + t[3] * .14, .29 + t[3] * .09); c.toArray(TC, k * 3); }); }
+    TL.forEach((t, k) => { qt.setFromAxisAngle(up, t[4]); { const h = hash3(t[0], t[1], 5); sc.set(t[2] / 3 * (.92 + .16 * h), t[2] / 3 * (.82 + .36 * hash3(t[1], t[0], 9)), t[2] / 3 * (.92 + .16 * (1 - h))); } ps.set(t[0], 0, -t[1]); m4.compose(ps, qt, sc); m4.toArray(TM, k * 16);
+      if (t[5] === 2) c.setHSL(.36 + t[3] * .03, .26, .13 + t[3] * .04); else if (t[5] === 1) c.setHSL(.23 + t[3] * .05, .32, .2 + t[3] * .05); else c.setHSL(.24 + t[3] * .06, .28 + t[3] * .12, .18 + t[3] * .07); c.toArray(TC, k * 3); }); }
   const TMESH = [0, 1, 2].map(kd => [0, 1].map(hi => {
     const cnt = Math.max(1, TL.filter(t => t[5] === kd).length), m = new THREE.InstancedMesh(add(treeGeo(kd, !!hi)), std(0xffffff, { roughness: .92, vertexColors: true }), cnt);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cnt * 3), 3); m.castShadow = !!hi; m.receiveShadow = !!hi; m.frustumCulled = false; m.count = 0; scene.add(m); TREES.push(m); return m;
@@ -1741,8 +1782,8 @@ export async function openTwin(o) {
   function shrubs(g, cx, cz, n, seed, spread) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const k = .55 + r() * .7, a = r() * 6.2832, d = r() * (spread || 1.6); g.add(pt(SPH, [SHRUB, SHR2, SHR3][i % 3], k * 1.2, k * .85, k * 1.1, cx + Math.cos(a) * d, k * .6, cz + Math.sin(a) * d)); } }
   const PAVEL = std(0xd9ceb6, { roughness: .95 }), GRAVEL = std(0x9a9a92, { roughness: 1 }), RAINW = std(0x6f9fb8, { roughness: .3, metalness: .1 }), SAND = std(0xe2d2a4, { roughness: 1 }), SHRUB = std(0x4f7d3a, { roughness: 1 });
   const MIST = std(0xeef8ff, { transparent: true, opacity: .2, depthWrite: false });
-  const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .42, .33), { roughness: .92, vertexColors: true });
-  const TREE_V = [TREE_MAT, std(new THREE.Color().setHSL(.24, .36, .29), { roughness: .92, vertexColors: true }), std(new THREE.Color().setHSL(.30, .46, .37), { roughness: .92, vertexColors: true })];
+  const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .36, .26), { roughness: .92, vertexColors: true });
+  const TREE_V = [TREE_MAT, std(new THREE.Color().setHSL(.24, .3, .22), { roughness: .92, vertexColors: true }), std(new THREE.Color().setHSL(.30, .38, .29), { roughness: .92, vertexColors: true })];
   const BOX = add(new THREE.BoxGeometry(1, 1, 1)), CYL = add(new THREE.CylinderGeometry(1, 1, 1, 12)), SPH = add(new THREE.SphereGeometry(1, 10, 8)), TOR = add(new THREE.TorusGeometry(1, .07, 8, 32)), SAIL = add(sailGeo()); const TENTR = add(new THREE.ConeGeometry(3.54, 1, 4));
   function pt(g, m, sx, sy, sz, x, y, zz, ry) { const k = new THREE.Mesh(g, m); k.scale.set(sx, sy, sz); k.position.set(x, y, zz); if (ry) k.rotation.y = ry; k.castShadow = k.receiveShadow = true; return k; }
   function bench(g, x, z, ry) { const b = new THREE.Group(); for (let i = 0; i < 4; i++) b.add(pt(BOX, MT.wood, 1.8, .04, .09, 0, .44, -.17 + i * .11)); for (let i = 0; i < 3; i++) b.add(pt(BOX, MT.wood, 1.8, .08, .03, 0, .58 + i * .11, -.24)); [-.75, .75].forEach(e => b.add(pt(BOX, MT.metal, .06, .44, .46, e, .22, 0), pt(BOX, MT.metal, .06, .36, .04, e, .62, -.25))); b.position.set(x, 0, z); b.rotation.y = ry || 0; g.add(b); }
@@ -2953,6 +2994,7 @@ export async function openTwin(o) {
     flyTo(above(sel), 1.4, () => { root.classList.add('out'); setTimeout(dispose, 400); });
   }
   function dispose() {
+    disposed = true;
     alive = false; cancelAnimationFrame(raf);
     removeEventListener('keydown', onKey); ro.disconnect(); controls.dispose(); clearItems();
     if (HQ) Object.values(HQ).forEach(c => { c.passes.forEach(p => p.dispose && p.dispose()); c.dispose(); });
