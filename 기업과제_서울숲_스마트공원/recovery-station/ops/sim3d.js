@@ -1566,11 +1566,11 @@ export async function openTwin(o) {
   const MG = 160, gx0 = bx0 - MG, gx1 = bx1 + MG, gy0 = by0 - MG, gy1 = by1 + MG, GW = gx1 - gx0, GH = gy1 - gy0;
   const TS = low ? 2048 : 3072, cw = GW >= GH ? TS : Math.round(TS * GW / GH), ch = GW >= GH ? Math.round(TS * GH / GW) : TS, K = cw / GW;
   function planTex(sat) {
+    if (sat) return satPlan(sat);
     const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
     const px = p => [(p[0] - gx0) * K, (gy1 - p[1]) * K], path = ring => { ring.forEach((q, k) => { const p = px(q); k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); };
     const fillRing = (ring, col) => { x.beginPath(); path(ring); x.fillStyle = col; x.fill(); };
     let s = 9; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    if (sat) return satPlan(c, x, px, path, sat);
     x.fillStyle = '#8d8b86'; x.fillRect(0, 0, cw, ch);
     for (let k = 0; k < cw * ch / 1400; k++) { x.fillStyle = rnd() > .5 ? 'rgba(60,60,58,.06)' : 'rgba(200,198,190,.05)'; const r = (2 + rnd() * 6) * K; x.fillRect(rnd() * cw, rnd() * ch, r, r); }
     x.save(); x.beginPath(); (o.rings || []).forEach(path); x.clip();
@@ -1598,28 +1598,45 @@ export async function openTwin(o) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return add(t);
   }
   // 위성 사진 바탕(여름 사진): 사진 위에 보행로만 옅게, 나무 밑 그늘은 아주 약하게(사진에 이미 그림자가 있음)
-  function satPlan(c, x, px, path, sat) {
-    x.imageSmoothingEnabled = true; x.drawImage(sat, 0, 0, cw, ch);
-    x.save(); x.beginPath(); (o.rings || []).forEach(path); x.clip();
-    const ao = document.createElement('canvas'); ao.width = ao.height = 64; { const a = ao.getContext('2d'), g = a.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(14,22,8,.3)'); g.addColorStop(1, 'rgba(14,22,8,0)'); a.fillStyle = g; a.fillRect(0, 0, 64, 64); }
-    TL.forEach(t => { const p = px(t), r = t[2] * 1.2 * K; x.drawImage(ao, p[0] - r, p[1] - r, 2 * r, 2 * r); });
-    x.lineCap = x.lineJoin = 'round';
-    [[3.4, 'rgba(110,100,82,.28)'], [2.4, 'rgba(218,208,186,.5)']].forEach(([w, col]) => { x.strokeStyle = col; x.lineWidth = w * K; x.beginPath(); NE.forEach(e => { const a = px(NX[e[0]]), b = px(NX[e[1]]); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); }); x.stroke(); });
-    x.restore();
-    x.strokeStyle = 'rgba(200,240,180,.3)'; x.lineWidth = 1.2 * K; x.beginPath(); (o.rings || []).forEach(path); x.stroke();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return add(t);
+  // 2022 사진(가을 촬영) 단풍 → 여름 잎: 공원 경계·숲·잔디 안에서 붉은·노란(채도 높은) 화소만 초록 쪽으로
+  function recolorSat(x, W, H, px) {
+    const mk = document.createElement('canvas'); mk.width = W; mk.height = H; const mx = mk.getContext('2d'); mx.fillStyle = '#fff';
+    const mpath = ring => { mx.beginPath(); ring.forEach((q, n) => { const p = px(q); n ? mx.lineTo(p[0], p[1]) : mx.moveTo(p[0], p[1]); }); mx.closePath(); mx.fill(); };
+    (o.rings || []).forEach(mpath); FE.filter(f => f.k === 'forest' || f.k === 'lawn').forEach(f => mpath(f.ring));
+    const im = x.getImageData(0, 0, W, H), d = im.data, md = mx.getImageData(0, 0, W, H).data;
+    for (let q = 0; q < d.length; q += 4) {
+      if (md[q] < 128) continue;
+      const r = d[q] / 255, g = d[q + 1] / 255, b = d[q + 2] / 255, mxv = Math.max(r, g, b), mnv = Math.min(r, g, b), V = mxv, C = mxv - mnv, S = V ? C / V : 0;
+      if (S < .3 || V < .12 || V > .88 || C === 0) continue;
+      let h = mxv === r ? ((g - b) / C) % 6 : mxv === g ? (b - r) / C + 2 : (r - g) / C + 4; h *= 60; if (h < 0) h += 360;
+      if (!(h < 62 || h > 335)) continue;
+      const w = Math.min(1, (S - .3) / .15), hh = (h > 300 ? h - 360 : h), H2 = 95 + (hh - 30) * .35, S2 = S * .6, V2 = V * .8;
+      const cc = V2 * S2, xx = cc * (1 - Math.abs((H2 / 60) % 2 - 1)), m0 = V2 - cc; let rr, gg, bb;
+      if (H2 < 120) { rr = xx; gg = cc; bb = 0; } else { rr = 0; gg = cc; bb = xx; }
+      d[q] = Math.round((r * (1 - w) + (rr + m0) * w) * 255); d[q + 1] = Math.round((g * (1 - w) + (gg + m0) * w) * 255); d[q + 2] = Math.round((b * (1 - w) + (bb + m0) * w) * 255);
+    }
+    x.putImageData(im, 0, 0);
   }
-  // 위성 타일 모자이크 → 지역 좌표(m) 사각형에 맞춘 캔버스. Esri World Imagery Wayback 릴리스 15045(여름, 잎 무성) · CORS 허용
-  const SAT_URL = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/15045/';
-  function satCanvas(x0, y0, x1, y1, Z, maxPx) {
+  function satPlan(sat) {
+    const W = sat.width, H = sat.height, k = W / GW, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const px = p => [(p[0] - gx0) * k, (gy1 - p[1]) * k], path = ring => { ring.forEach((q, n) => { const p = px(q); n ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); x.closePath(); };
+    x.drawImage(sat, 0, 0);
+    recolorSat(x, W, H, px);
+    x.strokeStyle = 'rgba(200,240,180,.28)'; x.lineWidth = 1.2 * k; x.beginPath(); (o.rings || []).forEach(path); x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return add(t);
+  }
+  // 위성 타일 모자이크 → 지역 좌표(m) 사각형에 맞춘 캔버스. Esri World Imagery Wayback(CORS 허용)
+  //  공원 둘레: 릴리스 44710(2022-06 판, 가을 촬영, z18 ≈ 0.5m/화소) — 단풍은 satPlan에서 여름 잎색으로 / 바깥 6km: 릴리스 15045(여름, z15)
+  const SAT_URL = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/';
+  function satCanvas(x0, y0, x1, y1, Z, maxPx, rel) {
     if (!o.toLL) return Promise.resolve(null);
     const N2 = 256 * Math.pow(2, Z), mx = lon => (lon + 180) / 360 * N2, my = lat => { const sn = Math.sin(lat * Math.PI / 180); return (.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * N2; };
     const a = o.toLL(x0, y1), b = o.toLL(x1, y0), X0 = mx(a[0]), Y0 = my(a[1]), X1 = mx(b[0]), Y1 = my(b[1]);
     const tx0 = Math.floor(X0 / 256), tx1 = Math.floor(X1 / 256), ty0 = Math.floor(Y0 / 256), ty1 = Math.floor(Y1 / 256);
     const mos = document.createElement('canvas'); mos.width = (tx1 - tx0 + 1) * 256; mos.height = (ty1 - ty0 + 1) * 256; const mc = mos.getContext('2d');
     const jobs = [];
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { mc.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); ok(1); }; im.onerror = () => ok(0); im.src = SAT_URL + Z + '/' + ty + '/' + tx; }));
-    return Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(() => ok(null), 25000))]).then(r => {
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { mc.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); ok(1); }; im.onerror = () => ok(0); im.src = SAT_URL + rel + '/' + Z + '/' + ty + '/' + tx; }));
+    return Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(() => ok(null), 45000))]).then(r => {
       if (!r || r.filter(Boolean).length < r.length * .8) return null;
       const w = Math.min(maxPx, Math.round(X1 - X0)), h = Math.round(w * (Y1 - Y0) / (X1 - X0)), out = document.createElement('canvas'); out.width = w; out.height = h;
       out.getContext('2d').drawImage(mos, X0 - tx0 * 256, Y0 - ty0 * 256, X1 - X0, Y1 - Y0, 0, 0, w, h);
@@ -1645,10 +1662,22 @@ export async function openTwin(o) {
   };
   const ground = layer(new THREE.Mesh(add(new THREE.PlaneGeometry(GW, GH)), gmat), -2); ground.rotation.x = -Math.PI / 2; ground.position.set(gx0 + GW / 2, 0, -(gy0 + GH / 2));
   {
-    satCanvas(gx0, gy0, gx1, gy1, 17, o.low ? 2048 : 4096).then(sc => { if (!sc || disposed) return; const old = gmat.map; gmat.map = planTex(sc); DET.value = .2; gmat.needsUpdate = true; if (old) old.dispose(); dirty = true; window.__twinSat = 1; });
+    satCanvas(gx0, gy0, gx1, gy1, o.low ? 17 : 18, o.low ? 4096 : Math.min(8192, renderer.capabilities.maxTextureSize), o.low ? 15045 : 44710).then(sc => { if (!sc || disposed) return; const old = gmat.map; gmat.map = planTex(sc); DET.value = .2; gmat.needsUpdate = true; if (old) old.dispose(); dirty = true; window.__twinSat = 1; });
     const OX = (gx0 + gx1) / 2, OY = (gy0 + gy1) / 2, OR = 3200;
-    satCanvas(OX - OR, OY - OR, OX + OR, OY + OR, 15, 2048).then(sc => { if (!sc || disposed) return; const t = add(new THREE.CanvasTexture(sc)); t.colorSpace = THREE.SRGBColorSpace;
+    satCanvas(OX - OR, OY - OR, OX + OR, OY + OR, 15, 2048, 15045).then(sc => { if (!sc || disposed) return; const t = add(new THREE.CanvasTexture(sc)); t.colorSpace = THREE.SRGBColorSpace;
       const m = layer(new THREE.Mesh(add(new THREE.PlaneGeometry(2 * OR, 2 * OR)), std(0xffffff, { map: t, roughness: 1 })), -2.5); m.rotation.x = -Math.PI / 2; m.position.set(OX, -.02, -OY); outer.material.color.set(0x6b7064); dirty = true; });
+  }
+  const HDP = {};
+  function hdPatch(h) {
+    if (o.low || !h || HDP[h.id]) return; HDP[h.id] = 1; const R = 210, X0 = h.x - R, Y1 = h.y + R;
+    satCanvas(h.x - R, h.y - R, h.x + R, h.y + R, 19, 2048, 44710).then(sc => {
+      if (!sc || disposed) return; const W = sc.width, H = sc.height, k = W / (2 * R), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      x.drawImage(sc, 0, 0); recolorSat(x, W, H, p => [(p[0] - X0) * k, (Y1 - p[1]) * k]);
+      x.globalCompositeOperation = 'destination-in'; const F = .16;
+      [[0, 0, W, 0], [0, 0, 0, H]].forEach(([ax, ay, bx, by]) => { const g = x.createLinearGradient(ax, ay, bx, by); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(F, '#000'); g.addColorStop(1 - F, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); });
+      const t = add(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const m = layer(new THREE.Mesh(add(new THREE.PlaneGeometry(2 * R, 2 * R)), std(0xffffff, { map: t, roughness: 1, transparent: true })), -1.9); m.rotation.x = -Math.PI / 2; m.position.set(h.x, .01, -h.y); dirty = true;
+    });
   }
   const waterMat = std(0x2b5362, { roughness: .07, metalness: 0, envMapIntensity: 1.3 });
   FE.filter(f => f.k === 'water').map(f => f.ring).concat(CWATER).forEach(r => { const m = layer(new THREE.Mesh(add(new THREE.ShapeGeometry(new THREE.Shape(r.map(p => new THREE.Vector2(p[0], p[1]))))), waterMat), -1); m.rotation.x = -Math.PI / 2; m.position.y = .02; });
@@ -1764,12 +1793,22 @@ export async function openTwin(o) {
   const plank = add(canvasTex(128, 128, (x, w, h) => { for (let i = 0; i < 8; i++) { const l = 52 + (i * 37 % 11); x.fillStyle = 'hsl(28,' + (38 + i % 3 * 4) + '%,' + l + '%)'; x.fillRect(0, i * 16, w, 15); x.fillStyle = 'rgba(40,24,10,.5)'; x.fillRect(0, i * 16 + 15, w, 1); x.fillRect((i * 53) % w, i * 16, 1, 15); } }));
   plank.repeat.set(1 / 2.4, 1 / 2.4);
   const MT = { wood: std(0x9b6b43, { roughness: .7 }), metal: std(0x4f5457, { metalness: .6, roughness: .4 }), steel: std(0xc9cdd0, { metalness: .7, roughness: .35 }), fabric: std(0xf3f0e8, { side: THREE.DoubleSide, roughness: .9 }),
-    concrete: std(0xbab4a8, { roughness: .95 }), deck: std(0xffffff, { map: plank, roughness: .8 }), lawn: std(0x6e9f45, { roughness: 1 }), white: std(0xeceae4), dark: std(0x3b3f42), soil: std(0x5b4636, { roughness: 1 }),
-    red: std(0xd34d4d), yellow: std(0xf0c24b), purple: std(0x9c6ad0), pink: std(0xf08ab4), screen: std(0x111518, { emissive: 0x2fd39a, emissiveIntensity: .9 }) };
-  const FLAT = c => std(c, { roughness: 1, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // 바닥 레이어: 깊이 안 씀 → 겹침은 renderOrder로(지직거림 방지)
-  const MEADOW = FLAT(0x86ad55), FLOORG = FLAT(0x5f8c40), GRAVF = FLAT(0x9c968a), WATF = std(0x4d7f8f, { roughness: .12, metalness: .3, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), PATHF = FLAT(0xcbbf9f), DECKF = FLAT(0x8f7f69), SANDF = FLAT(0xd9caa0), DECKS = std(0xab9474, { roughness: .85, side: THREE.DoubleSide }), DECKE = std(0x5e5246, { roughness: .9, side: THREE.DoubleSide });
-  const BLUEF = std(0x7d8fe0), TAN = std(0xb9b46e, { roughness: 1 }), TAN2 = std(0xcdb983, { roughness: 1 }), FOLI = std(0x6a9643, { roughness: 1 }), FOLI2 = std(0x587f3a, { roughness: 1 }), CORTEN = std(0x7d4528, { roughness: .8, metalness: .2 }), SHR2 = std(0x5f8f3f, { roughness: 1 }), SHR3 = std(0x3f6b32, { roughness: 1 }), CONE = add(new THREE.ConeGeometry(.16, 1, 5));
-  const blobGeo = (r, seed, sx, sz) => { const rr = rngOf(seed), p1 = rr() * 6.28, p2 = rr() * 6.28, a1 = .12 + rr() * .1, a2 = .05 + rr() * .07, sh = new THREE.Shape(); for (let i = 0; i <= 56; i++) { const t = i / 56 * 6.2832, k = r * (1 + a1 * Math.sin(3 * t + p1) + a2 * Math.sin(5 * t + p2)), x = Math.cos(t) * k * (sx || 1), z = Math.sin(t) * k * (sz || 1); if (i) sh.lineTo(x, z); else sh.moveTo(x, z); } const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; };
+    concrete: std(0xbab4a8, { roughness: .95 }), deck: std(0xffffff, { map: plank, roughness: .8 }), lawn: std(0x5d7f3c, { roughness: 1 }), white: std(0xeceae4), dark: std(0x3b3f42), soil: std(0x5b4636, { roughness: 1 }),
+    red: std(0xb8473f), yellow: std(0xe0b54a), purple: std(0x8763b4), pink: std(0xd987a6), screen: std(0x111518, { emissive: 0x2fd39a, emissiveIntensity: .9 }) };
+  const FLAT = (c, grain) => { const m = std(c, { roughness: 1, side: THREE.DoubleSide, depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    // 바닥 결: 월드 좌표로 고운 결(1.6m)·큰 얼룩(14m) + 가장자리 알파(fade: blobGeo 테두리만 1 — 속성이 없는 다른 모양은 0으로 읽혀 불투명 그대로)
+    m.onBeforeCompile = sh => { sh.uniforms.uDetail = { value: detail }; sh.uniforms.uGr = { value: grain == null ? 1 : grain };
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float fade;\nvarying vec2 vWp; varying float vEd;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWp = (modelMatrix * vec4(transformed, 1.0)).xz; vEd = 1.0 - fade;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D uDetail; uniform float uGr; varying vec2 vWp; varying float vEd;\nvoid main() {')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  float g1 = texture2D(uDetail, vWp / 1.6).r, g2 = texture2D(uDetail, vWp / 14.0).g, g3 = texture2D(uDetail, vWp / 4.3 + .37).r;\n  diffuseColor.rgb *= mix(1.0, (.55 + .9 * g1) * (.7 + .6 * g2) * (.85 + .3 * g3), uGr);\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.0, .82), uGr * smoothstep(.55, .8, g2) * .5);\n  diffuseColor.a *= smoothstep(0.0, .35, vEd + (g1 - .5) * .25);'); };
+    return m; };   // 바닥 레이어: 깊이 안 씀 → 겹침은 renderOrder로(지직거림 방지)
+  const MEADOW = FLAT(0x6e8c42), FLOORG = FLAT(0x4c6a34), GRAVF = FLAT(0x948f84, .5), WATF = std(0x4d7f8f, { roughness: .12, metalness: .3, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), PATHF = FLAT(0xbfb497, .45), DECKF = FLAT(0x8f7f69, .3), SANDF = FLAT(0xcdbf98, .5), DECKS = std(0xab9474, { roughness: .85, side: THREE.DoubleSide }), DECKE = std(0x5e5246, { roughness: .9, side: THREE.DoubleSide });
+  const BLUEF = std(0x7486c8), TAN = std(0xb9b46e, { roughness: 1 }), TAN2 = std(0xcdb983, { roughness: 1 }), FOLI = std(0x557a37, { roughness: 1 }), FOLI2 = std(0x466a30, { roughness: 1 }), CORTEN = std(0x7d4528, { roughness: .8, metalness: .2 }), SHR2 = std(0x4d7536, { roughness: 1 }), SHR3 = std(0x34592b, { roughness: 1 }), CONE = add(new THREE.ConeGeometry(.16, 1, 5));
+  const blobGeo = (r, seed, sx, sz) => { const rr = rngOf(seed), p1 = rr() * 6.28, p2 = rr() * 6.28, a1 = .12 + rr() * .1, a2 = .05 + rr() * .07, N = 56, pos = [0, 0, 0], ed = [1], idx = [];
+    const RG = [[.72, 1], [1.12, 0]];   // 안쪽 72%까지 불투명, 바깥 112%까지 흐려지며 사진에 스밈
+    for (let ring = 0; ring < 2; ring++) for (let i = 0; i < N; i++) { const t = i / N * 6.2832, k = r * RG[ring][0] * (1 + a1 * Math.sin(3 * t + p1) + a2 * Math.sin(5 * t + p2)); pos.push(Math.cos(t) * k * (sx || 1), 0, -Math.sin(t) * k * (sz || 1)); ed.push(RG[ring][1]); }
+    for (let i = 0; i < N; i++) { const a = 1 + i, b = 1 + (i + 1) % N, c = 1 + N + i, d = 1 + N + (i + 1) % N; idx.push(0, b, a, a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fade', new THREE.Float32BufferAttribute(ed.map(v => 1 - v), 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ed.flatMap(() => [0, 1, 0]), 3)); g.setIndex(idx); return g; };
   const flatM = (geo, mat, y, ro) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; m.renderOrder = ro || 2; return m; };
   // 곡선 띠(길·물길): 점 목록(평면 x,y) → 부드러운 곡선을 따라 폭 w의 평평한 띠
   function ribbonMesh(P, w, mat, y, ro) { const c = new THREE.CatmullRomCurve3(P.map(q => new THREE.Vector3(q[0], 0, -q[1])), false, 'centripetal'), n = Math.max(8, Math.round(c.getLength() / 1.2)), pos = [], idx = []; for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), tg = c.getTangentAt(i / n), l = Math.hypot(tg.x, tg.z) || 1, nx = -tg.z / l, nz = tg.x / l; pos.push(p.x + nx * w / 2, y, p.z + nz * w / 2, p.x - nx * w / 2, y, p.z - nz * w / 2); if (i) { const b = (i - 1) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = ro || 3; return m; }
@@ -1780,7 +1819,7 @@ export async function openTwin(o) {
   const FERN = std(0x4e7d36, { roughness: 1 }), FERN2 = std(0x6b9a48, { roughness: 1 });
   function ferns(g, cx, cz, rad, n, seed) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, k = .7 + r() * .5; for (let j = 0; j < 6; j++) { const ang = j / 6 * 6.2832 + r() * .4, fr = pt(SPH, j % 2 ? FERN : FERN2, .75 * k, .09, .2 * k, x + Math.cos(ang) * .45 * k, .22 + r() * .1, z - Math.sin(ang) * .45 * k, ang); g.add(fr); } } }
   function shrubs(g, cx, cz, n, seed, spread) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const k = .55 + r() * .7, a = r() * 6.2832, d = r() * (spread || 1.6); g.add(pt(SPH, [SHRUB, SHR2, SHR3][i % 3], k * 1.2, k * .85, k * 1.1, cx + Math.cos(a) * d, k * .6, cz + Math.sin(a) * d)); } }
-  const PAVEL = std(0xd9ceb6, { roughness: .95 }), GRAVEL = std(0x9a9a92, { roughness: 1 }), RAINW = std(0x6f9fb8, { roughness: .3, metalness: .1 }), SAND = std(0xe2d2a4, { roughness: 1 }), SHRUB = std(0x4f7d3a, { roughness: 1 });
+  const PAVEL = std(0xd9ceb6, { roughness: .95 }), GRAVEL = std(0x9a9a92, { roughness: 1 }), RAINW = std(0x6f9fb8, { roughness: .3, metalness: .1 }), SAND = std(0xe2d2a4, { roughness: 1 }), SHRUB = std(0x426a31, { roughness: 1 });
   const MIST = std(0xeef8ff, { transparent: true, opacity: .2, depthWrite: false });
   const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .36, .26), { roughness: .92, vertexColors: true });
   const TREE_V = [TREE_MAT, std(new THREE.Color().setHSL(.24, .3, .22), { roughness: .92, vertexColors: true }), std(new THREE.Color().setHSL(.30, .38, .29), { roughness: .92, vertexColors: true })];
@@ -1853,6 +1892,7 @@ export async function openTwin(o) {
   let hour = o.hour >= 7 && o.hour <= 19 ? o.hour : 14, scn = SCN.crowd, items = [], last = null;
   const hubOf = id => hubs.find(h => h.id === id);
   let sel = hubOf(o.hub.id) || hubs[0];
+  if (!o.headless) setTimeout(() => hdPatch(sel), 0);
   if (o.auto) { const lo = hubs.filter(h => h.n >= 5).sort((a, b) => a.pct - b.pct)[0]; if (lo) sel = lo; }
   // 구청 검토 화면(?review=거점id): 팀원 화면 틀 — 오른쪽 위 A·B·C, 누르면 왼쪽 자세히 창 + 3D 현황/대안 적용 분할
   const REVIEW = !!o.review; let picked = null;
@@ -2440,7 +2480,7 @@ export async function openTwin(o) {
     pl.cells.forEach((i, j) => { out[i] = S0[i] + r.sc[j] - b.sc[j]; }); return out;
   }
   function selectHub(id, flyDur) {
-    const h = hubOf(id); if (!h) return; sel = h; labelsHTML(); lowHTML(); labDirty = true; if (REVIEW && o.onHub) o.onHub(h.id);
+    const h = hubOf(id); if (!h) return; sel = h; hdPatch(h); labelsHTML(); lowHTML(); labDirty = true; if (REVIEW && o.onHub) o.onHub(h.id);
     if (!(h.id in SETS)) { panelHTML(); setTimeout(() => { planFor(h); if (sel === h) { showPlan(); lowHTML(); if (flyDur) flyTo(planView(h), flyDur); } }, 30); }
     else { showPlan(); lowHTML(); if (flyDur) flyTo(planView(h), flyDur); }
   }
