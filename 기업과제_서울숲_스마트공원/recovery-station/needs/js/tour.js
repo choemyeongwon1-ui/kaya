@@ -317,8 +317,8 @@ const SEASON_IMAGERY = {
 function seasonImagery() {
   const q = new URLSearchParams(location.search).get('season');
   if (SEASON_IMAGERY[q]) return SEASON_IMAGERY[q];
-  const m = new Date().getMonth() + 1;
-  return SEASON_IMAGERY[m < 3 || m === 12 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn'];
+  // 지도는 늘 푸릇푸릇하게: 계절과 상관없이 여름 위성 사진(겨울 사진은 잎이 다 져서 갈색). 계절별 사진은 ?season= 으로만
+  return SEASON_IMAGERY.summer;
 }
 
 function makeMap() {
@@ -1592,9 +1592,9 @@ function gardenList() {
   const inSeason = g => g.months === 'all' || (Array.isArray(g.months) && g.months.includes(month));
   const fresh = (app.news ?? []).filter(n => n.kind === 'garden' && n.place && (!n.from || n.from <= today) && (!n.to || today <= n.to))
     .map(n => ({ id: n.id, name: n.title, place: n.place, text: n.text, fresh: true, season: true }));
-  const items = (app.gardens?.items ?? []).filter(g => g.place && g.sure !== false).map(g => ({ ...g, season: inSeason(g), next: Array.isArray(g.months) ? (g.months.find(m => m > month) ?? g.months[0]) : null }));
+  const items = (app.gardens?.items ?? []).filter(g => g.place && (g.sure !== false || g.gardens?.length)).map(g => ({ ...g, season: inSeason(g), next: Array.isArray(g.months) ? (g.months.find(m => m > month) ?? g.months[0]) : null }));
   // 박람회 정원: 배치도로 어림한 자리(lat/lon)가 있으면 정원 하나하나를 지도 점으로, 없는 것만 지점 묶음으로 남김
-  const own = Object.values(app.expo ?? {}).filter(x => x.remains === '남음' && x.remains_sure && Number.isFinite(x.lat) && Number.isFinite(x.lon))
+  const own = Object.values(app.expo ?? {}).filter(x => x.remains === '남음' && Number.isFinite(x.lat) && Number.isFinite(x.lon))
     .map(x => ({ ...x, pos: [x.lat, x.lon], expo: true, season: true, spot: app.model.hubById[x.place]?.name ?? null }));
   const placed = new Set(own.map(x => x.id));
   const rest = items.map(g => g.gardens ? { ...g, gardens: g.gardens.filter(id => !placed.has(id)) } : g).filter(g => !g.gardens || g.gardens.length);
@@ -1625,7 +1625,7 @@ function gardenUnits(gs) {
   for (const g of [...gs].sort((a, b) => (a.dest - b.dest) || (a.at - b.at))) {
     const ids = g.gardens ?? null;
     if (!ids) { out.push({ ...g, spot: g.spot ?? g.hub?.name }); continue; }
-    for (const id of ids) { const x = app.expo?.[id]; if (x && x.remains === '남음' && x.remains_sure) out.push({ ...x, hub: g.hub, at: g.at, dest: g.dest, season: true, expo: true, spot: g.hub?.name }); }
+    for (const id of ids) { const x = app.expo?.[id]; if (x && x.remains === '남음') out.push({ ...x, hub: g.hub, at: g.at, dest: g.dest, season: true, expo: true, spot: g.hub?.name }); }
   }
   return out;
 }

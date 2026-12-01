@@ -18,7 +18,7 @@ html,body.tour-body{margin:0;height:100%;overflow:hidden;background:var(--bg);co
 .tr-map{position:absolute;inset:0;background:var(--bg)}
 .tr-map.leaflet-container{background:var(--bg)}
 .tr-sat{transition:opacity 1.2s ease}
-.tr-sat img{filter:brightness(.92) saturate(1.2) contrast(1.05);transition:filter 1.4s ease}
+.tr-sat img{filter:brightness(1.12) saturate(1.5) contrast(1.03);transition:filter 1.4s ease}
 .tr-map.tr-arrived .tr-sat img{filter:brightness(.68) saturate(1.05) contrast(1.08)}
 .tr-map.tr-mapmode .tr-sat{opacity:0 !important}   /* Leaflet이 넣는 인라인 opacity:1을 이기도록 */
 .tr-map:not(.tr-mapmode) .tr-fade{display:none}
@@ -26,7 +26,7 @@ html,body.tour-body{margin:0;height:100%;overflow:hidden;background:var(--bg);co
 .tr-map .leaflet-control-attribution a{color:var(--ink-2)}
 @media(max-width:899px){.tr-map .leaflet-bottom.leaflet-right{bottom:auto;top:110px}.tr-map .leaflet-control-attribution{max-width:58vw;border-radius:8px 0 0 8px;line-height:1.2;font-size:8px;padding:1px 6px}}   /* 폰에선 아래 패널에 가려지지 않게 지도 출처를 오른쪽 위(위치 버튼 아래)로 */
 .tr-vignette{position:absolute;inset:0;z-index:500;pointer-events:none;
-  background:radial-gradient(110% 85% at 38% 48%,transparent 50%,rgba(2,6,4,.6) 100%),linear-gradient(180deg,rgba(2,6,4,.45),transparent 18%)}
+  background:radial-gradient(110% 85% at 38% 48%,transparent 55%,rgba(2,6,4,.38) 100%),linear-gradient(180deg,rgba(2,6,4,.3),transparent 16%)}
 
 /* ── 위쪽 막대 ── */
 .tr-top{position:absolute;top:0;left:0;right:0;z-index:1150;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;pointer-events:none;
