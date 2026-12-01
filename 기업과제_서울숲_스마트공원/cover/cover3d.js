@@ -302,7 +302,7 @@
         var im = new Image(); im.crossOrigin = 'anonymous';
         im.onload = function () { cx.drawImage(im, (tx - tx0) * 256, (ty - ty0) * 256); step(); };
         im.onerror = step;
-        im.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + Z + '/' + ty + '/' + tx;
+        im.src = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/15045/' + Z + '/' + ty + '/' + tx;   // 여름(잎 무성) 사진 — 최신 사진은 겨울이라 갈색
       })(tx, ty);
       function step() { got++; pct.sat = got / total; upd(); if (got >= total) end(); }
       setTimeout(end, 12000);
@@ -335,9 +335,9 @@
     scene.fog = new T.Fog(0x0a0e1a, 2200, 6500);
     var camera = new T.PerspectiveCamera(32, W / H, 10, 20000);
 
-    // 해 질 녘 빛: 푸른 하늘빛 + 낮게 깔린 서늘한 빛
-    scene.add(new T.HemisphereLight(0xa9bbff, 0x222838, 1.05));
-    var moon = new T.DirectionalLight(0xc4ceff, 1.9);
+    // 푸릇한 늦은 오후 빛: 맑은 하늘빛 + 초록 반사광, 따뜻한 햇빛
+    scene.add(new T.HemisphereLight(0xdcecff, 0x2d4a32, 1.2));
+    var moon = new T.DirectionalLight(0xfff0d6, 2.15);
     moon.position.set(-1800, 1900, 1100); moon.castShadow = true;
     moon.shadow.mapSize.set(2048, 2048); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
     var sc = moon.shadow.camera; sc.left = -2400; sc.right = 2400; sc.top = 2400; sc.bottom = -2400; sc.near = 100; sc.far = 7000;
@@ -353,7 +353,7 @@
     var base = new T.Mesh(new T.PlaneGeometry(30000, 30000), new T.MeshStandardMaterial({ color: 0x14181f, roughness: 1 }));
     base.rotation.x = -Math.PI / 2; base.position.y = -0.5; base.receiveShadow = true; scene.add(base);
     if (satTex) {
-      var gm = new T.Mesh(new T.PlaneGeometry(box.w, box.h), new T.MeshStandardMaterial({ map: satTex, roughness: 1, color: 0xd8dcea }));
+      var gm = new T.Mesh(new T.PlaneGeometry(box.w, box.h), new T.MeshStandardMaterial({ map: satTex, roughness: 1, color: 0xf4fff2 }));
       gm.rotation.x = -Math.PI / 2; gm.position.set(box.x + box.w / 2, 0, -(box.y + box.h / 2)); gm.receiveShadow = true; scene.add(gm);
       // 사진 가장자리를 어둠으로 부드럽게
       gm.material.onBeforeCompile = function (s) {
@@ -485,7 +485,7 @@
         if (inPark(x, y)) { trees.push([x, y, 4 + rnd() * 4]); add++; }
       }
       var tm = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ roughness: .95 }), trees.length);
-      var greens = [0x1f3a2a, 0x2a4a33, 0x18301f, 0x34573a, 0x223f2c, 0x2e3b26].map(function (c) { return new T.Color(c); });
+      var greens = [0x3f8a45, 0x4f9a4c, 0x2f7438, 0x62a852, 0x468a3f, 0x37763a].map(function (c) { return new T.Color(c); });
       trees.forEach(function (t, i) {
         tmp.position.set(t[0], t[2] * 1.15, -t[1]); tmp.rotation.set(0, rnd() * 6, 0); tmp.scale.set(t[2], t[2] * 1.2, t[2]); tmp.updateMatrix();
         tm.setMatrixAt(i, tmp.matrix); tm.setColorAt(i, greens[i % greens.length]);
