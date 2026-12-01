@@ -451,6 +451,40 @@ function treeGeo(kind, hi) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
+// 덤불(높이 약 1.3m, 바닥 y=0): 잎 카드 34장을 납작한 타원체에, 정점 색 = 위·바깥 밝게
+function bushGeo(low) {
+  const pos = [], nor = [], col = [], uv = []; let sd = low ? 77 : 71; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const U = new THREE.Vector3(), V = new THREE.Vector3(), N = new THREE.Vector3(), T = new THREE.Vector3();
+  const n = low ? 22 : 34, cy = low ? .32 : .62, ry = low ? .3 : .6;
+  for (let k = 0; k < n; k++) {
+    let dx = r() * 2 - 1, dy = r() * 2 - 1, dz = r() * 2 - 1; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy = Math.abs(dy / l) * (r() < .8 ? 1 : -.4); dz /= l;
+    const rf = .45 + .55 * Math.sqrt(r()), x = dx * rf, y = cy + dy * ry * rf, z = dz * rf, sz = (low ? .5 : .62) + r() * .35, c = .5 + .4 * clamp01(y / (cy + ry)) + .2 * (rf - .45) + (r() - .5) * .08;
+    N.set(dx, dy * .8 + .3, dz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize().addScaledVector(N, .5).normalize(); U.crossVectors(T, N).normalize(); V.crossVectors(T, U).normalize(); const h = sz / 2;
+    const Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, u, v]) => [x + (U.x * a + V.x * b) * h, Math.max(.02, y + (U.y * a + V.y * b) * h), z + (U.z * a + V.z * b) * h, u, v]);
+    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(q => { const P = Q[q]; pos.push(P[0], P[1], P[2]); nor.push(N.x, N.y, N.z); col.push(c, c, c); uv.push(P[3], P[4]); }));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+// 고사리 잎 텍스처: 가운데 줄기 + 양쪽으로 짧아지는 작은 잎(깃꼴), 알파
+let _fern = null;
+function fernTex() {
+  if (_fern) return _fern; const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.strokeStyle = 'hsl(95,30%,55%)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(32, H); x.lineTo(32, 6); x.stroke();
+  for (let y = H - 14; y > 8; y -= 7) { const t = y / H, L = 4 + 26 * Math.sin(Math.PI * Math.min(1, t * 1.1)) * (t > .1 ? 1 : t * 10); [-1, 1].forEach(sn => { x.fillStyle = 'hsl(' + (88 + (y * 7) % 18) + ',' + (34 + (y * 3) % 14) + '%,' + (62 + (y * 5) % 22) + '%)'; x.beginPath(); x.ellipse(32 + sn * L / 2, y - 3, L / 2, 2.6, sn * -.35, 0, 6.2832); x.fill(); }); }
+  _fern = new THREE.CanvasTexture(c); _fern.colorSpace = THREE.SRGBColorSpace; return _fern;
+}
+// 고사리 포기: 잎 9장이 가운데서 사방으로 휘어 뻗음(잎마다 3마디로 꺾어 아치 모양)
+function fernGeo() {
+  const pos = [], nor = [], uv = [], idx = []; let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; let v0 = 0;
+  for (let f = 0; f < 9; f++) {
+    const a = f / 9 * 6.2832 + r() * .5, L = .75 + r() * .35, w = .17 + r() * .05, ca = Math.cos(a), sa = Math.sin(a), up = .55 + r() * .35;
+    for (let s = 0; s <= 3; s++) { const t = s / 3, d = L * t, h = Math.sin(t * Math.PI * .8) * up * L * .6 + .03, cx = ca * d, cz = -sa * d;
+      [-1, 1].forEach(sn => { pos.push(cx + sa * w * sn, h, cz + ca * w * sn); nor.push(0, 1, 0); uv.push(sn < 0 ? 0 : 1, t); }); }
+    for (let s = 0; s < 3; s++) { const b = v0 + s * 2; idx.push(b, b + 1, b + 3, b, b + 3, b + 2, b, b + 3, b + 1, b, b + 2, b + 3); }
+    v0 += 8;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
 // 대형 차양(그늘막) 막(8×8m): 모서리 높이를 엇갈리게(4.6·3.4m) + 가운데 처짐
 function sailGeo() {
   const g = new THREE.PlaneGeometry(8, 8, 12, 12); g.rotateX(-Math.PI / 2); const p = g.attributes.position;
@@ -1864,7 +1898,7 @@ export async function openTwin(o) {
       sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D uDetail; uniform float uGr; varying vec2 vWp; varying float vEd;\nvoid main() {')
         .replace('#include <color_fragment>', '#include <color_fragment>\n  float g1 = texture2D(uDetail, vWp / 1.6).r, g2 = texture2D(uDetail, vWp / 14.0).g, g3 = texture2D(uDetail, vWp / 4.3 + .37).r;\n  diffuseColor.rgb *= mix(1.0, (.55 + .9 * g1) * (.7 + .6 * g2) * (.85 + .3 * g3), uGr);\n  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.0, .82), uGr * smoothstep(.55, .8, g2) * .5);\n  diffuseColor.a *= smoothstep(0.0, .35, vEd + (g1 - .5) * .25);'); };
     return m; };   // 바닥 레이어: 깊이 안 씀 → 겹침은 renderOrder로(지직거림 방지)
-  const MEADOW = FLAT(0x6e8c42), FLOORG = FLAT(0x4c6a34), GRAVF = FLAT(0x948f84, .5), WATF = std(0x4d7f8f, { roughness: .12, metalness: .3, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), PATHF = FLAT(0xbfb497, .45), DECKF = FLAT(0x8f7f69, .3), SANDF = FLAT(0xcdbf98, .5), DECKS = std(0xab9474, { roughness: .85, side: THREE.DoubleSide }), DECKE = std(0x5e5246, { roughness: .9, side: THREE.DoubleSide });
+  const VERGE = FLAT(0x5f6b40, 1), CURB = FLAT(0x8b867a, .3), MEADOW = FLAT(0x6e8c42), FLOORG = FLAT(0x4c6a34), GRAVF = FLAT(0x948f84, .5), WATF = std(0x4d7f8f, { roughness: .12, metalness: .3, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), PATHF = FLAT(0xbfb497, .45), DECKF = FLAT(0x8f7f69, .3), SANDF = FLAT(0xcdbf98, .5), DECKS = std(0xab9474, { roughness: .85, side: THREE.DoubleSide }), DECKE = std(0x5e5246, { roughness: .9, side: THREE.DoubleSide });
   const BLUEF = std(0x7486c8), TAN = std(0xb9b46e, { roughness: 1 }), TAN2 = std(0xcdb983, { roughness: 1 }), FOLI = std(0x557a37, { roughness: 1 }), FOLI2 = std(0x466a30, { roughness: 1 }), CORTEN = std(0x7d4528, { roughness: .8, metalness: .2 }), SHR2 = std(0x4d7536, { roughness: 1 }), SHR3 = std(0x34592b, { roughness: 1 }), CONE = add(new THREE.ConeGeometry(.16, 1, 5));
   const blobGeo = (r, seed, sx, sz) => { const rr = rngOf(seed), p1 = rr() * 6.28, p2 = rr() * 6.28, a1 = .12 + rr() * .1, a2 = .05 + rr() * .07, N = 56, pos = [0, 0, 0], ed = [1], idx = [];
     const RG = [[.72, 1], [1.12, 0]];   // 안쪽 72%까지 불투명, 바깥 112%까지 흐려지며 사진에 스밈
@@ -1873,14 +1907,17 @@ export async function openTwin(o) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fade', new THREE.Float32BufferAttribute(ed.map(v => 1 - v), 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(ed.flatMap(() => [0, 1, 0]), 3)); g.setIndex(idx); return g; };
   const flatM = (geo, mat, y, ro) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.receiveShadow = true; m.renderOrder = ro || 2; return m; };
   // 곡선 띠(길·물길): 점 목록(평면 x,y) → 부드러운 곡선을 따라 폭 w의 평평한 띠
-  function ribbonMesh(P, w, mat, y, ro) { const c = new THREE.CatmullRomCurve3(P.map(q => new THREE.Vector3(q[0], 0, -q[1])), false, 'centripetal'), n = Math.max(8, Math.round(c.getLength() / 1.2)), pos = [], idx = []; for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), tg = c.getTangentAt(i / n), l = Math.hypot(tg.x, tg.z) || 1, nx = -tg.z / l, nz = tg.x / l; pos.push(p.x + nx * w / 2, y, p.z + nz * w / 2, p.x - nx * w / 2, y, p.z - nz * w / 2); if (i) { const b = (i - 1) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = ro || 3; return m; }
+  function ribbonMesh(P, w, mat, y, ro, fe) { const c = new THREE.CatmullRomCurve3(P.map(q => new THREE.Vector3(q[0], 0, -q[1])), false, 'centripetal'), n = Math.max(8, Math.round(c.getLength() / 1.2)), pos = [], fd = [], idx = [], X = fe ? [-w / 2 - fe, -w / 2, w / 2, w / 2 + fe] : [-w / 2, w / 2], F = fe ? [1, 0, 0, 1] : [0, 0], K = X.length;
+    for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), tg = c.getTangentAt(i / n), l = Math.hypot(tg.x, tg.z) || 1, nx = -tg.z / l, nz = tg.x / l; X.forEach((o2, k) => { const wob = fe && (k === 0 || k === K - 1) ? 1 + .35 * Math.sin(i * 1.7 + k * 2.1) * Math.sin(i * .53 + k) : 1; pos.push(p.x - nx * o2 * wob, y, p.z - nz * o2 * wob); fd.push(F[k]); });
+      if (i) for (let k = 0; k < K - 1; k++) { const b = (i - 1) * K + k, d = i * K + k; idx.push(b, d, b + 1, b + 1, d, d + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fade', new THREE.Float32BufferAttribute(fd, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = ro || 3; return m; }
   // 꽃 무리(드리프트): 한 색을 덩어리로 — 자연주의 식재처럼
-  function drift(g, cx, cz, rad, n, mat, seed, sz) { const r = rngOf(seed), nf = Math.max(3, Math.round(rad * 2.6)); for (let i = 0; i < nf; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad * .9, k = rad * (.32 + r() * .22); g.add(pt(SPH, i % 2 ? FOLI : FOLI2, k * 1.3, .26 + r() * .14, k, cx + Math.cos(a) * d * 1.3, .14, cz + Math.sin(a) * d)); }
+  function drift(g, cx, cz, rad, n, mat, seed, sz) { const r = rngOf(seed), nf = Math.max(3, Math.round(rad * 2.6)); for (let i = 0; i < nf; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad * .9, k = rad * (.32 + r() * .22); g.add(pt(BUSHL, BFO[i % 2], k * 1.3, (.26 + r() * .14) * 1.6, k, cx + Math.cos(a) * d * 1.3, 0, cz + Math.sin(a) * d, r() * 6.2832)); }
     const m = Math.round(n * 1.7); for (let i = 0; i < m; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad, k = (sz || .24) * .62 * (.7 + r() * .6); g.add(pt(SPH, mat, k, k * .8, k, cx + Math.cos(a) * d * 1.3, .3 + r() * .22, cz + Math.sin(a) * d)); } }
-  function tufts(g, cx, cz, rad, n, seed) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad, h = .6 + r() * .7, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; for (let b = 0; b < 3; b++) { const c = pt(CONE, b ? TAN : TAN2, .7, h * (.8 + b * .12), .7, x + (b - 1) * .12, h * .45, z + (b % 2) * .1); c.rotation.z = (b - 1) * .18; g.add(c); } } }
-  const FERN = std(0x4e7d36, { roughness: 1 }), FERN2 = std(0x6b9a48, { roughness: 1 });
-  function ferns(g, cx, cz, rad, n, seed) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, k = .7 + r() * .5; for (let j = 0; j < 6; j++) { const ang = j / 6 * 6.2832 + r() * .4, fr = pt(SPH, j % 2 ? FERN : FERN2, .75 * k, .09, .2 * k, x + Math.cos(ang) * .45 * k, .22 + r() * .1, z - Math.sin(ang) * .45 * k, ang); g.add(fr); } } }
-  function shrubs(g, cx, cz, n, seed, spread) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const k = .55 + r() * .7, a = r() * 6.2832, d = r() * (spread || 1.6); g.add(pt(SPH, [SHRUB, SHR2, SHR3][i % 3], k * 1.2, k * .85, k * 1.1, cx + Math.cos(a) * d, k * .6, cz + Math.sin(a) * d)); } }
+  function tufts(g, cx, cz, rad, n, seed) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad, h = .6 + r() * .7, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; const c = pt(FERNG, r() < .5 ? GRASS : GRASS2, .42 + r() * .2, h * 1.5, .42 + r() * .2, x, 0, z, r() * 6.2832); c.castShadow = false; g.add(c); } }
+  const FERN = std(0x4d7334, { roughness: 1, map: fernTex(), alphaTest: .5, side: THREE.DoubleSide }), FERN2 = std(0x5f8640, { roughness: 1, map: fernTex(), alphaTest: .5, side: THREE.DoubleSide }), FERNG = add(fernGeo()), BUSHG = add(bushGeo()), BUSHL = add(bushGeo(true)), LM = c => std(c, { roughness: 1, vertexColors: true, map: leafTex(), alphaTest: .5 }), GRASS = std(0xb3a96c, { roughness: 1, map: fernTex(), alphaTest: .5, side: THREE.DoubleSide }), GRASS2 = std(0x9c9a5e, { roughness: 1, map: fernTex(), alphaTest: .5, side: THREE.DoubleSide }), BSH = [LM(0x466d34), LM(0x52783a), LM(0x3b5f2e)], BFO = [LM(0x5a7d3a), LM(0x4a6c33)];
+  function ferns(g, cx, cz, rad, n, seed) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const a = r() * 6.2832, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, k = .7 + r() * .5; const fr = pt(FERNG, r() < .5 ? FERN : FERN2, k, k * (.8 + r() * .4), k, x, 0, z, r() * 6.2832); fr.castShadow = false; g.add(fr); } }
+  function shrubs(g, cx, cz, n, seed, spread) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const k = .55 + r() * .7, a = r() * 6.2832, d = r() * (spread || 1.6); g.add(pt(BUSHG, BSH[i % 3], k * 1.1, k * .95, k * 1.05, cx + Math.cos(a) * d, 0, cz + Math.sin(a) * d, r() * 6.2832)); } }
   const PAVEL = std(0xd9ceb6, { roughness: .95 }), GRAVEL = std(0x9a9a92, { roughness: 1 }), RAINW = std(0x6f9fb8, { roughness: .3, metalness: .1 }), SAND = std(0xe2d2a4, { roughness: 1 }), SHRUB = std(0x426a31, { roughness: 1 });
   const MIST = std(0xeef8ff, { transparent: true, opacity: .2, depthWrite: false });
   const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .36, .26), { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 });
@@ -2512,7 +2549,7 @@ export async function openTwin(o) {
     { const vr = ui.querySelector('.tw-vl[data-s="R"]'); if (vr) { vr.textContent = altFor(alt).name; vr.style.background = { A: '#78c8ff', B: '#ffc440', C: '#6af5b0' }[alt]; vr.style.color = '#0c1714'; } }
     if (pl) {
       pl.yards.forEach(y => { if (y.surf === 'deck' && pl.site) { const m = model('dyard', { seed: y.cell + 3 }); m.position.set(y.x, 0, -y.y); itemsG.add(m); return; } if (y.surf === 'deck') { itemsG.add(yardMesh(y)); return; } if (!pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, glade: true }); m.position.set(y.x, 0, -y.y); itemsG.add(m); if (!y.depave) { const g2 = new THREE.Group(); bench(g2, -3.2, 1.5, 0); bench(g2, 3.2, -1.5, Math.PI); g2.position.set(y.x, 0, -y.y); itemsG.add(g2); } return; } if (!pl.site) { itemsG.add(yardMesh(y)); return; } if (pl.site) { const m = model('patch', { r: 10.5, seed: y.cell + 5, floor: !!y.depave, glade: !y.depave }); m.position.set(y.x, 0, -y.y); itemsG.add(m); return; } itemsG.add(yardMesh(y)); itemsG.add(haloMesh(y.x, y.y, 21, 21, 0)); });
-      (pl.ribbons || []).forEach(rb => { if (rb.hide) return; itemsG.add(ribbonMesh(rb.pts, rb.w + .9, MEADOW, .045, 3)); if (rb.deck) { const dk = ribbonMesh(rb.pts, rb.w, DECKS, .42, 0), ed = ribbonMesh(rb.pts, rb.w + .25, DECKE, .3, 0); dk.castShadow = ed.castShadow = true; itemsG.add(ed, dk); } else itemsG.add(ribbonMesh(rb.pts, rb.w, PATHF, .08, 4)); });
+      (pl.ribbons || []).forEach(rb => { if (rb.hide) return; itemsG.add(ribbonMesh(rb.pts, rb.w + .3, VERGE, .045, 3, 1.6)); if (rb.deck) { const dk = ribbonMesh(rb.pts, rb.w, DECKS, .42, 0), ed = ribbonMesh(rb.pts, rb.w + .25, DECKE, .3, 0); dk.castShadow = ed.castShadow = true; itemsG.add(ed, dk); } else itemsG.add(ribbonMesh(rb.pts, rb.w + .24, CURB, .075, 4), ribbonMesh(rb.pts, rb.w, PATHF, .08, 4)); });
       hidePlantsOnPaths(pl);
       pl.shade.concat(pl.benches, pl.chairs || [], pl.extra, pl.fog || [], pl.lure ? [pl.lure.item] : []).forEach(t => { if (t.k === 'tree' && !t.nat) { const hh = Math.abs(Math.sin(t.x * 12.9898 + t.y * 78.233) * 43758.5453) % 1; Object.assign(t, { nat: true, sz: .75 + hh * .5, tint: Math.floor(hh * 7) % 3, rot: hh * 6.28 }); } const m = model(t.k, t); m.position.set(t.x, 0, -t.y); m.rotation.y = t.rot; if (t.sz) m.scale.setScalar(t.sz); itemsG.add(m); if (t.k === 'tree' || pl.site || true) return; const s = t.k === 'sail' ? 11 : t.k === 'lure' ? 16 : t.k === 'garden' ? 10 : 7; itemsG.add(haloMesh(t.x, t.y, s, s, t.rot)); });
       (pl.deco || []).forEach(t => { if (t.k === 'walk' && (pl.ribbons || pl.site)) return; if ((t.k === 'rgarden' || (t.k === 'fgarden' && t.big)) && !t.nat) t.nat = true; const m = model(t.k, t); m.position.set(t.x, 0, -t.y); m.rotation.y = t.rot || 0; itemsG.add(m); if (true) return; const s2 = t.k === 'rgarden' ? 21 : t.big ? 16 : t.k === 'gate' ? 8 : 10; itemsG.add(haloMesh(t.x, t.y, s2, s2, t.rot || 0)); });
