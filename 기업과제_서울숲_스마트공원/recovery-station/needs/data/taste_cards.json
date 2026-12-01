@@ -1,0 +1,226 @@
+{
+ "note": "이용자가 직접 찍어 Flickr·위키미디어 공용에 자유 라이선스(CC)로 올린 서울숲 사진. 제목·태그에 서울숲이 확인된 사진만 씀(오픈버스 검색 결과에서 선별). 이미지는 원래 서버에서 바로 불러오고 저장하지 않음, 화면에서 사진 원본은 변형하지 않음. 장면 특징(f)은 사진을 보고 붙인 시제품 값. mood는 분위기 문구(사실 정보 아님), name은 장면 이름.",
+ "checked": "2026-12-01",
+ "cards": [
+  {
+   "name": "서울숲 벚꽃",
+   "mood": "벚꽃 사이로 스며드는 빛",
+   "f": {
+    "flower": 0.9,
+    "canopy": 0.4,
+    "lively": 0.3
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/7119/13510950523_02091c6891_b.jpg",
+   "page": "https://www.flickr.com/photos/99958070@N02/13510950523",
+   "credit": "travel oriented",
+   "license": "CC BY-SA 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "숲 위를 지나는 다리",
+   "mood": "햇살이 쏟아지는 다리 위",
+   "f": {
+    "open": 0.7,
+    "quiet": 0.6,
+    "water": 0.2
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/2864/12183647055_5c503d2215_b.jpg",
+   "page": "https://www.flickr.com/photos/99958070@N02/12183647055",
+   "credit": "travel oriented",
+   "license": "CC BY-SA 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "꽃사슴",
+   "mood": "눈이 마주친 순간",
+   "f": {
+    "animal": 1,
+    "lively": 0.3
+   },
+   "place": "deer",
+   "thumb": "https://live.staticflickr.com/7419/9926764206_ce90c0e156_b.jpg",
+   "page": "https://www.flickr.com/photos/12102588@N08/9926764206",
+   "credit": "ejorpin",
+   "license": "CC BY-NC 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "꽃사슴 방사장",
+   "mood": "가만히 바라보는 사슴",
+   "f": {
+    "animal": 1,
+    "quiet": 0.5
+   },
+   "place": "deer",
+   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Sika_Deer_-_Seoul_Forest_%285%29.jpg/960px-Sika_Deer_-_Seoul_Forest_%285%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Sika_Deer_-_Seoul_Forest_(5).jpg",
+   "credit": "Drcbrothephotographer",
+   "license": "CC0",
+   "via": "Wikimedia Commons"
+  },
+  {
+   "name": "서울숲 물가",
+   "mood": "물빛이 반짝이는 오후",
+   "f": {
+    "water": 1,
+    "open": 0.6,
+    "quiet": 0.5
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/65535/51628265999_6012c9d98b_b.jpg",
+   "page": "https://www.flickr.com/photos/192730404@N08/51628265999",
+   "credit": "fritz.guillaume",
+   "license": "CC BY 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "정원 속 물길",
+   "mood": "작은 물소리가 흐르는 정원",
+   "f": {
+    "water": 0.6,
+    "canopy": 0.6,
+    "flower": 0.3,
+    "quiet": 0.6
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/65535/51627612971_106a0c25ef_b.jpg",
+   "page": "https://www.flickr.com/photos/192730404@N08/51627612971",
+   "credit": "fritz.guillaume",
+   "license": "CC BY 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "보랏빛 꽃",
+   "mood": "꽃 사이에 머무는 시간",
+   "f": {
+    "flower": 1,
+    "quiet": 0.6
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/65535/51627612431_fc8475f287_b.jpg",
+   "page": "https://www.flickr.com/photos/192730404@N08/51627612431",
+   "credit": "fritz.guillaume",
+   "license": "CC BY 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "나무 그늘 피크닉",
+   "mood": "그늘 아래 둘만의 피크닉",
+   "f": {
+    "open": 0.6,
+    "canopy": 0.5,
+    "quiet": 0.5
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/65535/51626788292_8254fd389b_b.jpg",
+   "page": "https://www.flickr.com/photos/192730404@N08/51626788292",
+   "credit": "fritz.guillaume",
+   "license": "CC BY 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "겨울 숲",
+   "mood": "나무 사이로 지는 겨울 해",
+   "f": {
+    "canopy": 1,
+    "quiet": 0.9
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/5524/12152720435_ffa256b1fa_b.jpg",
+   "page": "https://www.flickr.com/photos/99958070@N02/12152720435",
+   "credit": "travel oriented",
+   "license": "CC BY-SA 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "군마상 꽃밭",
+   "mood": "꽃밭 사이를 달리는 말들",
+   "f": {
+    "lively": 0.6,
+    "open": 0.7,
+    "flower": 0.6
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/5100/5487864991_442f90cab1_b.jpg",
+   "page": "https://www.flickr.com/photos/56619626@N05/5487864991",
+   "credit": "InSapphoWeTrust",
+   "license": "CC BY-SA 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "가을 산책길",
+   "mood": "억새가 흔들리는 가을 길",
+   "f": {
+    "canopy": 0.5,
+    "quiet": 0.6,
+    "open": 0.3
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/321/18747331990_8b40d561d6_b.jpg",
+   "page": "https://www.flickr.com/photos/129563305@N07/18747331990",
+   "credit": "우태나",
+   "license": "CC BY-NC 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "메타세쿼이아 길",
+   "mood": "붉게 물든 나무 터널",
+   "f": {
+    "canopy": 0.8,
+    "quiet": 0.5
+   },
+   "place": null,
+   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Seoulforest_path02.jpg/960px-Seoulforest_path02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Seoulforest_path02.jpg",
+   "credit": "Enigma7seven",
+   "license": "CC BY-SA 3.0",
+   "via": "Wikimedia Commons"
+  },
+  {
+   "name": "눈 내린 밤 산책길",
+   "mood": "가로등 아래 첫눈",
+   "f": {
+    "quiet": 1,
+    "canopy": 0.4
+   },
+   "place": null,
+   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Snowy_path_in_Seoul_Forest.jpg/960px-Snowy_path_in_Seoul_Forest.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Snowy_path_in_Seoul_Forest.jpg",
+   "credit": "CartoonChess",
+   "license": "CC BY-SA 4.0",
+   "via": "Wikimedia Commons"
+  },
+  {
+   "name": "서울숲 분수",
+   "mood": "물줄기로 뛰어드는 여름",
+   "f": {
+    "lively": 0.9,
+    "water": 0.6,
+    "open": 0.4
+   },
+   "place": null,
+   "thumb": "https://live.staticflickr.com/2144/5821888627_74ed63c163_b.jpg",
+   "page": "https://www.flickr.com/photos/73422480@N00/5821888627",
+   "credit": "tompagenet",
+   "license": "CC BY-SA 2.0",
+   "via": "Flickr"
+  },
+  {
+   "name": "튤립 꽃밭",
+   "mood": "봄이 한꺼번에 피는 곳",
+   "f": {
+    "flower": 1,
+    "lively": 0.4,
+    "open": 0.3
+   },
+   "place": null,
+   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Tulips_in_Seoul_Forest.jpg/960px-Tulips_in_Seoul_Forest.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:Tulips_in_Seoul_Forest.jpg",
+   "credit": "Rachel.zrq",
+   "license": "CC0",
+   "via": "Wikimedia Commons"
+  }
+ ]
+}
