@@ -1,6 +1,7 @@
 // 가는 길과 산책 코스. 조건: 그늘(추운 날은 볕) · 쉼터 · 계단 없음 · 한산함
 import { ROUTE_W, OUT_PENALTY, REST_DETOUR, PREF_DETOUR } from './config.js';
 import { dijkstra, pathTo, makeCost, summarize } from './graph-sooting.js';
+import { sumtongRoute, walkGauge } from './sumtong.js?v=1';
 
 /** prefs: {shade, rest, nostairs, quiet} / env: {scale(시각별 혼잡 배수), sunMode('shade'|'sun'|'none'), floodPenalty(큰비 때 물이 차는 구역 구간 벌점 Map | null)} */
 // 계단 없는 길을 고른 경우(아이·어르신·휠체어)엔 비포장(흙·자갈·잔디) 구간도 피하고, 한산한 길을 고른 경우엔 성수동 상권과 맞닿은 구간을 피함
@@ -189,3 +190,29 @@ export function planCourse(model, from, to, minutes, prefs, env, speed) {
 }
 function makeCostWith(cost, penalty) { return e => { const p = penalty.get(e.id); return p ? cost(e) * p : cost(e); }; }
 
+
+/**
+ * 숨통 길(sumtong.js): 이 사람의 숨통 게이지가 바닥나지 않는 길 중 지친 정도를 반영한 거리가 가장 짧은 길.
+ * ctx: {P(사람 유형 값), feels(체감℃), rest(쉼터 근처 노드 Set)} / 반환: planRoute와 같은 꼴 + gauge
+ * 어떤 길로도 바닥나면 가장 짧은 길로 안내하고 gauge.stuck = true (그 구간은 길이 아니라 그늘·쉼터가 모자란 곳)
+ */
+export function planSumtong(model, from, to, ctx, env, speed) {
+  const g = model.g;
+  if (from === to) return null;
+  const baseTree = dijkstra(g, [from], e => e.len), basePath = pathTo(baseTree, to);
+  if (!basePath) return null;
+  const base = finish(model, [basePath], speed), genv = { feels: ctx.feels, scale: env.scale ?? 1 };
+  const bg = walkGauge(basePath, ctx.P, genv);
+  const r = sumtongRoute(g, from, to, ctx.P, genv, ctx.rest);
+  const main = r ? finish(model, [{ nodes: r.nodes, edges: r.edges }], speed) : base;
+  if (r) main.minutes += r.sits.length * ctx.P.sit;
+  return { main, base, via: [], gain: null, noBetter: !r,
+    gauge: { cap: ctx.P.cap, label: ctx.P.label, trace: r ? r.trace : bg.trace, sits: r ? r.sits : [], minG: r ? r.minG : bg.minG, stuck: !r, sitMin: ctx.P.sit,
+      base: { trace: bg.trace, empty: bg.empty, minG: bg.minG } } };
+}
+/** 다른 종류의 길(그늘 길 등)을 이 사람이 걸을 때 게이지 */
+export function gaugeAlong(path, ctx, env) {
+  if (!path?.edges?.length) return null;
+  const w = walkGauge(path, ctx.P, { feels: ctx.feels, scale: env.scale ?? 1 });
+  return { cap: ctx.P.cap, label: ctx.P.label, trace: w.trace, sits: [], minG: w.minG, stuck: !!w.empty, empty: w.empty, base: null };
+}

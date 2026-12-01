@@ -10,7 +10,8 @@ import { loadData, buildModel } from './model.js?v=2';   // ?v: model.js got pla
 import { seoulNow, fetchWeather, sampleWeather, annotate, applyScenario, kmaDays } from './weather.js';
 import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDENTITY, IDENTITY_MEAN, ACCESS_URL, SPEED, CALORIE } from './config.js?v=50'; // ?v: config.js got CALORIE — bust cached copies
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
-import { planRoute } from './route-sooting.js';   // 숲이팅 버전: 취향(좋은 노출)이 들어간 길 비용
+import { planRoute, planSumtong, gaugeAlong } from './route-sooting.js?v=2';   // 숲이팅 버전: 취향(좋은 노출)이 들어간 길 비용 + 숨통 길
+import { PERSONA } from './sumtong.js?v=1';
 import { sceneFeatures, priorFromExposure, tasteLike, placeTaste, topAxes, xOf, LIKED as TASTE_LIKED } from './taste-core.js?v=3';
 import { openSwipe, persona, EMOJI as TASTE_EMOJI, TAG as TASTE_TAG } from './taste-swipe.js?v=8';
 import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
@@ -1500,7 +1501,9 @@ const SHADE_FEEL = .86;
 let rpCache = null;
 const careCompany = () => st.company === 'elders' || st.company === 'kids';
 const restGapStd = () => careCompany() ? REST_STD.care.seat : 200;   // route.js 기본 간격 200m와 같음
+// 숨통 길: 같이 온 사람과 오늘 체감온도로 '숨통 게이지'를 계산해, 게이지가 바닥나지 않게 그늘·쉼터를 끼워 가는 길(sumtong.js). 숲이팅 기본 길
 const ROUTE_STYLES = [
+  { key: 'sumtong', label: '숨통 길', p: P => P, sumtong: true },
   { key: 'auto', label: '맞춤 길', p: P => P },
   { key: 'short', label: '가장 짧은 길', p: () => ({}) },
   { key: 'shade', label: '그늘 길', p: () => ({ shade: true }) },
@@ -1509,10 +1512,26 @@ const ROUTE_STYLES = [
   { key: 'rest', label: '쉬어 가는 길', p: () => ({ rest: true, restGap: restGapStd() }) },
 ];
 const styleOf = key => ROUTE_STYLES.find(x => x.key === key) ?? ROUTE_STYLES[0];
-function makeLeg(from, r, rec, style = trip.routeStyle ?? 'auto', pre = undefined) {
+const DEF_STYLE = 'sumtong';
+let restNodes = null;
+/** 숨통 계산에 쓰는 이 사람 값: 아이와 → 아이 동반, 어르신과 → 어르신, 나머지 → 성인 */
+function sumtongCtx() {
+  if (!restNodes) { restNodes = new Set(); app.model.restSpots.forEach(r => r.near.forEach(n => restNodes.add(n))); }
+  const h0 = app.wx?.hourly?.[0];
+  return { P: PERSONA[st.company === 'kids' ? 'kids' : st.company === 'elders' ? 'senior' : 'adult'], feels: h0 ? (h0.feels ?? h0.temp ?? 20) : 20, rest: restNodes };
+}
+/** 길 종류 S로 from → to */
+function routeOf(S, from, to, rec) {
+  const env = legEnv(rec);
+  if (S.sumtong) return planSumtong(app.model, from, to, sumtongCtx(), env, rec.speed);
+  const r = planRoute(app.model, from, to, S.p(legPrefs(rec)), env, rec.speed);
+  if (r?.main) r.gauge = gaugeAlong(r.main, sumtongCtx(), env);
+  return r;
+}
+function makeLeg(from, r, rec, style = trip.routeStyle ?? DEF_STYLE, pre = undefined) {
   const m = app.model, env = legEnv(rec), sunMode = env.sunMode;
   const prefs = styleOf(style).p(legPrefs(rec));
-  const route = pre !== undefined ? pre : planRoute(m, from.node, r.place.node, prefs, env, rec.speed);
+  const route = pre !== undefined ? pre : routeOf(styleOf(style), from.node, r.place.node, rec);
   const coords = [[from.lat, from.lon], ...(route?.main?.coords ?? []), [r.place.lat, r.place.lon]];
   const meters = (route?.main?.meters ?? 0) + Math.round((from.off ?? 0) + r.place.off);
   // 가장 짧은 길과 견줄 값(햇볕 정보가 있는 구간 기준, 그늘 m)
@@ -1520,7 +1539,7 @@ function makeLeg(from, r, rec, style = trip.routeStyle ?? 'auto', pre = undefine
   const cmp = { main: sh(route?.main), base: sh(route?.base), sunMode, prefs,
     unpaved: [route?.main?.unpaved ?? 0, route?.base?.unpaved ?? 0], biz: [route?.main?.bizLen ?? 0, route?.base?.bizLen ?? 0],   // [고른 길, 가장 짧은 길] m
     dist: [route?.main?.meters ?? 0, route?.base?.meters ?? 0], stairs: [route?.main?.stairs ?? 0, route?.base?.stairs ?? 0] };
-  return { r, rec, coords, meters, cmp, nodes: route?.main?.nodes ?? null, from: { node: from.node, off: from.off ?? 0 }, walkMin: Math.max(1, Math.round(meters / rec.speed)), gardens: gardensNear(coords, r.place.id), rating: null };
+  return { r, rec, coords, meters, cmp, nodes: route?.main?.nodes ?? null, from: { node: from.node, off: from.off ?? 0 }, walkMin: Math.max(1, Math.round(meters / rec.speed) + (route?.gauge?.sits?.length ?? 0) * (route?.gauge?.sitMin ?? 0)), gauge: route?.gauge ?? null, gardens: gardensNear(coords, r.place.id), rating: null };
 }
 
 /**
@@ -1531,7 +1550,7 @@ function routeChoices(legs) {
   const m = app.model, out = [];
   for (const S of ROUTE_STYLES) {
     if (S.key === 'shade' && legs.every(s => legEnv(s.rec).sunMode === 'none')) continue;   // 밤엔 그늘 길이 의미 없음
-    const routes = legs.map(s => planRoute(m, s.from.node, s.r.place.node, S.p(legPrefs(s.rec)), legEnv(s.rec), s.rec.speed));
+    const routes = legs.map(s => routeOf(S, s.from.node, s.r.place.node, s.rec));
     if (routes.some(x => !x?.main)) continue;
     let len = 0, shadeM = 0, known = 0, stairs = 0, unpaved = 0, biz = 0, gap = 0, toilet = 0;
     routes.forEach((x, i) => { const s = x.main, lg = legs[i];
@@ -1567,7 +1586,7 @@ function routeChoices(legs) {
     o.pass = judged.filter(x => x.t === 'ok').length;
   }
   // 점수가 같으면 지금 길 → 짧은 길 순
-  const cur = trip.routeStyle ?? 'auto', isCur = o => o.key === cur || o.alias.includes(styleOf(cur).label);
+  const cur = trip.routeStyle ?? DEF_STYLE, isCur = o => o.key === cur || o.alias.includes(styleOf(cur).label);
   const best = [...out].sort((a, b) => b.score - a.score || isCur(b) - isCur(a) || a.len - b.len)[0];
   if (best) best.best = true;
   // 어느 길로 가도 못 맞추는 기준 = 길이 아니라 시설이 모자란 것
@@ -1581,7 +1600,7 @@ function useRouteStyle(o) {
   save(); drawCourse(); renderPlan(true);
 }
 function routePicker(legs, open = false) {
-  const cur = trip.routeStyle ?? 'auto', body = h('div', { class: 'tr-rp-in' });
+  const cur = trip.routeStyle ?? DEF_STYLE, body = h('div', { class: 'tr-rp-in' });
   const fill = () => {
     const key = [trip.id, trip.idx, ...legs.slice(trip.idx).map(s => s.r.place.id), JSON.stringify(trip.fb.bump)].join('/');
     if (rpCache?.key !== key) rpCache = { key, list: routeChoices(legs.slice(trip.idx)) };
@@ -1591,7 +1610,7 @@ function routePicker(legs, open = false) {
       h('p', { class: 'tr-crit-note' }, `같은 장소·순서에서 길만 바꿔, 같은 기준으로 견줬어요(${care ? '어르신·아이 기준' : '일반 기준'}). 눌러서 그 길로 바꿀 수 있어요.`),
       list.lack.length ? h('p', { class: 'tr-rp-lack' }, `어느 길로 가도 「${list.lack.join('」·「')}」 기준은 못 맞춰요. 길이 아니라 그 주변에 ${list.lack.map(k => k.startsWith('쉴') ? '벤치' : k.startsWith('화장실') ? '화장실' : k).join('·')} 같은 시설이 모자란 곳이라, 가는 길에 들를 곳을 미리 봐 두세요.`) : null,
       h('div', { class: 'tr-rp-list' }, list.map(o => {
-        const on = o.key === cur || (cur !== 'auto' && o.alias.includes(styleOf(cur).label));
+        const on = o.key === cur || (cur !== DEF_STYLE && o.alias.includes(styleOf(cur).label));
         return h('button', { type: 'button', class: `tr-rp${on ? ' on' : ''}${o.best ? ' best' : ''}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => { if (!on) useRouteStyle(o); } },
           h('div', { class: 'tr-rp-h' },
             h('b', null, o.label, o.alias.length ? h('small', null, ` = ${o.alias.join(' · ')}`) : null),
@@ -1830,6 +1849,67 @@ function startRow() {
       h('button', { type: 'button', class: 'tr-mini', onclick: () => { box.hidden = !box.hidden; } }, '바꾸기')),
     box);
 }
+/**
+ * 숨통 게이지 카드: 코스를 걷는 동안 이 사람의 게이지(땡볕·붐빔·계단·흙길·상가 옆에서 줄고, 그늘에서 조금·쉼터에서 가득 참).
+ * 장소에 머무는 동안은 다시 가득 찬다고 봄(구간마다 새로 시작). 실선 = 지금 길, 점선 = 가장 짧은 길
+ */
+function gaugeCard(legs) {
+  const gs = legs.map(s => s.gauge).filter(Boolean);
+  if (!gs.length) return null;
+  const m = app.model, cap = gs[0].cap;
+  const placeNear = n => { const [x, y] = m.g.xy[n]; let b = null, bd = Infinity; for (const p of m.hubs) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; b = p; } } return b ? b.name.replace(/\(.*\)/, '').trim() : ''; };
+  // 구간을 이어 붙여 한 줄로
+  const line = [], baseLine = [], sits = [], cuts = [], empties = [];
+  let off = 0;
+  legs.forEach(s => {
+    const G = s.gauge; if (!G) return;
+    const L = G.trace[G.trace.length - 1]?.at ?? 0;
+    G.trace.forEach(t => line.push([off + t.at, t.g]));
+    const sitSet = new Set(G.sits);
+    G.trace.forEach((t, i) => { if (i && G.trace[i - 1].node === t.node && sitSet.has(t.node)) sits.push({ at: off + t.at, name: placeNear(t.node) }); });
+    if (G.base) {
+      G.base.trace.forEach(t => baseLine.push([off + t.at, t.g]));
+      if (G.base.empty) empties.push({ at: off + G.base.empty.at, name: placeNear(G.base.empty.node) });
+      baseLine.push(null);
+    } else if (G.empty) empties.push({ at: off + G.empty.at, name: placeNear(G.empty.node), self: true });
+    line.push(null);
+    off += Math.max(L, G.base?.trace.at(-1)?.at ?? 0); cuts.push(off);
+  });
+  const W = 320, H = 92, pl = 4, pr = 4, pt = 10, pb = 16;
+  const X = a => pl + a / Math.max(1, off) * (W - pl - pr), Y = v => pt + (1 - Math.max(-.15, v / cap)) * (H - pt - pb) / 1.15;
+  const pathD = pts => { let d = '', pen = false; for (const p of pts) { if (!p) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`; pen = true; } return d; };
+  const minG = Math.min(...gs.map(G => G.minG)), stuck = gs.some(G => G.stuck);
+  // 지금 길이 가장 짧은 길과 같으면 점선은 겹쳐 안 보이므로 빼고 문장으로 알림
+  const sameAsShort = legs.every(s => !s.gauge?.base || (s.cmp.dist[0] === s.cmp.dist[1] && s.gauge.base.minG === s.gauge.minG && !s.gauge.sits.length));
+  if (sameAsShort) baseLine.length = 0;
+  const extra = legs.reduce((a, s) => a + (s.cmp.dist[0] - s.cmp.dist[1]), 0);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="숨통 게이지 그래프">
+    <rect x="${pl}" y="${Y(cap * .25)}" width="${W - pl - pr}" height="${Y(0) - Y(cap * .25)}" class="g-low"/>
+    <line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" class="g-zero"/>
+    ${cuts.slice(0, -1).map(c => `<line x1="${X(c)}" x2="${X(c)}" y1="${pt}" y2="${Y(0)}" class="g-cut"/>`).join('')}
+    ${baseLine.length ? `<path d="${pathD(baseLine)}" class="g-base"/>` : ''}
+    <path d="${pathD(line)}" class="g-main"/>
+    ${sits.map(t => `<g class="g-sit"><circle cx="${X(t.at)}" cy="${Y(cap)}" r="4.5"/><title>${esc(t.name)} 근처 쉼터에서 쉬어 가기</title></g>`).join('')}
+    ${empties.map(t => `<g class="g-empty"><path d="M${X(t.at) - 4},${Y(0) - 4}l8,8m0,-8l-8,8"/><title>${t.self ? '이 길' : '가장 짧은 길'}은 ${esc(t.name)} 근처에서 숨통 바닥</title></g>`).join('')}
+    <text x="${pl}" y="${H - 3}" class="g-ax">출발</text><text x="${W - pr}" y="${H - 3}" class="g-ax" text-anchor="end">도착</text><text x="${W - pr}" y="${Y(0) - 3}" class="g-ax" text-anchor="end">바닥</text><text x="${W - pr}" y="${Y(cap) - 3}" class="g-ax" text-anchor="end">가득</text>
+  </svg>`;
+  const e0 = empties[0], sit0 = sits[0], cur = styleOf(trip.routeStyle ?? DEF_STYLE);
+  const msg = stuck ? `어느 길로 가도 ${e0 ? e0.name + ' 근처에서' : '중간에'} 숨통이 바닥나요. 그늘·쉼터가 모자란 곳이라 실내 시설에 들러 쉬어 가세요.`
+    : e0 && !e0.self ? `가장 짧은 길로 가면 ${e0.name} 근처에서 숨통이 바닥나요. 이 길은 ${extra > 5 ? fmtM(extra) + ' 더 걷고' : '거리는 비슷하게'}${sit0 ? ` ${sit0.name} 근처에서 쉬어 가서` : ' 그늘을 따라가서'} 끝까지 숨통이 남아요.`
+    : `이 코스는 끝까지 숨통이 ${Math.max(0, Math.round(100 * minG / cap))}% 이상 남아요.${sit0 ? ` ${sit0.name} 근처에서 한 번 쉬어 가요.` : ''}${sameAsShort && cur.sumtong ? ' 가장 짧은 길로 가도 충분해서 같은 길로 안내해요.' : ''}`;
+  const box = h('div', { class: 'tr-gauge' },
+    h('div', { class: 'tr-gauge-h' }, h('b', null, '숨통 게이지'), h('small', null, `${gs[0].label} 기준 · 체감 ${Math.round(sumtongCtx().feels)}℃ · ${cur.label}`)),
+    h('p', null, msg),
+    h('div', { class: 'tr-gauge-svg' }),
+    h('div', { class: 'tr-gauge-key' },
+      h('span', { class: 'k-main' }, '지금 길'),
+      baseLine.length ? h('span', { class: 'k-base' }, '가장 짧은 길') : null,
+      sits.length ? h('span', { class: 'k-sit' }, '쉬어 가는 곳') : null,
+      empties.length ? h('span', { class: 'k-empty' }, '숨통 바닥') : null),
+    h('small', { class: 'tr-gauge-note' }, '땡볕·붐빔·계단·흙길·상가 옆 길에서 줄고, 그늘에서 조금·쉼터에서 가득 차요. 장소에 머무는 동안은 다시 차요. 줄어드는 정도는 어림값이에요.'));
+  box.querySelector('.tr-gauge-svg').innerHTML = svg;
+  return box;
+}
 /** 숲이팅 취향을 반영한 코스면: 취향 이름과 코스 위 취향 장면 비율(이 사람 기준 공원 안 구간 상위 30%) */
 function tasteSummary(legs) {
   if (!st.taste) return null;
@@ -1858,6 +1938,7 @@ function renderPlan(pickerOpen = false) {
       h('div', null, h('b', null, total, h('small', null, '분')), h('span', null, '머무는 시간 포함'))),
     h('p', { class: 'tr-kcal-note' }, `칼로리는 ${KCAL_NOTE}`),
     tasteSummary(legs),
+    gaugeCard(legs),
     planNotes(legs),
     routePicker(legs, pickerOpen),
     criteriaBox(legs),
