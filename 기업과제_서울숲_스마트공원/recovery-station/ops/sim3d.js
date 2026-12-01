@@ -1798,11 +1798,32 @@ export async function openTwin(o) {
   });
 
   // ---------- 사람(혼잡을 눈으로): 왼쪽 = 지금 인원, 오른쪽 = 개선 후 인원 ----------
-  const PMAX = 1500, BODY = add(new THREE.CylinderGeometry(.2, .15, 1.3, 7).translate(0, .65, 0)), HEAD = add(new THREE.SphereGeometry(.12, 8, 6).translate(0, 1.47, 0));
-  const SKIN = std(0xd7ad8a, { roughness: .7 }), CLOTH = std(0xffffff, { roughness: .8 });
-  const mkPeople = lay => { const b = new THREE.InstancedMesh(BODY, CLOTH, PMAX), h = new THREE.InstancedMesh(HEAD, SKIN, PMAX); [b, h].forEach(m => { m.layers.set(lay); m.frustumCulled = false; m.count = 0; scene.add(m); }); b.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PMAX * 3), 3); return { b, h }; };
+  // 사람(키 약 1.7m, 앞 = +z): 윗옷(인스턴스 색 = 옷 색) / 바지·신발·머리카락(정점 색 × 바지 색) / 피부(얼굴·목·손, 인스턴스 색 = 피부 톤) 세 덩어리
+  const PMAX = 1500;
+  const part = (g, col, f) => { g = g.index ? g.toNonIndexed() : g; if (f) g.applyMatrix4(f); const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(col, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g; };
+  const mergeP = list => { let n = 0; list.forEach(g => n += g.attributes.position.count); const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o2 = 0; list.forEach(g => { P.set(g.attributes.position.array, o2 * 3); N.set(g.attributes.normal.array, o2 * 3); C.set(g.attributes.color.array, o2 * 3); o2 += g.attributes.position.count; g.dispose(); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return add(g); };
+  const M4 = (x, y, z, rz, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz || 0)), new THREE.Vector3(sx || 1, sy || 1, sz || 1));
+  const W1 = [1, 1, 1];
+  const PTOP = mergeP([
+    part(new THREE.CylinderGeometry(.165, .145, .56, 8), W1, M4(0, 1.16, 0, 0, 1, 1, .62)),                       // 몸통
+    part(new THREE.SphereGeometry(.165, 8, 4, 0, 6.2832, 0, 1.2), W1, M4(0, 1.4, 0, 0, 1, .55, .62)),               // 어깨
+    part(new THREE.CylinderGeometry(.052, .044, .3, 6), W1, M4(-.215, 1.27, 0, -.12)), part(new THREE.CylinderGeometry(.052, .044, .3, 6), W1, M4(.215, 1.27, 0, .12)),   // 위팔(소매)
+    part(new THREE.CylinderGeometry(.042, .036, .28, 6), [.92, .92, .92], M4(-.245, .99, .02, -.05)), part(new THREE.CylinderGeometry(.042, .036, .28, 6), [.92, .92, .92], M4(.245, .99, .02, .05))]);
+  const PANT = [1, 1, 1], SHOE = [.16, .15, .15], HAIR = [.09, .07, .06];
+  const PLOW = mergeP([
+    part(new THREE.CylinderGeometry(.16, .15, .16, 8), PANT, M4(0, .86, 0, 0, 1, 1, .66)),                          // 엉덩이
+    part(new THREE.CylinderGeometry(.068, .052, .8, 6), PANT, M4(-.085, .45, 0)), part(new THREE.CylinderGeometry(.068, .052, .8, 6), PANT, M4(.085, .45, 0)),   // 다리
+    part(new THREE.BoxGeometry(.1, .07, .24), SHOE, M4(-.085, .035, .04)), part(new THREE.BoxGeometry(.1, .07, .24), SHOE, M4(.085, .035, .04)),             // 신발
+    part(new THREE.SphereGeometry(.122, 10, 6, 0, 6.2832, 0, 1.75), HAIR, M4(0, 1.6, -.012, 0, 1, 1.05, 1.03))]);    // 머리카락(뒤통수까지)
+  const PSKIN = mergeP([
+    part(new THREE.SphereGeometry(.112, 10, 8), W1, M4(0, 1.585, .004, 0, .92, 1.1, 1)),                            // 머리
+    part(new THREE.CylinderGeometry(.048, .055, .1, 6), W1, M4(0, 1.47, 0)),                                         // 목
+    part(new THREE.SphereGeometry(.045, 6, 4), W1, M4(-.25, .83, .03)), part(new THREE.SphereGeometry(.045, 6, 4), W1, M4(.25, .83, .03))]);   // 손
+  const CLOTH = std(0xffffff, { roughness: .85 }), PANTM = std(0xffffff, { roughness: .9, vertexColors: true }), SKIN = std(0xffffff, { roughness: .6 });
+  const mkPeople = lay => { const b = new THREE.InstancedMesh(PTOP, CLOTH, PMAX), l = new THREE.InstancedMesh(PLOW, PANTM, PMAX), h = new THREE.InstancedMesh(PSKIN, SKIN, PMAX); [b, l, h].forEach(m => { m.layers.set(lay); m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(PMAX * 3).fill(1), 3); scene.add(m); }); return { b, l, h }; };
   const PPL = { L: mkPeople(4), R: mkPeople(5) };
   const CLOTHES = ['#ece8df', '#2c3646', '#c4503f', '#3d6ea6', '#dcb04c', '#64775a', '#f4f4f2', '#262626', '#8b5c9d', '#d58b5d', '#4e8f8a', '#b9b2a5'].map(c => new THREE.Color(c));
+  const PANTS = ['#2f3d55', '#3b4a63', '#1f1f22', '#5a5550', '#c9bea6', '#7a6a55', '#e9e6df', '#4a5560'].map(c => new THREE.Color(c)), SKINS = ['#e3bfa0', '#d9ad8a', '#c99a76', '#efcdb2', '#b98563'].map(c => new THREE.Color(c));
   // 걷는 사람: 시작점 A ↔ 끝점 B를 오감(길 가까우면 길 방향으로) — 매 프레임 위치만 바꿈(그림자 다시 안 그림)
   const PST = side => PPL[side].st || (PPL[side].st = { ax: new Float32Array(PMAX), ay: new Float32Array(PMAX), bx: new Float32Array(PMAX), by: new Float32Array(PMAX), ph: new Float32Array(PMAX), sp: new Float32Array(PMAX), sc: new Float32Array(PMAX), rot: new Float32Array(PMAX), w: new Uint8Array(PMAX) });
   const onLine = (P, d) => { for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d <= l || i === P.length - 1) { const k = Math.max(0, Math.min(1, d / (l || 1))); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; } d -= l; } return P[0]; };
@@ -1816,19 +1837,19 @@ export async function openTwin(o) {
       let px = x, py = y, bx = x, by = y, walk = 0;
       if (rbs && rbs.length && rnd() < .3) { const rb = rbs[Math.floor(rnd() * rbs.length)], T = lineLen(rb.pts), d0 = rnd() * T, dl = 10 + rnd() * 12, side2 = (rnd() - .5) * rb.w * .5; const a0 = onLine(rb.pts, d0), b0 = onLine(rb.pts, Math.min(T, d0 + dl)); px = a0[0] + side2; py = a0[1]; bx = b0[0] + side2; by = b0[1]; walk = 1; }
       else { if (!okPt(x, y)) continue; if (rnd() < .45) { const ed = NE.length ? nearEdge(x, y) : null, L = 6 + rnd() * 10, a = ed && ed.d < 5 ? ed.ang + (rnd() < .5 ? 0 : Math.PI) : rnd() * 6.28, tx = x + Math.cos(a) * L, ty = y + Math.sin(a) * L; if (okPt(tx, ty) && okPt((x + tx) / 2, (y + ty) / 2)) { bx = tx; by = ty; walk = 1; } } }
-      st.ax[n] = px; st.ay[n] = py; st.bx[n] = bx; st.by[n] = by; st.w[n] = walk; st.ph[n] = rnd() * 6.28; st.sp[n] = walk ? 2.4 / Math.max(2, Math.hypot(bx - px, by - py)) * (.75 + rnd() * .5) : 0; st.sc[n] = .9 + rnd() * .2; st.rot[n] = rnd() * 6.28;
-      q.setFromAxisAngle(up, st.rot[n]); sc.setScalar(st.sc[n]); ps.set(px, .02, -py); m4.compose(ps, q, sc); P2.b.setMatrixAt(n, m4); P2.h.setMatrixAt(n, m4); P2.b.setColorAt(n, CLOTHES[Math.floor(rnd() * CLOTHES.length)]); n++;
+      st.ax[n] = px; st.ay[n] = py; st.bx[n] = bx; st.by[n] = by; st.w[n] = walk; st.ph[n] = rnd() * 6.28; st.sp[n] = walk ? 2.4 / Math.max(2, Math.hypot(bx - px, by - py)) * (.75 + rnd() * .5) : 0; st.sc[n] = rnd() < .12 ? .58 + rnd() * .14 : .92 + rnd() * .16; st.rot[n] = walk ? Math.atan2(bx - px, -(by - py)) : rnd() * 6.28;
+      q.setFromAxisAngle(up, st.rot[n]); sc.setScalar(st.sc[n]); ps.set(px, .02, -py); m4.compose(ps, q, sc); P2.b.setMatrixAt(n, m4); P2.l.setMatrixAt(n, m4); P2.h.setMatrixAt(n, m4); P2.b.setColorAt(n, CLOTHES[Math.floor(rnd() * CLOTHES.length)]); P2.l.setColorAt(n, PANTS[Math.floor(rnd() * PANTS.length)]); P2.h.setColorAt(n, SKINS[Math.floor(rnd() * SKINS.length)]); n++;
     }
-    P2.b.instanceMatrix.needsUpdate = P2.h.instanceMatrix.needsUpdate = P2.b.instanceColor.needsUpdate = true; P2.max = n;
+    [P2.b, P2.l, P2.h].forEach(m => { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }); P2.max = n;
   }
   function movePeople(t) {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const eu = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     ['L', 'R'].forEach(sd => { const P2 = PPL[sd], st = P2.st; if (!st || !P2.b.count) return; let any = false;
       for (let i = 0; i < P2.b.count; i++) { if (!st.w[i]) continue; any = true; const a = t * st.sp[i] + st.ph[i], u = (Math.sin(a) + 1) / 2, x = st.ax[i] + (st.bx[i] - st.ax[i]) * u, y = st.ay[i] + (st.by[i] - st.ay[i]) * u;
-        ps.set(x, .02 + Math.abs(Math.sin(t * 9 + st.ph[i] * 3)) * .05 * Math.abs(Math.cos(a)), -y); q.setFromAxisAngle(up, st.rot[i]); sc.setScalar(st.sc[i]); m4.compose(ps, q, sc); P2.b.setMatrixAt(i, m4); P2.h.setMatrixAt(i, m4); }
-      if (any) P2.b.instanceMatrix.needsUpdate = P2.h.instanceMatrix.needsUpdate = true; });
+        const ca = Math.cos(a), stp = Math.sin(t * 9 + st.ph[i] * 3) * Math.min(1, Math.abs(ca) * 3); ps.set(x, .02 + Math.abs(stp) * .035, -y); q.setFromEuler(eu.set(0, st.rot[i] + (ca < 0 ? Math.PI : 0), stp * .04)); sc.setScalar(st.sc[i]); m4.compose(ps, q, sc); P2.b.setMatrixAt(i, m4); P2.l.setMatrixAt(i, m4); P2.h.setMatrixAt(i, m4); }
+      if (any) P2.b.instanceMatrix.needsUpdate = P2.l.instanceMatrix.needsUpdate = P2.h.instanceMatrix.needsUpdate = true; });
   }
-  function setCount(side, n) { const P2 = PPL[side]; P2.b.count = P2.h.count = Math.min(P2.max || 0, Math.round(n)); }
+  function setCount(side, n) { const P2 = PPL[side]; P2.b.count = P2.l.count = P2.h.count = Math.min(P2.max || 0, Math.round(n)); }
 
   // ---------- 시설 모형 ----------
   const plank = add(canvasTex(128, 128, (x, w, h) => { for (let i = 0; i < 8; i++) { const l = 52 + (i * 37 % 11); x.fillStyle = 'hsl(28,' + (38 + i % 3 * 4) + '%,' + l + '%)'; x.fillRect(0, i * 16, w, 15); x.fillStyle = 'rgba(40,24,10,.5)'; x.fillRect(0, i * 16 + 15, w, 1); x.fillRect((i * 53) % w, i * 16, 1, 15); } }));
