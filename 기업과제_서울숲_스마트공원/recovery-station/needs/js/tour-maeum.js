@@ -12,8 +12,8 @@ import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDEN
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
 import { planRoute, planSumtong, gaugeAlong } from './route-sooting.js?v=2';   // 숲이팅 버전: 취향(좋은 노출)이 들어간 길 비용 + 숨통 길
 import { PERSONA } from './sumtong.js?v=1';
-import { openMind } from './mind-game.js?v=1';   // 10초 마음 게임 버전: 그림 6판으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
-import { mindTaste } from './mind-core.js?v=1';
+import { openMind } from './mind-game.js?v=2';   // 10초 마음 게임 버전: 그림 6판으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
+import { mindTaste } from './mind-core.js?v=2';
 import { sceneFeatures, priorFromExposure, tasteLike, placeTaste, topAxes, xOf, LIKED as TASTE_LIKED } from './taste-core.js?v=3';
 import { openSwipe, persona, EMOJI as TASTE_EMOJI, TAG as TASTE_TAG } from './taste-swipe.js?v=8';
 import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
@@ -1232,25 +1232,23 @@ function go(step) {
 // '무엇을 하고 싶나요'를 대신함. 지침 → 쉬기, 여유+어울림 → 모임, 여유 → 놀기·체험, 나머지 → 걷기
 const lv = v => (v <= -.2 ? -1 : v >= .2 ? 1 : 0);
 const MIND_NEED = m => (lv(m.energy) < 0 ? 'rest' : lv(m.energy) > 0 ? (lv(m.people) > 0 ? 'meet' : 'play') : 'walk');
+let mindCards = null;
 async function openTaste() {
   watchMe();
   sceneFeatures(app.model, app.gardens);
-  const res = await openMind();
-  if (!res) return;
+  mindCards ??= await fetch(new URL('./data/mind_cards.json', location.href)).then(r => r.json()).then(d => d.cards);
+  // 대시보드 패널 안에서 진행(따로 뜨는 전체 화면 X). 끝나면 같은 패널에서 '누구와 왔나요?'로 이어짐
+  const res = await openMind({ cards: mindCards, show: node => { mount('tr-s-mind', [node]); el.side.hidden = true; } });
+  if (!res) { go(1); return; }
   const m = app.model, mind = res.mind, taste = mindTaste(mind);
   const keys = taste.flat ? [] : topAxes(taste).filter(([v]) => v > .3).slice(0, 2).map(([, k]) => k);
   st.taste = { taste, mind, answers: res.answers, like: taste.flat ? null : tasteLike(m, taste), place: taste.flat ? () => .5 : placeTaste(m, taste), name: mind.type.name, emoji: mind.type.emoji, keys };
   st.need = MIND_NEED(mind);
   go(2);   // 누구랑·얼마나는 대시보드 원래 단계에서 고름
 }
-const MIND_THUMBS = [
-  '<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#d6e5c9"/><ellipse cx="12" cy="12" rx="8" ry="4" fill="#8fae7f"/><ellipse cx="26" cy="26" rx="10" ry="5" fill="#8fae7f"/></svg>',
-  '<svg viewBox="0 0 40 40"><defs><radialGradient id="mth" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#ffe95a"/><stop offset="1" stop-color="#ff7a00"/></radialGradient></defs><rect width="40" height="40" fill="url(#mth)"/></svg>',
-  '<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#e9efe4"/><rect x="18" y="20" width="4" height="14" fill="#6b4a2f"/><ellipse cx="20" cy="17" rx="13" ry="9" fill="#3f6e3c"/></svg>',
-];
 function tasteCta() {
   const pics = h('span', { class: 'tr-taste-pics', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
-  [...pics.children].forEach((el, k) => { el.innerHTML = MIND_THUMBS[k]; });
+  ['leaf', 'wall', 'hill'].forEach((n, k) => { pics.children[k].style.backgroundImage = `url("./data/mind/${n}.jpg")`; });
   return h('button', { type: 'button', class: 'tr-taste-cta tr-mind-cta', onclick: openTaste },
     pics,
     h('span', { class: 'tr-taste-txt' }, h('em', null, '10초 마음 게임 · 그림 6개'), h('b', null, st.taste ? `${st.taste.name} · 다시 하기` : '지금 내 마음으로 코스 찾기'), h('small', null, '마음을 읽으면 누구랑·얼마나로 이어져요')),

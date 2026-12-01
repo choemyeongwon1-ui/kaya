@@ -1142,3 +1142,72 @@ div.tr-status-line{cursor:default}
 /* 10초 마음 게임 진입 카드 */
 .tr-mind-cta .tr-taste-pics i{overflow:hidden}
 .tr-mind-cta .tr-taste-pics i svg{display:block;width:100%;height:100%}
+
+/* ── 10초 마음 게임 (패널 안, 대시보드와 같은 유리 카드·민트) ── */
+.mg{display:block}
+.mg-head{display:flex;align-items:center;gap:10px}
+.mg-tag{font-size:12px;font-weight:700;color:var(--mint);letter-spacing:-.01em}
+.mg-count{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mg-count b{color:var(--mint);font-weight:700}
+.mg-close{margin-left:auto}
+.mg-bars{display:flex;gap:4px;margin:12px 0 0}
+.mg-bars i{flex:1;height:3px;border-radius:2px;background:var(--line);transition:background .3s}
+.mg-bars i.done{background:rgba(106,245,176,.45)}.mg-bars i.on{background:var(--mint)}
+.mg-sub{font-size:13.5px;line-height:1.6;color:var(--ink-2);margin:-4px 0 14px}
+.mg-sub b{color:var(--ink)}
+.mg-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.mg-strip div{aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.mg img{display:block;width:100%;height:100%;object-fit:cover;user-select:none}
+.mg-axes{margin:0 0 16px}
+.mg-chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;margin-right:4px;vertical-align:middle}
+.mg-chip.e{background:rgba(255,128,102,.14);color:#ff9a84}.mg-chip.p{background:rgba(120,170,255,.14);color:#9cc0ff}.mg-chip.l{background:rgba(255,208,90,.14);color:#ffd36a}
+.mg-go{width:100%;justify-content:center;margin-top:4px}
+.mg-fine{font-size:11px;color:var(--mute);line-height:1.5;margin:10px 0 0;text-align:center}
+.mg-qt{margin:16px 0 2px}
+.mg-hint{font-size:12px;color:var(--mute);margin:0 0 12px}
+.mg-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mg-card{display:block;padding:0;border:1px solid var(--line);background:var(--glass-2);border-radius:var(--r-md,16px);overflow:hidden;cursor:pointer;color:var(--ink);text-align:left;
+  transition:transform .25s var(--ease),border-color .25s,opacity .25s,box-shadow .25s;animation:mgIn .4s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+.mg-card .ph{display:block;aspect-ratio:4/5;overflow:hidden}
+.mg-card .ph img{transition:transform .6s var(--ease)}
+.mg-card b{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.025em;padding:10px 12px 11px}
+.mg-card:hover{transform:translateY(-2px);border-color:rgba(106,245,176,.35)}
+.mg-card:hover .ph img{transform:scale(1.04)}
+.mg-card.pick,.mg-txt.pick{border-color:var(--mint);box-shadow:0 0 0 2px var(--mint),0 10px 30px rgba(106,245,176,.18)}
+.mg-card.pick b{color:var(--mint)}
+.mg-card.fade,.mg-txt.fade{opacity:.3}
+.mg-one{aspect-ratio:3/2;border-radius:var(--r-md,16px);overflow:hidden;border:1px solid var(--line);margin:0 0 10px;animation:mgIn .4s var(--ease) both}
+.mg-txt{text-align:center;animation:mgIn .4s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+.mg-txt::after{display:none}
+.mg-credit{font-size:10.5px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.mg-credit a{color:inherit}
+@keyframes mgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mg-anal{display:grid;justify-items:center;gap:6px;text-align:center;padding:48px 0 40px}
+.mg-anal i{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--mint);animation:mgSpin .8s linear infinite;margin-bottom:8px}
+.mg-anal b{font-size:15px}.mg-anal small{font-size:12px;color:var(--mute)}
+@keyframes mgSpin{to{transform:rotate(360deg)}}
+.mg-kicker{font-size:12px;color:var(--mute);margin:16px 0 0}
+.mg-name{margin:2px 0 14px}
+.mg-emo{font-size:20px;margin-left:4px}
+.mg-ax{border:1px solid var(--line);background:var(--glass-2);border-radius:14px;padding:11px 13px;margin-bottom:8px}
+.mg-ax-h{display:flex;align-items:center;gap:6px;margin-bottom:9px}
+.mg-ax-h b{font-size:13.5px;font-weight:650}
+.mg-ax-h small{margin-left:auto;font-size:11px;color:var(--mute)}
+.mg-track{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(106,245,176,.35),rgba(255,255,255,.08) 50%,rgba(255,208,90,.4))}
+.mg-track i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--mint);border:3px solid #0d1a15;box-shadow:0 0 0 1px var(--mint);transition:left .35s var(--ease)}
+.mg-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px}
+.mg-fix{display:flex;gap:6px;margin-top:9px}
+.mg-fix button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;padding:6px;font-size:12px;cursor:pointer;color:var(--ink-2);font-family:inherit}
+.mg-fix button.on{background:var(--mint-soft);border-color:rgba(106,245,176,.4);color:var(--mint);font-weight:700}
+.mg-box{border:1px solid var(--line);background:var(--glass-2);border-radius:14px;padding:11px 13px;margin:8px 0}
+.mg-box b{font-size:13px}
+.mg-box p{font-size:12.5px;color:var(--ink-2);line-height:1.6;margin:5px 0 0}
+.mg-box ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+.mg-src summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink)}
+.mg-src ul{padding-left:0;list-style:none}
+.mg-src li{margin:8px 0}
+.mg-src li em{font-style:normal;font-weight:650;color:var(--ink)}
+.mg-src li small{display:block;color:var(--mute);font-size:11px;line-height:1.5}
+.mg-ev{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px}
+.mg-ev.s{background:rgba(106,245,176,.14);color:var(--mint)}.mg-ev.m{background:rgba(255,208,90,.14);color:#ffd36a}.mg-ev.w{background:rgba(255,128,102,.14);color:#ff9a84}
+.tr-mind-cta .tr-taste-pics i{background-size:cover;background-position:center}

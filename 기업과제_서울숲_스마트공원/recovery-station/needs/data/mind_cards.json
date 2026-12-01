@@ -1,0 +1,93 @@
+{
+ "note": "10초 마음 게임 그림. 공개 라이선스 사진을 크기만 줄여 씀(내용 수정 없음). 출처는 각 항목 page.",
+ "cards": {
+  "stripe": {
+   "src": "./data/mind/stripe.jpg",
+   "title": "Untitled",
+   "creator": "けんたま/KENTAMA",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/79786806@N07/20267281900",
+   "via": "Openverse · flickr"
+  },
+  "confetti": {
+   "src": "./data/mind/confetti.jpg",
+   "title": "Colorful confetti sprinkles textured background",
+   "creator": "Rawpixel Ltd",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/147875007@N03/40821282864",
+   "via": "Openverse · flickr"
+  },
+  "stone": {
+   "src": "./data/mind/stone.jpg",
+   "title": "Little Spook!",
+   "creator": "Carol (vanhookc)",
+   "license": "CC BY-SA 2.0",
+   "page": "https://www.flickr.com/photos/97651299@N00/48740083648",
+   "via": "Openverse · flickr"
+  },
+  "leaf": {
+   "src": "./data/mind/leaf.jpg",
+   "title": "Evening leaf shadows on wall",
+   "creator": "chris.rycroft",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/193316968@N06/52634558233",
+   "via": "Openverse · flickr"
+  },
+  "apps": {
+   "src": "./data/mind/apps.jpg",
+   "title": "My iPhone 3G home screen",
+   "creator": "geoffeg",
+   "license": "CC BY-SA 2.0",
+   "page": "https://www.flickr.com/photos/24876542@N00/4527643108",
+   "via": "Openverse · flickr"
+  },
+  "crowd": {
+   "src": "./data/mind/crowd.jpg",
+   "title": "Central Park",
+   "creator": "Joe Shlabotnik",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/40646519@N00/2534667514",
+   "via": "Openverse · flickr"
+  },
+  "wall": {
+   "src": "./data/mind/wall.jpg",
+   "title": "Sitting In Shadow (Unsplash).jpg",
+   "creator": "Fæ",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sitting_In_Shadow_(Unsplash).jpg",
+   "via": "Wikimedia Commons"
+  },
+  "teal": {
+   "src": "./data/mind/teal.jpg",
+   "title": "Callery Gorge with turquoise water of Callery River.jpg",
+   "creator": "Pseudopanax",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Callery_Gorge_with_turquoise_water_of_Callery_River.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "sun": {
+   "src": "./data/mind/sun.jpg",
+   "title": "Sunflower Field",
+   "creator": "audreyjm529",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/98799884@N00/7848346834",
+   "via": "Openverse · flickr"
+  },
+  "tree": {
+   "src": "./data/mind/tree.jpg",
+   "title": "나무 그늘 피크닉 (서울숲)",
+   "creator": "fritz.guillaume",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/192730404@N08/51626788292",
+   "via": "Flickr"
+  },
+  "hill": {
+   "src": "./data/mind/hill.jpg",
+   "title": "Te Mata Peak",
+   "creator": "russelljsmith",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/48889087714@N01/4675828178",
+   "via": "Openverse · flickr"
+  }
+ }
+}
