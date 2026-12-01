@@ -392,23 +392,64 @@ function inPoly(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < 
 
 // ---------- 모양(나무·사람·그늘막) ----------
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-// 수관: 덩어리 여러 개(정이십면체를 같은 자리면 같은 만큼 울퉁불퉁하게) + 아래는 어둡고 위는 밝은 정점 색 / 줄기는 곱해도 갈색이 되게
+// 잎 텍스처(256², 알파): 잎 수백 장을 가운데는 빽빽·가장자리는 성글게 → 덩어리 대신 들쭉날쭉한 잎 실루엣. 왼쪽 위 24px 칸은 줄기용 불투명 흰색
+let _leaf = null;
+function leafTex() {
+  if (_leaf) return _leaf;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 24, 24);
+  for (let i = 0; i < 1100; i++) {
+    const a = r() * 6.2832, dn = Math.pow(r(), .75), d = dn * 112, cx = 132 + Math.cos(a) * d, cy = 134 + Math.sin(a) * d * .92;
+    if (cx < 34 && cy < 34) continue;
+    const L = 6 + r() * 8, W = L * (.4 + r() * .18), l = 50 + dn * 30 + r() * 20;
+    x.save(); x.translate(cx, cy); x.rotate(r() * 6.2832); x.fillStyle = 'hsl(' + (84 + r() * 26).toFixed(0) + ',' + (22 + r() * 26).toFixed(0) + '%,' + Math.min(98, l).toFixed(0) + '%)';
+    x.beginPath(); x.ellipse(0, 0, L, W, 0, 0, 6.2832); x.fill(); x.restore();
+  }
+  _leaf = new THREE.CanvasTexture(c); _leaf.colorSpace = THREE.SRGBColorSpace; _leaf.anisotropy = 4; return _leaf;
+}
+// 나무: 줄기·가지(원기둥) + 수관 = 잎 카드 수십 장(양면을 따로 만들어 법선이 뒤집히지 않게). 카드 법선은 수관 중심에서 바깥 방향(구형 법선 → 부드러운 음영)
+// 정점 색: 위·바깥 밝게, 안·아래 어둡게(자기 그늘). 줄기는 곱해도 갈색이 되게(인스턴스 색 나눔)
 function treeGeo(kind, hi) {
-  const pos = [], nor = [], col = [], g0 = new THREE.Color().setHSL(.27, .42, .33), br = new THREE.Color(0x5b4634), tc = [br.r / g0.r, br.g / g0.g, br.b / g0.b];
-  const put = (g, f, trunk) => { const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { const q = f(p[i], p[i + 1], p[i + 2]); pos.push(q[0], q[1], q[2]); nor.push(n[i], n[i + 1], n[i + 2]); if (trunk) col.push(tc[0], tc[1], tc[2]); else { const c = q[3]; col.push(c, c, c); } } g.dispose(); };
-  const lobes = (L, det, sx, sy, cy) => L.forEach(([x, y, z, r], li) => {
-    const g = new THREE.IcosahedronGeometry(r, det).toNonIndexed(), tint = (hash3(li, 3, 7) - .5) * .12;
-    put(g, (vx, vy, vz) => { const k = 1 + (hash3(Math.round(vx * 40), Math.round(vy * 40), Math.round(vz * 40) + li) - .5) * .5; return [(vx * k + x) * sx, (vy * k + y) * sy + cy, (vz * k + z) * sx, .42 + .72 * Math.pow(clamp01((vy * k + y + r) / (2 * r + 1.2)), .8) + tint]; });
-  });
-  const trunk = (h, r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, 1, hi ? 7 : 5).toNonIndexed(); put(g, (x, y, z) => [x, (y + .5) * h, z], true); };
-  if (kind === 0) { trunk(3.4, .3, .18); lobes(hi ? [[0, .1, 0, .9], [.72, -.2, .18, .6], [-.66, -.12, -.3, .62], [.15, .52, -.48, .55], [-.22, .42, .6, .56], [.5, .25, .62, .48], [-.6, .35, .25, .5], [.35, -.45, -.55, .5], [-.2, -.5, .45, .48]] : [[0, 0, 0, 1.1], [.6, -.1, .2, .78], [-.5, .1, -.3, .8]], hi ? 1 : 0, 3, 2.7, 5.2); }
-  if (kind === 1) { trunk(4.2, .26, .15); lobes(hi ? [[0, -.55, 0, .82], [0, .2, 0, .86], [0, .85, 0, .68]] : [[0, -.4, 0, .85], [0, .5, 0, .8]], hi ? 1 : 0, 2.2, 3.2, 6.4); }
-  if (kind === 2) {
-    trunk(2.2, .25, .14);
-    (hi ? [[2.6, 4.2, 3.6], [2.0, 3.6, 5.6], [1.3, 3.0, 7.4]] : [[2.4, 8, 5]]).forEach(([r, h, y]) => { const g = new THREE.ConeGeometry(r, h, hi ? 9 : 7).toNonIndexed(); put(g, (vx, vy, vz) => [vx, vy + y, vz, .55 + .45 * clamp01((vy + h / 2) / h)]); });
+  const pos = [], nor = [], col = [], uv = [], g0 = new THREE.Color().setHSL(.27, .42, .33), br = new THREE.Color(0x4f3e30), tc = [br.r / g0.r, br.g / g0.g, br.b / g0.b], TU = 12 / 256;
+  let sd = 31 + kind * 7 + (hi ? 3 : 0); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const putG = g => { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let k = 0; k < P.length; k++) { pos.push(P[k]); nor.push(N[k]); } for (let k = 0; k < P.length / 3; k++) { col.push(tc[0], tc[1], tc[2]); uv.push(TU, 1 - TU); } g.dispose(); };
+  const limb = (x0, y0, z0, x1, y1, z1, r0, r1) => { const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), g = new THREE.CylinderGeometry(r1, r0, L, hi ? 6 : 4, 1, true).toNonIndexed(); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize()); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), q, new THREE.Vector3(1, 1, 1))); putG(g); };
+  const U = new THREE.Vector3(), V = new THREE.Vector3(), Nn = new THREE.Vector3(), T = new THREE.Vector3();
+  const card = (px, py, pz, nx, ny, nz, sz, c) => {
+    Nn.set(nx, ny, nz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize(); U.crossVectors(T, Nn).normalize(); if (U.lengthSq() < .1) U.set(1, 0, 0); V.crossVectors(Nn, U);
+    // 카드는 법선과 비스듬히(잎이 사방으로 향하게): 법선 쪽으로 50%만 기울임
+    const tilt = new THREE.Vector3().copy(Nn).multiplyScalar(.5).add(T).normalize(); U.crossVectors(tilt, V).normalize(); V.crossVectors(tilt, U).normalize();
+    const h = sz / 2, Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, u, v]) => [px + (U.x * a + V.x * b) * h, py + (U.y * a + V.y * b) * h, pz + (U.z * a + V.z * b) * h, u, v]);
+    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(k => { const q = Q[k]; pos.push(q[0], q[1], q[2]); nor.push(Nn.x, Nn.y, Nn.z); col.push(c, c, c); uv.push(q[3], q[4]); }));
+  };
+  const crown = (cx, cy, cz, rx, ry, rz, n, s0, s1, dark) => {
+    for (let k = 0; k < n; k++) {
+      let dx = r() * 2 - 1, dy = r() * 2 - 1, dz = r() * 2 - 1; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+      const rf = .5 + .5 * Math.sqrt(r()), x = cx + dx * rx * rf, y = cy + dy * ry * rf, z = cz + dz * rz * rf;
+      const hf = clamp01((y - (cy - ry)) / (2 * ry)), c = (.46 + .44 * hf + .3 * (rf - .5) * 2) * (dark || 1) + (r() - .5) * .08;
+      card(x, y, z, dx, dy * .8 + .25, dz, s0 + r() * (s1 - s0), c);
+    }
+  };
+  if (kind === 0) {   // 넓은 활엽수(느티나무형): 줄기 + 가지 4~5개 + 큰 수관 2~4덩이
+    limb(0, 0, 0, 0, 3.6, 0, .32, .2);
+    if (hi) for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + r() * .6; limb(0, 2.8 + r() * .6, 0, Math.cos(a) * 1.9, 5 + r() * 1.2, Math.sin(a) * 1.9, .14, .05); }
+    crown(0, 5.5, 0, 2.9, 2.3, 2.9, hi ? 70 : 14, hi ? 1.9 : 3.4, hi ? 2.8 : 4.3);
+    if (hi) { crown(1.3, 4.9, .6, 1.7, 1.4, 1.6, 26, 1.5, 2.2); crown(-1.2, 5.1, -.9, 1.7, 1.5, 1.7, 26, 1.5, 2.2); crown(.2, 6.6, -.3, 1.6, 1.2, 1.6, 22, 1.4, 2.0); }
+  }
+  if (kind === 1) {   // 좁고 높은 활엽수(가로수형)
+    limb(0, 0, 0, 0, 5, 0, .27, .15);
+    if (hi) for (let k = 0; k < 4; k++) { const a = k / 4 * 6.2832 + r() * .7; limb(0, 3.6 + r(), 0, Math.cos(a) * 1.1, 6.5 + r() * 1.5, Math.sin(a) * 1.1, .1, .04); }
+    crown(0, 6.6, 0, 2.1, 3.6, 2.1, hi ? 80 : 15, hi ? 1.7 : 3.0, hi ? 2.5 : 3.9);
+  }
+  if (kind === 2) {   // 침엽수: 원뿔 꼴로 층층이, 어둡게
+    limb(0, 0, 0, 0, 10.2, 0, .26, .06);
+    const n = hi ? 90 : 16;
+    for (let k = 0; k < n; k++) { const t = Math.pow(r(), .85), y = 2 + t * 8, R0 = 2.7 * (1 - t) + .25, a = r() * 6.2832, rf = .55 + .45 * Math.sqrt(r()), x = Math.cos(a) * R0 * rf, z = Math.sin(a) * R0 * rf;
+      card(x, y, z, Math.cos(a), .35, Math.sin(a), (hi ? 1.2 : 2.2) + r() * (hi ? .8 : 1.1), (.4 + .4 * t + .25 * (rf - .55) / .45) * .9 + (r() - .5) * .06); }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
 // 대형 차양(그늘막) 막(8×8m): 모서리 높이를 엇갈리게(4.6·3.4m) + 가운데 처짐
 function sailGeo() {
@@ -1723,7 +1764,7 @@ export async function openTwin(o) {
     TL.forEach((t, k) => { qt.setFromAxisAngle(up, t[4]); { const h = hash3(t[0], t[1], 5); sc.set(t[2] / 3 * (.92 + .16 * h), t[2] / 3 * (.82 + .36 * hash3(t[1], t[0], 9)), t[2] / 3 * (.92 + .16 * (1 - h))); } ps.set(t[0], 0, -t[1]); m4.compose(ps, qt, sc); m4.toArray(TM, k * 16);
       if (t[5] === 2) c.setHSL(.36 + t[3] * .03, .26, .13 + t[3] * .04); else if (t[5] === 1) c.setHSL(.23 + t[3] * .05, .32, .2 + t[3] * .05); else c.setHSL(.24 + t[3] * .06, .28 + t[3] * .12, .18 + t[3] * .07); c.toArray(TC, k * 3); }); }
   const TMESH = [0, 1, 2].map(kd => [0, 1].map(hi => {
-    const cnt = Math.max(1, TL.filter(t => t[5] === kd).length), m = new THREE.InstancedMesh(add(treeGeo(kd, !!hi)), std(0xffffff, { roughness: .92, vertexColors: true }), cnt);
+    const cnt = Math.max(1, TL.filter(t => t[5] === kd).length), m = new THREE.InstancedMesh(add(treeGeo(kd, !!hi)), std(0xffffff, { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 }), cnt);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cnt * 3), 3); m.castShadow = !!hi; m.receiveShadow = !!hi; m.frustumCulled = false; m.count = 0; scene.add(m); TREES.push(m); return m;
   }));
   let lodAt = null, lodSig = ''; const lodF = new THREE.Vector3();
@@ -1821,8 +1862,8 @@ export async function openTwin(o) {
   function shrubs(g, cx, cz, n, seed, spread) { const r = rngOf(seed); for (let i = 0; i < n; i++) { const k = .55 + r() * .7, a = r() * 6.2832, d = r() * (spread || 1.6); g.add(pt(SPH, [SHRUB, SHR2, SHR3][i % 3], k * 1.2, k * .85, k * 1.1, cx + Math.cos(a) * d, k * .6, cz + Math.sin(a) * d)); } }
   const PAVEL = std(0xd9ceb6, { roughness: .95 }), GRAVEL = std(0x9a9a92, { roughness: 1 }), RAINW = std(0x6f9fb8, { roughness: .3, metalness: .1 }), SAND = std(0xe2d2a4, { roughness: 1 }), SHRUB = std(0x426a31, { roughness: 1 });
   const MIST = std(0xeef8ff, { transparent: true, opacity: .2, depthWrite: false });
-  const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .36, .26), { roughness: .92, vertexColors: true });
-  const TREE_V = [TREE_MAT, std(new THREE.Color().setHSL(.24, .3, .22), { roughness: .92, vertexColors: true }), std(new THREE.Color().setHSL(.30, .38, .29), { roughness: .92, vertexColors: true })];
+  const TREE_HI = add(treeGeo(0, true)), TREE_MAT = std(new THREE.Color().setHSL(.27, .36, .26), { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 });
+  const TREE_V = [TREE_MAT, std(new THREE.Color().setHSL(.24, .3, .22), { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 }), std(new THREE.Color().setHSL(.30, .38, .29), { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 })];
   const BOX = add(new THREE.BoxGeometry(1, 1, 1)), CYL = add(new THREE.CylinderGeometry(1, 1, 1, 12)), SPH = add(new THREE.SphereGeometry(1, 10, 8)), TOR = add(new THREE.TorusGeometry(1, .07, 8, 32)), SAIL = add(sailGeo()); const TENTR = add(new THREE.ConeGeometry(3.54, 1, 4));
   function pt(g, m, sx, sy, sz, x, y, zz, ry) { const k = new THREE.Mesh(g, m); k.scale.set(sx, sy, sz); k.position.set(x, y, zz); if (ry) k.rotation.y = ry; k.castShadow = k.receiveShadow = true; return k; }
   function bench(g, x, z, ry) { const b = new THREE.Group(); for (let i = 0; i < 4; i++) b.add(pt(BOX, MT.wood, 1.8, .04, .09, 0, .44, -.17 + i * .11)); for (let i = 0; i < 3; i++) b.add(pt(BOX, MT.wood, 1.8, .08, .03, 0, .58 + i * .11, -.24)); [-.75, .75].forEach(e => b.add(pt(BOX, MT.metal, .06, .44, .46, e, .22, 0), pt(BOX, MT.metal, .06, .36, .04, e, .62, -.25))); b.position.set(x, 0, z); b.rotation.y = ry || 0; g.add(b); }
