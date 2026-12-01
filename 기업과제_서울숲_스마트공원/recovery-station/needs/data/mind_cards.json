@@ -9,30 +9,6 @@
    "page": "https://www.flickr.com/photos/79786806@N07/20267281900",
    "via": "Openverse · flickr"
   },
-  "confetti": {
-   "src": "./data/mind/confetti.jpg",
-   "title": "Colorful confetti sprinkles textured background",
-   "creator": "Rawpixel Ltd",
-   "license": "CC BY 2.0",
-   "page": "https://www.flickr.com/photos/147875007@N03/40821282864",
-   "via": "Openverse · flickr"
-  },
-  "stone": {
-   "src": "./data/mind/stone.jpg",
-   "title": "Little Spook!",
-   "creator": "Carol (vanhookc)",
-   "license": "CC BY-SA 2.0",
-   "page": "https://www.flickr.com/photos/97651299@N00/48740083648",
-   "via": "Openverse · flickr"
-  },
-  "leaf": {
-   "src": "./data/mind/leaf.jpg",
-   "title": "Evening leaf shadows on wall",
-   "creator": "chris.rycroft",
-   "license": "CC BY 2.0",
-   "page": "https://www.flickr.com/photos/193316968@N06/52634558233",
-   "via": "Openverse · flickr"
-  },
   "apps": {
    "src": "./data/mind/apps.jpg",
    "title": "My iPhone 3G home screen",
@@ -48,14 +24,6 @@
    "license": "CC BY 2.0",
    "page": "https://www.flickr.com/photos/40646519@N00/2534667514",
    "via": "Openverse · flickr"
-  },
-  "wall": {
-   "src": "./data/mind/wall.jpg",
-   "title": "Sitting In Shadow (Unsplash).jpg",
-   "creator": "Fæ",
-   "license": "CC0",
-   "page": "https://commons.wikimedia.org/wiki/File:Sitting_In_Shadow_(Unsplash).jpg",
-   "via": "Wikimedia Commons"
   },
   "teal": {
    "src": "./data/mind/teal.jpg",
@@ -87,6 +55,38 @@
    "creator": "russelljsmith",
    "license": "CC BY 2.0",
    "page": "https://www.flickr.com/photos/48889087714@N01/4675828178",
+   "via": "Openverse · flickr"
+  },
+  "face": {
+   "src": "./data/mind/face.jpg",
+   "title": "Camara de Lobos Pareidolia 3.JPG",
+   "creator": "TeWeBs",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Camara_de_Lobos_Pareidolia_3.JPG",
+   "via": "Wikimedia Commons"
+  },
+  "neon": {
+   "src": "./data/mind/neon.jpg",
+   "title": "DZ6 1719 Neon-lit nightlife on a busy entertainment street with colorful club signs and crowds strolling under vibrant lights.jpg",
+   "creator": "PattayaPatrol",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:DZ6_1719_Neon-lit_nightlife_on_a_busy_entertainment_street_with_colorful_club_signs_and_crowds_strolling_under_vibrant_lights.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "forest": {
+   "src": "./data/mind/forest.jpg",
+   "title": "Grib skov.jpg",
+   "creator": "Malene",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Grib_skov.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "bench": {
+   "src": "./data/mind/bench.jpg",
+   "title": "Bench and canna potted plants Quex House Birchington Kent England",
+   "creator": "Acabashi",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/150012178@N06/50068320643",
    "via": "Openverse · flickr"
   }
  }

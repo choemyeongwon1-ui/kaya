@@ -2,7 +2,7 @@
 // 시작 → 사진 6판(보기 좌우는 매번 섞음, 고르는 속도는 몰래 잼) → 결과(마음 유형·축 3개·고치기) → 코스로(누구와 왔나요? 단계)
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, answers} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(사진·출처)
-import { QUESTIONS, AXIS_INFO, EVID_LABEL, RT_SLOW, RT_SURE, scoreMind, mindType, mindPlan } from './mind-core.js?v=2';
+import { QUESTIONS, AXIS_INFO, EVID_LABEL, RT_SLOW, RT_SURE, scoreMind, mindType, mindPlan } from './mind-core.js?v=3';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const AX_CLASS = { energy: 'e', people: 'p', light: 'l' };
@@ -27,7 +27,7 @@ export function openMind({ show, cards }) {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">지금 내 마음,<br>10초면 알아요</h2>
         <p class="mg-sub">사진 6장을 보고 <b>먼저 끌리는 쪽</b>을 누르세요. 빠르게 누를수록 정확해요. 읽은 마음으로 서울숲 길을 짜 드려요.</p>
-        <div class="mg-strip">${['leaf', 'wall', 'hill'].map(n => `<div>${img(n)}</div>`).join('')}</div>
+        <div class="mg-strip">${['forest', 'bench', 'hill'].map(n => `<div>${img(n)}</div>`).join('')}</div>
         <div class="mg-axes"><span class="mg-chip e">기운</span><span class="mg-chip p">사람</span><span class="mg-chip l">빛(그늘·햇볕)</span></div>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 많은 사람에게 보인 경향을 쓴 게임이에요. 한 사람을 진단하는 검사가 아니에요.</p>`;

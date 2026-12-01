@@ -12,8 +12,8 @@ import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDEN
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
 import { planRoute, planSumtong, gaugeAlong } from './route-sooting.js?v=2';   // 숲이팅 버전: 취향(좋은 노출)이 들어간 길 비용 + 숨통 길
 import { PERSONA } from './sumtong.js?v=1';
-import { openMind } from './mind-game.js?v=2';   // 10초 마음 게임 버전: 그림 6판으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
-import { mindTaste } from './mind-core.js?v=2';
+import { openMind } from './mind-game.js?v=3';   // 10초 마음 게임 버전: 그림 6판으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
+import { mindTaste } from './mind-core.js?v=3';
 import { sceneFeatures, priorFromExposure, tasteLike, placeTaste, topAxes, xOf, LIKED as TASTE_LIKED } from './taste-core.js?v=3';
 import { openSwipe, persona, EMOJI as TASTE_EMOJI, TAG as TASTE_TAG } from './taste-swipe.js?v=8';
 import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
@@ -1248,7 +1248,7 @@ async function openTaste() {
 }
 function tasteCta() {
   const pics = h('span', { class: 'tr-taste-pics', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
-  ['leaf', 'wall', 'hill'].forEach((n, k) => { pics.children[k].style.backgroundImage = `url("./data/mind/${n}.jpg")`; });
+  ['forest', 'bench', 'hill'].forEach((n, k) => { pics.children[k].style.backgroundImage = `url("./data/mind/${n}.jpg")`; });
   return h('button', { type: 'button', class: 'tr-taste-cta tr-mind-cta', onclick: openTaste },
     pics,
     h('span', { class: 'tr-taste-txt' }, h('em', null, '10초 마음 게임 · 그림 6개'), h('b', null, st.taste ? `${st.taste.name} · 다시 하기` : '지금 내 마음으로 코스 찾기'), h('small', null, '마음을 읽으면 누구랑·얼마나로 이어져요')),
