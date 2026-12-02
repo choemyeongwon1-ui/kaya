@@ -1,5 +1,5 @@
 // 영수증 다 뽑은 뒤 「숲고리즘 추천받기」 → 큰 창: ① 내 취향 ② 출입구 주변 가게 ③ 맞춰 보기 ④ 추천(사진 먼저·키워드·자세히) ⑤ 가는 길
-// 마음 놀이 버전(tour-maeum.js)으로 걸어 영수증 기록에 algo가 있을 때만 켜짐. 원래 대시보드 영수증은 그대로.
+// 영수증 다 뽑으면 항상 켜짐. 마음 놀이 기록(algo)이 있으면 그 취향에서, 없으면 중립 취향에서 시작
 // 가게 목록: 팀 중계 서버(kakao-local, 카카오 로컬 API) — 산책이 끝난 곳에서 가까운 서울숲 공식 출입구(카카오 등록 13곳) 주변을 그때그때 물어봄
 //   + 상가정보(건물·층·소분류) + OSM(메뉴·영업시간·바깥 자리)을 이름·거리로 짝지어 덧붙임. 중계 서버가 안 되면 OSM 가게로 대신
 // 사진: 카카오맵 장소 링크 미리보기(대표 사진) 중계(place-preview). 안 되면 사진 자리에 카카오맵 바로가기
@@ -69,8 +69,11 @@ const loadLeaflet = () => window.L ? Promise.resolve() : new Promise((ok, no) =>
 });
 const getJ = (p, set) => fetch(new URL(p, BASE)).then(r => r.ok ? r.json() : null).then(set).catch(() => set(null));
 
-if (rec?.algo && Date.now() - rec.at < 12 * 3600e3) {
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('soop-receipt.css?v=5', BASE).href; document.head.append(css);
+// 마음 놀이 기록이 없거나 오래돼도(다른 화면·다른 기기로 걸었을 때, 링크로 바로 열었을 때) 버튼은 항상 띄움.
+// 그때는 취향 사전값을 중립(0)으로 두고, 영수증에서 고른 '제일 좋았던 곳'·쿠폰·키워드로만 맞춰 감
+if (!(rec?.algo && Date.now() - rec.at < 12 * 3600e3)) rec = { ...(rec ?? {}), algo: { type: '서울숲 산책형', mu0: Array(AXES.length + 1).fill(0), obs: [] } };
+{
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('soop-receipt.css?v=7', BASE).href; document.head.append(css);
   const done = $('.view[data-v="done"]');
   const addBtn = () => {
     if ($('.sq-open')) return;
@@ -260,7 +263,7 @@ async function openAlgo(btn) {
   let focus = parkL.getBounds(), focusOpt = { padding: [20, 20] };
   const fly = (b, o) => { focus = b; focusOpt = o; map.invalidateSize({ pan: false }); map.flyToBounds(b, { ...o, duration: skip ? 0 : o.duration }); };
   new ResizeObserver(() => { map.invalidateSize({ pan: false }); map.fitBounds(focus, { ...focusOpt, animate: false }); }).observe($('.sq-map', ov));
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', className: 'sq-tiles', attribution: '© OpenStreetMap 기여자 © CARTO · 가게 © 카카오 · 상가정보 소상공인시장진흥공단' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'sq-tiles', attribution: '© OpenStreetMap 기여자 · 가게 © 카카오 · 상가정보 소상공인시장진흥공단' }).addTo(map);   // 연회색은 CSS(.sq-tiles). CARTO·Esri 회색 바탕은 키 요구·서울 확대 그림 없음으로 못 씀
   parkL.addTo(map);
 
   const lastStop = rec.stops?.[rec.stops.length - 1];
