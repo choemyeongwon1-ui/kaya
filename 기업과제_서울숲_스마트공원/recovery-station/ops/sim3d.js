@@ -1871,6 +1871,20 @@ export async function openTwin(o) {
   // 위성 타일 모자이크 → 지역 좌표(m) 사각형에 맞춘 캔버스. Esri World Imagery Wayback(CORS 허용)
   //  공원 둘레: 릴리스 44710(2022-06 판, 가을 촬영, z18 ≈ 0.5m/화소) — 단풍은 satPlan에서 여름 잎색으로 / 바깥 6km: 릴리스 15045(여름, z15)
   const SAT_URL = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/';
+  // 위성 사진이 가을에 찍혀 가로수·숲 가장자리가 빨강·주황·노랑 → 여름 잎색으로: 어둡거나 중간 밝기의 붉은~노란 '잎 덩어리' 픽셀만 초록 쪽으로 색상 회전
+  // (밝은 지붕·트랙·흙은 밝기·채도 조건으로 거의 안 건드림)
+  function summerize(cv) {
+    const cx = cv.getContext('2d'), W = cv.width, H = cv.height, step = 512;
+    for (let y = 0; y < H; y += step) { const hh = Math.min(step, H - y), im = cx.getImageData(0, y, W, hh), d = im.data;
+      for (let k = 0; k < d.length; k += 4) { const r = d[k], g = d[k + 1], b = d[k + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, c = mx - mn;
+        if (mx !== r || c < 18 || l > .52 || r < g * .9 && r < b) continue;
+        const hue = 60 * (((g - b) / c) % 6); if (hue < -12 || hue > 58) continue;
+        const sat = c / 255 / (1 - Math.abs(2 * l - 1) || 1), wgt = Math.min(1, (sat - .12) / .25) * Math.min(1, (.52 - l) / .12); if (wgt <= 0) continue;
+        const L = l * .9, S = Math.min(.55, sat * .9 + .08), nh = 105 / 360, q = L < .5 ? L * (1 + S) : L + S - L * S, pp = 2 * L - q;
+        const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < .5 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
+        d[k] = r + (f(nh + 1 / 3) * 255 - r) * wgt; d[k + 1] = g + (f(nh) * 255 - g) * wgt; d[k + 2] = b + (f(nh - 1 / 3) * 255 - b) * wgt; }
+      cx.putImageData(im, 0, y); }
+  }
   function satCanvas(x0, y0, x1, y1, Z, maxPx, rel) {
     if (!o.toLL) return Promise.resolve(null);
     const N2 = 256 * Math.pow(2, Z), mx = lon => (lon + 180) / 360 * N2, my = lat => { const sn = Math.sin(lat * Math.PI / 180); return (.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * N2; };
@@ -1884,6 +1898,7 @@ export async function openTwin(o) {
       const w = Math.min(maxPx, Math.round(X1 - X0)), h = Math.round(w * (Y1 - Y0) / (X1 - X0)), out = document.createElement('canvas'); out.width = w; out.height = h;
       out.getContext('2d').drawImage(mos, X0 - tx0 * 256, Y0 - ty0 * 256, X1 - X0, Y1 - Y0, 0, 0, w, h);
       try { out.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) { return null; }
+      summerize(out);
       return out;
     });
   }
