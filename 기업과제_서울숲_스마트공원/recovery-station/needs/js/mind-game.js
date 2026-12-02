@@ -152,9 +152,9 @@ export function openMind({ show, cards }) {
     }
 
     function result(answers, base) {
-      const fix = { energy: null, people: null, light: null };   // null 맞아요 그대로 / 'off' 조금 달라요
+      const fix = { energy: null, people: null, light: null };   // null = 놀이 결과 그대로 / 숫자(−1~1) = 점을 끌어 고친 값
       const cur = () => { const m = { ...base, fixed: {} };
-        for (const k of Object.keys(fix)) if (fix[k] === 'off') { m[k] = base[k] ? -base[k] * .5 : 0; m.fixed[k] = true; }
+        for (const k of Object.keys(fix)) if (fix[k] != null) { m[k] = fix[k]; m.fixed[k] = true; }
         return m; };
       const lean = a => { const p = Math.round(Math.abs(a.val) * 100); return p < 20 ? '가운데쯤' : `${a.q[a.pick].label} 쪽 ${p}%`; };
       const draw = () => {
@@ -162,13 +162,13 @@ export function openMind({ show, cards }) {
         root.innerHTML = head(null, '처음부터') + `
           <p class="mg-kicker">지금 내 마음은</p>
           <h2 class="tr-q mg-name">${esc(t.name)} <span class="mg-emo">${t.emoji}</span></h2>
+          <p class="mg-drag-tip">내 마음과 다르면 <b>점을 끌어서</b> 맞는 자리로 옮겨 주세요. 길도 같이 바뀌어요.</p>
           ${Object.entries(AXIS_INFO).map(([k, a]) => {
             const v = m[k], pos = 50 + v * 46;
             return `<div class="mg-ax"><div class="mg-ax-h"><span class="mg-chip ${AX_CLASS[k]}">${a.label}</span><b>${esc(Math.abs(v) < .2 ? a.mid : v < 0 ? a.neg : a.pos)}</b>
-              <small>${base.mixed[k] ? '두 놀이 결과가 엇갈려 상관없음' : m.fixed[k] ? '고친 값' : ''}</small></div>
-              <div class="mg-track"><i style="left:${pos}%"></i></div>
-              <div class="mg-ends"><span>${esc(a.neg)}</span><span>${esc(a.pos)}</span></div>
-              <div class="mg-fix"><button type="button" data-fix="${k}" data-v="ok" class="${fix[k] ? '' : 'on'}">맞아요</button><button type="button" data-fix="${k}" data-v="off" class="${fix[k] ? 'on' : ''}">조금 달라요</button></div></div>`;
+              ${m.fixed[k] ? `<button type="button" class="mg-undo" data-undo="${k}">↺ 놀이 결과로</button>` : `<small>${base.mixed[k] ? '두 놀이 결과가 엇갈려 상관없음' : ''}</small>`}</div>
+              <div class="mg-track" data-k="${k}" role="slider" aria-label="${esc(a.label)}" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(v * 100)}"><i class="${m.fixed[k] ? 'fixed' : ''}" style="left:${pos}%"></i></div>
+              <div class="mg-ends"><span>${esc(a.neg)}</span><span>${esc(a.pos)}</span></div></div>`;
           }).join('')}
           <div class="mg-box"><b>이 마음으로 이렇게 길을 짜요</b><ul>${mindPlan(m).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
           <details class="mg-box mg-src"><summary>놀이마다 무엇을 봤는지·근거 보기</summary><ul>
@@ -178,7 +178,17 @@ export function openMind({ show, cards }) {
           <button type="button" class="tr-cta tr-glow-on mg-go" data-done>이 마음으로 코스 찾기 <span class="tr-cta-arrow">→</span></button>
           <p class="mg-fine">많은 사람의 경향이에요. 한 사람을 진단하는 검사가 아니에요.</p>`;
         root.querySelector('[data-x]').onclick = () => intro();
-        root.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { fix[b.dataset.fix] = b.dataset.v === 'off' ? 'off' : null; draw(); });
+        root.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { fix[b.dataset.undo] = null; draw(); });
+        root.querySelectorAll('.mg-track').forEach(tr => {   // 점 끌기(막대 아무 데나 눌러도 그 자리로)
+          const k = tr.dataset.k, dot = tr.querySelector('i'), lab = tr.parentElement.querySelector('.mg-ax-h b'), a = AXIS_INFO[k];
+          const val = e => { const r = tr.getBoundingClientRect(); let v = (((e.clientX - r.left) / r.width) * 100 - 50) / 46; v = Math.max(-1, Math.min(1, v)); return Math.abs(v) < .08 ? 0 : Math.round(v * 100) / 100; };
+          const show = v => { dot.style.left = `${50 + v * 46}%`; lab.textContent = Math.abs(v) < .2 ? a.mid : v < 0 ? a.neg : a.pos; };
+          let on = false;
+          tr.onpointerdown = e => { on = true; tr.setPointerCapture(e.pointerId); dot.classList.add('drag'); show(val(e)); e.preventDefault(); };
+          tr.onpointermove = e => { if (on) show(val(e)); };
+          tr.onpointerup = e => { if (!on) return; on = false; fix[k] = val(e); if (navigator.vibrate) navigator.vibrate(8); draw(); };
+          tr.onpointercancel = () => { on = false; draw(); };
+        });
         root.querySelector('[data-done]').onclick = () => resolve({ mind: { ...cur(), type: mindType(cur()) }, raw: answers.map(a => ({ id: a.q.id, val: Math.round(a.val * 100) / 100, rt: Math.round(a.rt * 10) / 10 })) });
       };
       draw();

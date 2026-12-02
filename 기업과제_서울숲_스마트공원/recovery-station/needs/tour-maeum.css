@@ -1354,3 +1354,12 @@ div.tr-status-line{cursor:default}
 
 /* me-mat v3 */
 .mg-me{width:64px;margin:-38px 0 0 -32px}.mg-me svg{width:64px}.mg-me b{top:-12px}
+
+/* ax-drag */
+.mg-track{height:6px;margin:12px 0;cursor:pointer;touch-action:none}
+.mg-track::before{content:"";position:absolute;left:0;right:0;top:-14px;bottom:-14px}
+.mg-track i{width:24px;height:24px;margin:-12px 0 0 -12px;cursor:grab;box-shadow:0 0 0 1px var(--mint),0 0 0 6px rgba(106,245,176,.14)}
+.mg-track i.drag{transition:none;transform:scale(1.15);cursor:grabbing}
+.mg-track i.fixed{background:#ffd05a;box-shadow:0 0 0 1px #ffd05a,0 0 0 6px rgba(255,208,90,.16)}
+.mg-undo{margin-left:auto;border:0;background:none;color:var(--mint);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;padding:2px 0}
+.mg-drag-tip{font-size:12px;color:var(--mute);margin:2px 2px 12px;line-height:1.5}.mg-drag-tip b{color:var(--ink-2)}
