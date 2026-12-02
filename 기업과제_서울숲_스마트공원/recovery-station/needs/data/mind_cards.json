@@ -270,7 +270,7 @@
    "own": true
   },
   "ill_rest": {
-   "src": "./data/mind/ill_rest.svg",
+   "src": "./data/mind/ill_rest.svg?v=2",
    "title": "rest",
    "creator": "팀 제작 일러스트",
    "license": "직접 그림",
@@ -296,30 +296,22 @@
    "via": "team",
    "own": true
   },
-  "win_forest": {
-   "src": "",
-   "title": "Sunlit Path Through the Woods",
-   "creator": "kewl",
-   "license": "CC BY 2.0",
-   "page": "https://www.flickr.com/photos/58411470@N00/54280127951",
-   "via": "Openverse"
-  },
-  "win_lights": {
-   "src": "",
-   "title": "Goslar Weihnachtsmarkt",
-   "creator": "AbhijeetRane",
-   "license": "CC BY 2.0",
-   "page": "https://www.flickr.com/photos/14919774@N04/3125974744",
-   "via": "Openverse"
-  },
   "win_view": {
-   "src": "./data/mind/win_view.jpg?v=2",
+   "src": "./data/mind/win_view.jpg?v=3",
    "title": "창밖 풍경(사진 두 장 합성)",
    "creator": "팀 합성",
    "license": "",
    "page": "",
    "via": "team",
    "own": true
+  },
+  "win_meadow": {
+   "title": "Sheep's Meadow Central Park New York 2013",
+   "creator": "david_shankbone",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/27865228@N06/9861235915",
+   "via": "Openverse",
+   "note": "2:1로 자르고 색 보정"
   }
  }
 }

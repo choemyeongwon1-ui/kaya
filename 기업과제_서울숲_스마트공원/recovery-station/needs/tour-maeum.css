@@ -1351,3 +1351,6 @@ div.tr-status-line{cursor:default}
 
 .mg-win .post{position:absolute;top:0;bottom:0;left:50%;width:12px;margin-left:-6px;background:linear-gradient(90deg,#7d5233,#a8764e 50%,#7d5233);box-shadow:0 0 0 1px #6d4528}
 .mg-win + .mg-sill + .mg-credit{margin:-4px 0 10px}
+
+/* me-mat v3 */
+.mg-me{width:64px;margin:-38px 0 0 -32px}.mg-me svg{width:64px}.mg-me b{top:-12px}
