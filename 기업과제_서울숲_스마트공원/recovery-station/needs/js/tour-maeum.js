@@ -1236,7 +1236,7 @@ let mindCards = null;
 async function openTaste() {
   watchMe();
   sceneFeatures(app.model, app.gardens);
-  mindCards ??= await fetch(new URL('./data/mind_cards.json', location.href)).then(r => r.json()).then(d => d.cards);
+  mindCards ??= await fetch(new URL('./data/mind_cards.json?v=2', location.href)).then(r => r.json()).then(d => d.cards);
   // 대시보드 패널 안에서 진행(따로 뜨는 전체 화면 X). 끝나면 같은 패널에서 '누구와 왔나요?'로 이어짐
   const res = await openMind({ cards: mindCards, show: node => { mount('tr-s-mind', [node]); el.side.hidden = true; } });
   if (!res) { go(1); return; }
