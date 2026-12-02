@@ -66,7 +66,6 @@ export function openMind({ show, cards }) {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">서울숲에서<br>잠깐 놀아 볼까요?</h2>
         <p class="mg-sub">돗자리 무늬 만들기, 자리 잡기 같은 <b>짧은 놀이 4개</b>예요. 정답은 없어요, 마음 가는 대로 하면 돼요. 놀이가 끝나면 지금 마음에 맞는 서울숲 길을 짜 드려요.</p>
-        <div class="mg-strip">${['ill_lawn', 'win_view', 'ill_rest'].map(n => `<div>${img(n)}</div>`).join('')}</div>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 많은 사람에게 보인 경향을 쓴 놀이예요. 한 사람을 진단하는 검사가 아니에요.</p>`;
       bindX(); root.querySelector('[data-go]').onclick = () => ask(0, []);
