@@ -3,7 +3,7 @@
 // 무엇을 재는지는 놀이 중에 드러내지 않고, 결과에서 보여 줌(답이 정해진 질문이 되지 않게)
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, raw} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(그림·출처)
-import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=10';
+import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=11';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
@@ -65,7 +65,7 @@ export function openMind({ show, cards }) {
     function intro() {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">서울숲에서<br>잠깐 놀아 볼까요?</h2>
-        <p class="mg-sub">돗자리 무늬 만들기, 자리 잡기 같은 <b>짧은 놀이 5개</b>예요. 정답은 없어요, 마음 가는 대로 하면 돼요. 놀이가 끝나면 지금 마음에 맞는 서울숲 길을 짜 드려요.</p>
+        <p class="mg-sub">돗자리 무늬 만들기, 자리 잡기 같은 <b>짧은 놀이 4개</b>예요. 정답은 없어요, 마음 가는 대로 하면 돼요. 놀이가 끝나면 지금 마음에 맞는 서울숲 길을 짜 드려요.</p>
         <div class="mg-strip">${['ill_lawn', 'win_view', 'ill_rest'].map(n => `<div>${img(n)}</div>`).join('')}</div>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 많은 사람에게 보인 경향을 쓴 놀이예요. 한 사람을 진단하는 검사가 아니에요.</p>`;
@@ -147,7 +147,7 @@ export function openMind({ show, cards }) {
     }
 
     function analyze(answers) {
-      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>놀이 5판에서 만든 무늬·창·자리·색을 함께 봐요</small></div>`;
+      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>놀이 4판에서 만든 무늬·창·자리를 함께 봐요</small></div>`;
       bindX();
       setTimeout(() => result(answers, scoreMind(answers)), 1000);
     }
