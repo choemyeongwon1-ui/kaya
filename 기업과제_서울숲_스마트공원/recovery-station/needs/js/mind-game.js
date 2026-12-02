@@ -3,7 +3,7 @@
 // 무엇을 재는지는 놀이 중에 드러내지 않고, 결과에서 보여 줌(답이 정해진 질문이 되지 않게)
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, raw} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(그림·출처)
-import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=12';
+import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=13';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
@@ -14,8 +14,8 @@ const rnd = () => .35 + Math.random() * .3;   // 슬라이더 시작 위치(처�
 
 // 그림 좌표(SVG viewBox 기준) — make_ill.py와 맞춤
 const ROCK = { w: 600, h: 400, face: [[262, 172, 48], [358, 168, 48], [285, 268, 34], [310, 274, 34], [338, 266, 34]] };   // 눈 2 · 입 선 위 3점(x, y, 반경)
-const LAWN = { w: 400, h: 500, m: 24 / 400, mats: [[75, 85], [200, 80], [95, 200], [215, 190], [70, 315], [190, 305]], mw: 76, mh: 52 };
-const REST = { w: 600, h: 400, shade: 140, view: 515 };
+const LAWN = { w: 400, h: 500, m: 24 / 400, mats: [[90, 95], [200, 100], [140, 205], [305, 185], [75, 330], [235, 335]], mw: 76, mh: 52 };
+const REST = { w: 600, h: 400, shade: 140, view: 515, ground: x => (x <= 380 ? 250 : x <= 520 ? 250 - (x - 380) / 140 * 36 : 214 + (x - 520) / 80 * 10) };   // 그림의 잔디 윗선(+발 여유)
 // 돗자리 무늬 생성기: s(0~1)가 커질수록 리넨+테두리 줄 → 깅엄 체크 → 데이지·잎 무늬가 가운데부터 규칙적으로 피어남(투명도로 섞지 않음)
 // 색은 정해 둔 조합 안에서만: 잔잔(세이지·귀리) → 알록달록(코랄·머스터드·틸·핑크)
 const MAT_GRID = (() => { const out = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 62 + c * 55 + (r % 2 ? 27 : 0), y = 70 + r * 54; if (x < 356) out.push({ x, y, k: (r + c) % 2 }); } return out.sort((a, b) => Math.hypot(a.x - 200, a.y - 150) - Math.hypot(b.x - 200, b.y - 150)); })();
@@ -91,8 +91,9 @@ export function openMind({ show, cards }) {
         const r = w.querySelector('input'); r.oninput = () => on(r.value / 100, true); on(start, false); return w;
       };
       // 끌기 도우미: 그림(stage)을 누르거나 끌면 표시(el)가 따라오고 on(x, y: 그림 좌표)
-      const dragIn = (stage, el, W, H, on) => {
-        const at = e => { const r = stage.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1) * W, clamp((e.clientY - r.top) / r.height, 0, 1) * H]; };
+      const dragIn = (stage, el, W, H, on, fit = (x, y) => [x, y], start = null) => {
+        const at = e => { const r = stage.getBoundingClientRect(); return fit(clamp((e.clientX - r.left) / r.width, 0, 1) * W, clamp((e.clientY - r.top) / r.height, 0, 1) * H); };
+        if (start) { el.style.left = `${start[0] / W * 100}%`; el.style.top = `${start[1] / H * 100}%`; el.hidden = false; }
         let drag = false;
         const move = e => { const [x, y] = at(e); el.style.left = `${x / W * 100}%`; el.style.top = `${y / H * 100}%`; el.hidden = false; on(x, y); };
         stage.onpointerdown = e => { e.preventDefault(); drag = true; stage.setPointerCapture(e.pointerId); el.classList.add('lift'); move(e); };
@@ -104,9 +105,9 @@ export function openMind({ show, cards }) {
         box.className = 'mg-act mg-mat2'; box.innerHTML = `<div class="ph"></div>`;
         const ph = box.querySelector('.ph');
         box.append(slider(q.ends, rnd(), (s, user) => { ph.innerHTML = matSVG(s); if (user) set(1 - 2 * s); }));
-      } else if (q.act === 'window') {   // 미닫이창: 간유리 두 짝 사이로 열린 틈(창밖 왼쪽 = a 숲, 오른쪽 = b 축제)
+      } else if (q.act === 'window') {   // 미닫이창: 간유리 두 짝 사이로 열린 틈(창밖 왼쪽 = a 숲, 오른쪽 = b 북적이는 도심)
         box.className = 'mg-act mg-win'; box.innerHTML = `${img('win_view')}<i class="pane l"></i><i class="pane r"></i><small class="mg-tip">창을 눌러 열어 보세요</small>`;
-        box.insertAdjacentHTML('afterend', `<div class="mg-sill"></div><p class="mg-credit">사진 ${credit(['win_forest', 'win_lights'])} (두 장을 이어 붙임)</p>`);
+        box.insertAdjacentHTML('afterend', `<div class="mg-sill"></div><p class="mg-credit">사진 ${credit(['win_forest', 'win_meadow'])} (두 장을 이어 붙임)</p>`);
         const L = box.querySelector('.pane.l'), Rr = box.querySelector('.pane.r'), tip = box.querySelector('.mg-tip'), OPEN = .42, LO = OPEN / 2 + .02, HI = 1 - OPEN / 2 - .02;
         let c = .5, w = 0, drag = false, x0 = 0, c0 = 0;
         const draw = () => { L.style.width = `${(c - w / 2) * 100}%`; Rr.style.left = `${(c + w / 2) * 100}%`; };
@@ -139,9 +140,9 @@ export function openMind({ show, cards }) {
         const f = box.querySelector('[data-f]');
         box.append(slider(q.ends, rnd(), (s, user) => { f.setAttribute('fill', s < .5 ? mixHex('#2e6a68', '#efe6c8', s * 2) : mixHex('#efe6c8', '#ff8a05', (s - .5) * 2)); if (user) set(1 - 2 * s); }));
       } else if (q.act === 'place') {   // 그늘 ↔ 언덕 위 — 놓은 가로 위치
-        box.className = 'mg-act mg-rest'; box.innerHTML = `${img('ill_rest')}<i class="mg-walker" hidden>${WALKER_SVG}</i><small class="mg-tip">그림을 눌러 사람을 놓고, 끌어서 옮겨요</small>`;
+        box.className = 'mg-act mg-rest'; box.innerHTML = `${img('ill_rest')}<i class="mg-walker" hidden>${WALKER_SVG}<b>나</b></i><small class="mg-tip">‘나’를 끌어서 쉴 곳에 데려다 놓아요</small>`;
         const w = box.querySelector('.mg-walker'), tip = box.querySelector('.mg-tip'), mid = (REST.shade + REST.view) / 2, half = (REST.view - REST.shade) / 2;
-        dragIn(box, w, REST.w, REST.h, x => { tip.hidden = true; set((mid - x) / half); });
+        dragIn(box, w, REST.w, REST.h, x => { tip.hidden = true; set((mid - x) / half); }, (x, y) => [clamp(x, 12, REST.w - 12), clamp(y, REST.ground(x), REST.h - 6)], [mid, 340]);   // 땅 위에만(하늘 X), 처음엔 길 가운데
       }
     }
 
