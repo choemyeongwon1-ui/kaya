@@ -518,7 +518,8 @@ function shopX(s, denseRank) {
   return [1, ...AXES.map(a => (f[a.k] ?? 0) - .5)];
 }
 // 잘 맞는 정도 색: 옅은 안개 초록 → 깊은 숲 초록(한 가지 색의 밝기 단계)
-function ramp(k) { const a = [38, 72, 56], b = [106, 245, 176];   // 어두운 숲 → 민트(이용자 화면 톤) return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
+// 잘 맞는 정도 색: 어두운 숲 → 민트(이용자 화면 톤)
+function ramp(k) { const a = [38, 72, 56], b = [106, 245, 176]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
 
 function drawRadar(svg, mu0, mu) {
   const n = AXES.length, R = 88, ang = i => -Math.PI / 2 + i * 2 * Math.PI / n;
