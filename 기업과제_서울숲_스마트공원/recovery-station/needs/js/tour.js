@@ -10,7 +10,10 @@ import { loadData, buildModel } from './model.js?v=2';   // ?v: model.js got pla
 import { seoulNow, fetchWeather, sampleWeather, annotate, applyScenario, kmaDays } from './weather.js';
 import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDENTITY, IDENTITY_MEAN, ACCESS_URL, SPEED, CALORIE } from './config.js?v=50'; // ?v: config.js got CALORIE — bust cached copies
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
-import { planRoute } from './route.js?v=3';   // ?v: 길 위 화장실 공백(toiletMax)
+import { planRoute } from './route-sooting.js?v=2';   // 마음 놀이 결과(좋아하는 장면)를 길 비용에 반영 · 숨통 길·게이지는 안 씀
+import { openMind } from './mind-game.js?v=21';   // 마음 놀이: 그림 놀이 6판(손동작)으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
+import { mindTaste } from './mind-core.js?v=13';
+import { sceneFeatures, tasteLike, placeTaste, topAxes, LIKED as TASTE_LIKED } from './taste-core.js?v=3';
 import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
 import { dijkstra } from './graph.js';
 import { crowdScale } from './crowd.js';
@@ -81,7 +84,7 @@ const COURSES = [
 const POP_MIN = 4;
 const GARDEN_NEAR = 80;
 
-const st = { step: 0, need: null, company: null, stay: null, must: new Set(), startPick: 'auto' };
+const st = { step: 0, need: null, company: null, stay: null, must: new Set(), startPick: 'auto', taste: null };   // taste: 숲이팅으로 고른 취향 {model, like(e), place(id), name}
 let app = null, map = null, layers = null, trip = null, nav = null;
 
 // ── 틀 ──
@@ -1192,7 +1195,7 @@ addEventListener('resize', () => { if (st.step === 1 && el.panel.classList.conta
 function go(step) {
   st.step = step;
   const s = STEPS[step];
-  const picked = [st.need && NEEDS.find(n => n.key === st.need)?.label, step > 2 && st.company && COMPANY.find(c => c.key === st.company)?.label].filter(Boolean);
+  const picked = [!st.taste && st.need && NEEDS.find(n => n.key === st.need)?.label, step > 2 && st.company && COMPANY.find(c => c.key === st.company)?.label].filter(Boolean);
   setFocus(false);
   // 첫 단계: 질문을 맨 위에. 지금 서울숲 카드는 넓은 화면이면 왼쪽 패널, 좁으면 질문·선택지 아래
   const live = step === 1 ? [
@@ -1211,8 +1214,11 @@ function go(step) {
     h('div', { class: 'tr-dots', 'aria-label': `${step}/3단계` }, [1, 2, 3].map(i => h('i', { class: i < step ? 'done' : i === step ? 'on' : '' }))),
     h('h2', { class: 'tr-q' }, s.q),
     picked.length ? h('div', { class: 'tr-picked' }, picked.map(p => h('span', null, p))) : null,
+    step === 1 ? tasteCta() : null,
+    step === 1 ? h('div', { class: 'tr-or' }, h('span', null, '또는 하고 싶은 것으로 바로 고르기')) : null,
     h('div', { class: `tr-opts${step === 1 ? ' c3' : ''}` }, s.opts().map((o, i) => h('button', { type: 'button', class: 'tr-opt tr-glow-on', style: `--i:${i}`, onclick: ev => choose(s.key, o.key, ev.currentTarget) },
       h('span', { class: 'tr-opt-ico' }, icon(o.icon, 18)), h('b', null, o.label), o.desc ? h('small', null, o.desc) : null))),
+    step !== 1 && st.taste ? tasteChip() : null,
     ...(side ? [] : live),
     step === 1 ? h('div', { class: 'tr-quick-slot' }, quickBlock()) : null,
     step === 1 ? h('div', { class: 'tr-prog-slot' }, programBlock() ?? '') : null,  ]);
@@ -1220,7 +1226,38 @@ function go(step) {
   if (step !== 1) zoneOpen = false;
   if (layers) { accessPins(); zonePaint(); }
 }
+// ── 마음 놀이: 그림 놀이 6판(손동작)으로 마음(기운·사람·빛)을 읽고, 마음 → 장면 취향(mind-core.js mindTaste) → 숲이팅과 같은 길 비용·장소 점수 연결 ──
+// '무엇을 하고 싶나요'를 대신함. 지침 → 쉬기, 여유+어울림 → 모임, 여유 → 놀기·체험, 나머지 → 걷기
+const lv = v => (v <= -.2 ? -1 : v >= .2 ? 1 : 0);
+const MIND_NEED = m => (lv(m.energy) < 0 ? 'rest' : lv(m.energy) > 0 ? (lv(m.people) > 0 ? 'meet' : 'play') : 'walk');
+let mindCards = null;
+async function openTaste() {
+  watchMe();
+  sceneFeatures(app.model, app.gardens);
+  mindCards ??= await fetch(new URL('./data/mind_cards.json?v=13', location.href)).then(r => r.json()).then(d => d.cards);
+  // 대시보드 패널 안에서 진행(따로 뜨는 전체 화면 X). 끝나면 같은 패널에서 '누구와 왔나요?'로 이어짐
+  const res = await openMind({ cards: mindCards, show: node => { mount('tr-s-mind', [node]); el.side.hidden = true; } });
+  if (!res) { go(1); return; }
+  const m = app.model, mind = res.mind, taste = mindTaste(mind);
+  const keys = taste.flat ? [] : topAxes(taste).filter(([v]) => v > .3).slice(0, 2).map(([, k]) => k);
+  st.taste = { taste, mind, answers: res.raw, like: taste.flat ? null : tasteLike(m, taste), place: taste.flat ? () => .5 : placeTaste(m, taste), name: mind.type.name, emoji: mind.type.emoji, keys };
+  st.need = MIND_NEED(mind);
+  go(2);   // 누구랑·얼마나는 대시보드 원래 단계에서 고름
+}
+function tasteCta() {
+  const pics = h('span', { class: 'tr-taste-pics', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+  ['ill_lawn.svg?v=8', 'win_view.jpg?v=6', 'ill_rest.svg?v=2'].forEach((n, k) => { pics.children[k].style.backgroundImage = `url("./data/mind/${n}")`; });
+  return h('button', { type: 'button', class: 'tr-taste-cta tr-mind-cta', onclick: openTaste },
+    pics,
+    h('span', { class: 'tr-taste-txt' }, h('em', null, '마음 놀이 · 그림 놀이 4판'), h('b', null, st.taste ? `${st.taste.name} · 다시 하기` : '지금 내 마음으로 코스 찾기'), h('small', null, '마음을 읽으면 누구랑·얼마나로 이어져요')),
+    h('span', { class: 'tr-taste-go', 'aria-hidden': 'true' }, '→'));
+}
+function tasteChip() {
+  return h('div', { class: 'tr-taste-chip' }, h('span', null, `🧠 ${st.taste.name}`), h('em', null, st.taste.emoji),
+    h('button', { type: 'button', title: '마음 빼기', onclick: () => { st.taste = null; go(st.step); } }, '✕'));
+}
 async function choose(key, value, btn) {
+  if (key === 'need') st.taste = null;   // 목적을 직접 고르면 마음 게임 결과는 쓰지 않음
   watchMe();          // 첫 선택 때 위치를 물어봅니다(코스를 짤 때쯤 준비되도록)
   st[key] = value;
   btn.classList.add('chosen');
@@ -1345,7 +1382,7 @@ function programTip() {
 
 // ── 3. 코스 짜기 ──
 const dwell = () => Math.max(8, Math.round(st.stay * .6 / (STOPS_BY_STAY[st.stay] ?? 3)));
-const labels = () => [NEEDS.find(n => n.key === st.need)?.label, COMPANY.find(c => c.key === st.company)?.label, STAYS.find(s => s.key === st.stay)?.label].filter(Boolean);
+const labels = () => [st.taste ? `🧠 ${st.taste.name}` : NEEDS.find(n => n.key === st.need)?.label, COMPANY.find(c => c.key === st.company)?.label, STAYS.find(s => s.key === st.stay)?.label].filter(Boolean);
 const asFrom = p => ({ node: p.node, off: p.off ?? 0, lat: p.lat, lon: p.lon, name: p.name });
 const visited = () => trip.stops.slice(0, trip.idx);
 const ahead = () => trip.stops.slice(trip.idx);
@@ -1378,6 +1415,7 @@ function ranked(rec, seen, prev, must) {
     const rt = rtOf(r.place.id), real = rt ? rt.count - rt.seed : 0;
     if (real >= 3) s += (rt.rsum / real - 3.6) * 10;
     if (must?.has(r.place.id)) s += 45;
+    if (st.taste) s += 60 * (st.taste.place(r.place.id) - .5);   // 마음 게임: 마음에 맞는 장면 기준 공원 안 장소 중 상대 위치 ±30점
     return { r, s };
   }).sort((a, b) => b.s - a.s);
 }
@@ -1445,7 +1483,17 @@ function legPrefs(rec) {
   // 실시간으로 '약간 붐빔' 이상이면 누구와 왔든 한산한 길을 고릅니다(Lin 2023: 혼잡 인지 → 공간 분산)
   // 그늘 길: 더운 날 + 자외선 높은 날(Patel 2026 CoolPath · Lee & Park 2020 녹지 냉각)
   // 쉼터 간격: 어르신 동행은 100m(팀 기준 REST_STD.care · 좌석 밀도가 1순위라는 Lin 2024 Kano-IPA가 방향 근거)
-  return { shade: rec.mode.key === 'hot' || (rec.mode.key === 'mild' && rec.mode.uvHigh) || !!fb.bump.thermal, rest: elders || !!fb.bump.toilet, restGap: elders ? REST_STD.care.seat : null, nostairs: st.company === 'kids' || elders, quiet: st.company === 'alone' || st.company === 'pet' || !!fb.bump.crowd || (live?.rank ?? 0) >= 2 };
+  return { shade: rec.mode.key === 'hot' || (rec.mode.key === 'mild' && rec.mode.uvHigh) || !!fb.bump.thermal, rest: elders || !!fb.bump.toilet, restGap: elders ? REST_STD.care.seat : null, nostairs: st.company === 'kids' || elders, quiet: st.company === 'alone' || st.company === 'pet' || !!fb.bump.crowd || (live?.rank ?? 0) >= 2,
+    taste: st.taste?.like ?? null,   // 마음에 맞는 장면을 좋은 노출로(route-sooting.js · graph-sooting.js makeCost)
+    ...mindPrefs(elders) };
+}
+/** 마음 → 길 조건: 사람 '혼자'·기운 '쉬고 싶어요' → 한산한 길(상가 옆 길도 피함), 기운 많이 지침 → 쉬어 가는 길(200m마다 쉼터) */
+function mindPrefs(elders) {
+  const m = st.taste?.mind; if (!m) return {};
+  const out = {};
+  if (m.people <= -.2 || m.energy <= -.2) out.quiet = true;
+  if (m.energy <= -.4) { out.rest = true; if (!elders) out.restGap = 200; }
+  return out;
 }
 /** 길 종류. '맞춤 길'은 위 조건을 모두 반영, 나머지는 한 가지 조건만 따른 길(같은 장소 순서에서 길만 바꿈) */
 // 그늘진 길은 실제 거리의 0.86배로 느껴 고름(Sci Rep 2022, PMC8844002) — 길 비교의 '체감 거리'와 1.2배 허용의 근거
@@ -1473,7 +1521,7 @@ function makeLeg(from, r, rec, style = trip.routeStyle ?? 'auto', pre = undefine
   const cmp = { main: sh(route?.main), base: sh(route?.base), sunMode, prefs,
     unpaved: [route?.main?.unpaved ?? 0, route?.base?.unpaved ?? 0], biz: [route?.main?.bizLen ?? 0, route?.base?.bizLen ?? 0],   // [고른 길, 가장 짧은 길] m
     dist: [route?.main?.meters ?? 0, route?.base?.meters ?? 0], stairs: [route?.main?.stairs ?? 0, route?.base?.stairs ?? 0] };
-  return { r, rec, coords, meters, cmp, from: { node: from.node, off: from.off ?? 0 }, walkMin: Math.max(1, Math.round(meters / rec.speed)), gardens: gardensNear(coords, r.place.id), rating: null };
+  return { r, rec, coords, meters, cmp, nodes: route?.main?.nodes ?? null, from: { node: from.node, off: from.off ?? 0 }, walkMin: Math.max(1, Math.round(meters / rec.speed)), gardens: gardensNear(coords, r.place.id), rating: null };
 }
 
 /**
@@ -1783,6 +1831,22 @@ function startRow() {
       h('button', { type: 'button', class: 'tr-mini', onclick: () => { box.hidden = !box.hidden; } }, '바꾸기')),
     box);
 }
+/** 숲이팅 취향을 반영한 코스면: 취향 이름과 코스 위 취향 장면 비율(이 사람 기준 공원 안 구간 상위 30%) */
+function tasteSummary(legs) {
+  if (!st.taste) return null;
+  const g = app.model.g, edgeOf = new Map();
+  for (const e of g.edges) { edgeOf.set(`${e.a}-${e.b}`, e); edgeOf.set(`${e.b}-${e.a}`, e); }
+  let total = 0, liked = 0;
+  for (const s of legs) {
+    const ns = s.nodes; if (!ns) continue;
+    for (let i = 1; i < ns.length; i++) { const e = edgeOf.get(`${ns[i - 1]}-${ns[i]}`); if (!e) continue; total += e.len; if (st.taste.like && st.taste.like(e) >= TASTE_LIKED) liked += e.len; }
+  }
+  return h('div', { class: 'tr-taste-sum' },
+    h('span', { class: 'tr-taste-ico' }, '🧠'),
+    h('div', null, h('b', null, `${st.taste.name}의 코스`),
+      h('small', null, total && st.taste.like ? `걷는 길의 ${Math.round(100 * liked / total)}%가 지금 마음에 맞는 장면 · 장소 고르기와 길 고르기에 마음을 넣었어요` : '장소 고르기와 길 고르기에 마음을 넣었어요')),
+    h('div', { class: 'tr-taste-emo' }, st.taste.emoji));
+}
 function renderPlan(pickerOpen = false) {
   const legs = trip.stops, walk = sum(legs, s => s.walkMin), total = walk + dwell() * legs.length;
   mount('tr-s-result', [
@@ -1794,6 +1858,7 @@ function renderPlan(pickerOpen = false) {
       h('div', { title: KCAL_NOTE }, h('b', null, legsKcal(legs), h('small', null, 'kcal')), h('span', null, '쓰는 칼로리')),
       h('div', null, h('b', null, total, h('small', null, '분')), h('span', null, '머무는 시간 포함'))),
     h('p', { class: 'tr-kcal-note' }, `칼로리는 ${KCAL_NOTE}`),
+    tasteSummary(legs),
     planNotes(legs),
     routePicker(legs, pickerOpen),
     criteriaBox(legs),
@@ -1887,7 +1952,7 @@ function planNotes(legs) {
     const best = quietHours(app.wx, app.now).best[0];
     notes.push(['users', `${live?.level ? `지금 ${live.level} · ` : ''}한산한 길로 골랐어요${best ? ` · 덜 붐비는 때 ${best.tomorrow ? '내일 ' : ''}${best.from}~${best.to === 0 ? 24 : best.to}시` : ''}`]);
   }
-  if (legs.some(s => s.cmp?.prefs?.restGap)) notes.push(['bench', '어르신과 함께 · 100m마다 쉴 곳이 있게 이었어요']);
+  if (legs.some(s => s.cmp?.prefs?.restGap)) { const gap = legs.find(s => s.cmp?.prefs?.restGap).cmp.prefs.restGap; notes.push(['bench', st.company === 'elders' ? `어르신과 함께 · ${gap}m마다 쉴 곳이 있게 이었어요` : `쉬고 싶은 마음 · ${gap}m마다 쉴 곳이 있게 이었어요`]); }
   // 포장 상태·상권 인접(OSM surface · 상점 밀도, needs/tools/edge_extras.py): 가장 짧은 길보다 실제로 덜 지날 때만 알림
   const tot = k => legs.reduce((a, s) => [a[0] + (s.cmp?.[k]?.[0] ?? 0), a[1] + (s.cmp?.[k]?.[1] ?? 0)], [0, 0]);
   const [un, unB] = tot('unpaved'), [bz, bzB] = tot('biz');
@@ -2263,7 +2328,7 @@ function goodbye() {
   setFocus(false);
   flyBounds(cityBounds(), padding(), 1.2);
   trip = null; hud = null; document.body.classList.remove('tr-walking');
-  Object.assign(st, { need: null, company: null, stay: null, startPick: 'auto' });
+  Object.assign(st, { need: null, company: null, stay: null, startPick: 'auto', taste: null });
   st.must.clear();
   mount('tr-s-bye', [
     h('div', { class: 'tr-bye' },
@@ -2487,7 +2552,7 @@ function restart() {
   flushCourse(); basicsApi?.setGarden(false);
   layers.route.clearLayers(); layers.plan.clearLayers(); layers.pins.clearLayers(); layers.garden.clearLayers(); layers.shot.clearLayers(); layers.gshot.clearLayers(); layers.prog.clearLayers();
   trip = null; hud = null; document.body.classList.remove('tr-walking');
-  Object.assign(st, { need: null, company: null, stay: null, startPick: 'auto' });
+  Object.assign(st, { need: null, company: null, stay: null, startPick: 'auto', taste: null });
   st.must.clear();
   flyBounds(cityBounds(), padding(), 1);
   go(1);
