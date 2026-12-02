@@ -2460,11 +2460,13 @@ function saveReceipt(walkMin, meters) {
   const data = {
     at: Date.now(), gate: trip.start?.name ?? null, wx: Number.isFinite(h0.temp) ? `${sky} ${Math.round(h0.temp)}℃` : null,
     who: WHO_OF[st.company] ?? null, best: best ? short(best.r.place.name) : null,
-    walkMin: Math.round(walkMin), meters: Math.round(meters),
+    walkMin: Math.round(walkMin), meters: Math.round(meters), feels: Number.isFinite(h0.feels) ? Math.round(h0.feels) : null,
     stay: Math.max(Math.round(walkMin), Math.round((Date.now() - t0) / 60000)),
     shade: Math.round(sum(trip.stops, s => s.cmp?.main?.m ?? 0)),
     stops: trip.stops.map(s => ({ t: short(s.r.place.name), lat: s.r.place.lat, lon: s.r.place.lon, min: s.walkMin, rating: s.rating })),
     path,
+    // 숲고리즘 재료(영수증 다음 가게 추천 · js/soop-receipt.js): 놀이 사전값 + 장소마다 장면 특징·표정. 화면에는 안 보임, 이 기기에만
+    algo: st.taste ? { type: st.taste.name, mu0: st.taste.taste.mu, obs: trip.stops.filter(s => s.r.place.scene).map(s => ({ n: short(s.r.place.name), x: xOf(s.r.place.scene).map(v => +v.toFixed(3)), y: s.rating ? (s.rating - 1) / 4 : null })) } : undefined,
   };
   try { localStorage.setItem(RECEIPT_KEY, JSON.stringify(data)); return true; } catch { return false; }
 }

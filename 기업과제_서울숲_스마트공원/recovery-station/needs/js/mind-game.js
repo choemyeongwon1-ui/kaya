@@ -57,7 +57,7 @@ export function openMind({ show, cards }) {
   Object.values(cards).filter(c => c.src).forEach(c => { const i = new Image(); i.src = c.src; });   // 미리 받아 둠
   show(root);
   return new Promise(resolve => {
-    const head = (k, label) => `<div class="mg-head"><span class="mg-tag">🧠 마음 놀이</span>${k != null ? `<span class="mg-count"><b>${String(Math.min(k + 1, N)).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}</span>` : ''}
+    const head = (k, label) => `<div class="mg-head"><span class="mg-tag">🌲 숲고리즘</span>${k != null ? `<span class="mg-count"><b>${String(Math.min(k + 1, N)).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}</span>` : ''}
       <button type="button" class="tr-back mg-close" data-x>${label ?? '그만하기'}</button></div>`
       + (k == null ? '' : `<div class="mg-bars">${QUESTIONS.map((_, i) => `<i class="${i < k ? 'done' : i === k ? 'on' : ''}"></i>`).join('')}</div>`);
     const bindX = () => { root.querySelector('[data-x]').onclick = () => resolve(null); };
