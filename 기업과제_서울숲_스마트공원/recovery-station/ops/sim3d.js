@@ -394,18 +394,18 @@ function inPoly(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < 
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 // 서울숲 수종 상위 7종(그루 수) — 서울특별시 푸른도시국·서울기록원 「시민의 숲을 기록하다, 서울숲」(2020) 서울숲의 식물, needs/data/trees.json과 같은 값.
 // + 꾸밈 수종 3종(같은 자료에 서울숲 나무로 나옴 — 벚나무길, 능수버들 3월 새잎, 배롱나무 7월 분홍 꽃). 이 3종의 그루 수(n)는 자료에 없어 넣은 가정값.
-// 비율대로 섞되 같은 수종끼리 약 40m 덩어리로 무리 지어 심음(70% 무리 수종 + 30% 섞임). hsl = 잎(인스턴스) 기본색, bark = 줄기색, leaf = 잎 아틀라스 칸, flower = 꽃 칸
+// 비율대로 섞되 같은 수종끼리 약 40m 덩어리로 무리 지어 심음(70% 무리 수종 + 30% 섞임). hsl = 잎(인스턴스) 기본색(한여름 짙은 초록), bark = 줄기색, leaf = 잎 아틀라스 칸, flower = 꽃 칸
 const SPECIES = [
-  { name: '느티나무', n: 815, hsl: [.25, .38, .26], bark: 0x7a6d5f, leaf: [0, 11] },
-  { name: '은행나무', n: 1401, hsl: [.22, .4, .25], bark: 0x7c7468, leaf: [1] },
-  { name: '중국단풍', n: 723, hsl: [.27, .38, .24], bark: 0x786e62, leaf: [2] },
-  { name: '상수리나무', n: 521, hsl: [.23, .35, .22], bark: 0x5f554b, leaf: [3] },
-  { name: '메타세쿼이아', n: 644, hsl: [.26, .44, .27], bark: 0x7d5038, leaf: [4] },
-  { name: '소나무', n: 971, hsl: [.3, .28, .19], bark: 0x5e5248, barkUp: 0x8f5a42, leaf: [5] },
-  { name: '스트로브잣나무', n: 1640, hsl: [.33, .22, .22], bark: 0x55514c, leaf: [6] },
-  { name: '벚나무', n: 600, assumed: true, hsl: [.27, .4, .25], bark: 0x5c4642, leaf: [7] },
-  { name: '능수버들', n: 300, assumed: true, hsl: [.23, .4, .26], bark: 0x6c645a, leaf: [8] },
-  { name: '배롱나무', n: 350, assumed: true, hsl: [.27, .38, .24], bark: 0xb39a82, leaf: [9], flower: 10 },
+  { name: '느티나무', n: 815, hsl: [.31, .5, .27], bark: 0x7a6d5f, leaf: [0, 11] },
+  { name: '은행나무', n: 1401, hsl: [.29, .52, .27], bark: 0x7c7468, leaf: [1] },
+  { name: '중국단풍', n: 723, hsl: [.32, .48, .25], bark: 0x786e62, leaf: [2] },
+  { name: '상수리나무', n: 521, hsl: [.3, .46, .23], bark: 0x5f554b, leaf: [3] },
+  { name: '메타세쿼이아', n: 644, hsl: [.31, .52, .27], bark: 0x7d5038, leaf: [4] },
+  { name: '소나무', n: 971, hsl: [.34, .36, .2], bark: 0x5e5248, barkUp: 0x8f5a42, leaf: [5] },
+  { name: '스트로브잣나무', n: 1640, hsl: [.37, .3, .22], bark: 0x55514c, leaf: [6] },
+  { name: '벚나무', n: 600, assumed: true, hsl: [.32, .5, .26], bark: 0x5c4642, leaf: [7] },
+  { name: '능수버들', n: 300, assumed: true, hsl: [.28, .5, .28], bark: 0x6c645a, leaf: [8] },
+  { name: '배롱나무', n: 350, assumed: true, hsl: [.32, .48, .25], bark: 0xb39a82, leaf: [9], flower: 10 },
 ];
 const SP_CUM = (() => { const t = SPECIES.reduce((a, o) => a + o.n, 0); let s = 0; return SPECIES.map(o => (s += o.n / t)); })();
 const spAt = u => { for (let i = 0; i < SP_CUM.length; i++) if (u < SP_CUM[i]) return i; return SP_CUM.length - 1; };
@@ -493,7 +493,7 @@ function leafTex() {
           else L.push([P[0], P[1], ta + (i % 2 ? 1 : -1) * (.7 + r() * .45), Ln, W, r()]); }
         const ta = qtan(o.A, o.C, o.B, 1); L.push([o.B[0], o.B[1], ta + (r() - .5) * .3, type === 'narrow' ? 50 : 26, type === 'narrow' ? 10 : 8, r()]);
       });
-      const H = type === 'fan' ? [76, 90, 40, 52, 57] : type === 'tri' ? [92, 108, 36, 50, 55] : type === 'narrow' ? [80, 96, 36, 48, 53] : type === 'cherry' ? [90, 104, 40, 54, 57] : type === 'crape' ? [92, 108, 38, 50, 56] : [84, 104, 38, 56, 60];
+      const H = type === 'fan' ? [100, 116, 44, 58, 52] : type === 'tri' ? [108, 124, 42, 58, 50] : type === 'narrow' ? [104, 120, 40, 54, 48] : type === 'cherry' ? [106, 122, 46, 60, 52] : type === 'crape' ? [108, 124, 42, 56, 51] : [104, 124, 44, 60, 54];   // 여름 잎: 연두·누런 기 빼고 짙은 초록
       L.sort((p, q2) => p[5] - q2[5]).forEach(p => leaf(p[0], p[1], p[2], p[3], p[4], H[0] + Math.round(r() * (H[1] - H[0])), H[2] + Math.round(r() * (H[3] - H[2])), H[4] + Math.round(p[5] * 16 + r() * 8), shape));
     }
     x.restore();
@@ -604,7 +604,7 @@ function treeGeo(kind, hi) {
         let dx = r() * 2 - 1, dy = r() * 2 - 1, dz = r() * 2 - 1; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
         const x = p[0] + d[0] * .35 + dx * cr * Math.sqrt(r()), y = p[1] + d[1] * .35 + dy * cr * cl.flat * Math.sqrt(r()), z = p[2] + d[2] * .35 + dz * cr * Math.sqrt(r());
         const hf = clamp01((y - y0 + .8) / (y1 - y0 + 1.6)), rf = clamp01(Math.hypot(x, z) / (R + .6)), c = (.5 + .38 * hf + .2 * rf) * k + (r() - .5) * .06;
-        cards.push([x, y, z, x + dx * .6, (y - cy) * 1.2 + dy * .6 + (hi ? cl.up : Math.max(1.6, cl.up)), z + dz * .6, hi ? 1.25 + r() * .6 : 2.5 + r() * .8, [c * (1 + .07 * hf), c, c * (1 - .1 * hf)], lq(), hi ? (cl.up > 1 ? 1 : .55) : 1.3]);
+        cards.push([x, y, z, x + dx * .6, (y - cy) * 1.2 + dy * .6 + (hi ? cl.up : Math.max(1.6, cl.up)), z + dz * .6, hi ? 1.25 + r() * .6 : 2.5 + r() * .8, [c * (1 + .03 * hf), c, c * (1 - .05 * hf)], lq(), hi ? (cl.up > 1 ? 1 : .55) : 1.3]);
       }
       if (cl.hang) { const nh = hi ? 2 + (r() < .5 ? 1 : 0) : 1 + (r() < .5 ? 1 : 0); for (let j = 0; j < nh; j++) { const L = Math.min(p[1] - 1, 3.2 + r() * 1.2), c = (.62 + .3 * clamp01((p[1] - y0) / (y1 - y0 + .1))) * k; hangs.push([p[0] + (r() - .5) * .8, p[1] + .2, p[2] + (r() - .5) * .8, Math.atan2(p[2], p[0]) + Math.PI / 2 + (r() - .5) * 1.2, hi ? 1.3 + r() * .4 : 2, L, [c, c, c], lq()]); } }
       if (cl.flower && sp.flower != null && r() < cl.flower) { const kf = .78 + r() * .14; cards.push([p[0] + d[0] * .5, p[1] + d[1] * .5 + .25, p[2] + d[2] * .5, p[0], 1.5, p[2], hi ? .9 + r() * .4 : 1.8, [kf / base.r, kf / base.g, kf / base.b], sp.flower, hi ? .8 : 1.2]); }
