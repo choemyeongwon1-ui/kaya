@@ -14,7 +14,7 @@ const rnd = () => .35 + Math.random() * .3;   // 슬라이더 시작 위치(처�
 
 // 그림 좌표(SVG viewBox 기준) — make_ill.py와 맞춤
 const ROCK = { w: 600, h: 400, face: [[262, 172, 48], [358, 168, 48], [285, 268, 34], [310, 274, 34], [338, 266, 34]] };   // 눈 2 · 입 선 위 3점(x, y, 반경)
-const LAWN = { w: 400, h: 500, m: 24 / 400, mats: [[70, 70], [190, 60], [300, 90], [60, 190], [170, 170], [280, 210], [90, 310], [200, 290], [60, 420], [170, 410]], mw: 66, mh: 47 };
+const LAWN = { w: 400, h: 500, m: 24 / 400, mats: [[75, 75], [200, 70], [95, 190], [215, 180], [70, 305], [190, 295]], mw: 76, mh: 52 };
 const REST = { w: 600, h: 400, shade: 140, view: 515 };
 // 돗자리 무늬 생성기: s(0~1)가 커질수록 줄 수·체크·작은 무늬·색이 늘어남(투명도로 섞지 않고 무늬 자체가 바뀜)
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -44,7 +44,8 @@ function matSVG(s) {
     ${fringe(0)}${fringe(1)}<g filter="url(#mats)"><g clip-path="url(#matc)">${g}<rect width="${W}" height="${H}" fill="url(#weave)"/>
     <path d="M${W - 70} ${H} L${W} ${H - 60} L${W} ${H}Z" fill="#000" opacity=".08"/><rect width="${W}" height="${H}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="10" rx="6"/></g></g></svg>`;
 }
-const ME_SVG = `<svg viewBox="0 0 48 40"><rect x="3" y="12" width="42" height="26" rx="4" fill="#6af5b0" stroke="#fff" stroke-width="2.5"/><path d="M3 20h42M3 30h42" stroke="#2fbf7f" stroke-width="3"/><ellipse cx="24" cy="25" rx="9" ry="6" fill="#457b9d"/><circle cx="24" cy="23" r="5" fill="#3b2a20"/></svg>`;
+const ME_SVG = `<svg viewBox="0 0 56 50"><rect x="4" y="26" width="48" height="22" rx="4" fill="#000" opacity=".15"/><rect x="2" y="22" width="48" height="22" rx="4" fill="#6af5b0" stroke="#fff" stroke-width="2"/><path d="M2 29h48M2 37h48" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
+  <g transform="translate(26 36)"><rect x="-12" y="-4" width="24" height="7" rx="3.5" fill="#2f3e46"/><rect x="-7.5" y="-19" width="15" height="17" rx="6" fill="#ffffff"/><path d="M-7 -14 L-11 -5 M7 -14 L11 -5" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-25" r="6.5" fill="#f1c9a5"/><path d="M-6.8 -25.5 C-7 -33 7 -33 6.8 -25.5 C4 -29 -4 -29 -6.8 -25.5Z" fill="#2a1d15"/><circle cx="-2.3" cy="-24.5" r=".9" fill="#2a1d15"/><circle cx="2.3" cy="-24.5" r=".9" fill="#2a1d15"/></g></svg>`;
 const WALKER_SVG = `<svg viewBox="0 0 30 56"><ellipse cx="15" cy="54" rx="10" ry="2.5" fill="#000" opacity=".25"/><path d="M11 36 L9 52 M19 36 L21 52" stroke="#2f3e46" stroke-width="4.5" stroke-linecap="round"/><rect x="7" y="16" width="16" height="23" rx="7" fill="#6af5b0" stroke="#fff" stroke-width="1.5"/><circle cx="15" cy="10" r="6.5" fill="#3b2a20"/><path d="M8.5 9 a6.5 6.5 0 0 1 13 0" fill="#2a1d15"/></svg>`;
 const mixHex = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(i + 1, 2), 16) * (1 - t) + parseInt(b.substr(i + 1, 2), 16) * t).toString(16).padStart(2, '0')).join('');
 
