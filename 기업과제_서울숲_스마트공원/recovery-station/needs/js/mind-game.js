@@ -3,7 +3,7 @@
 // 무엇을 재는지는 놀이 중에 드러내지 않고, 결과에서 보여 줌(답이 정해진 질문이 되지 않게)
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, raw} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(그림·출처)
-import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=11';
+import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=12';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
@@ -107,7 +107,7 @@ export function openMind({ show, cards }) {
         box.append(slider(q.ends, rnd(), (s, user) => { ph.innerHTML = matSVG(s); if (user) set(1 - 2 * s); }));
       } else if (q.act === 'window') {   // 미닫이창: 간유리 두 짝 사이로 열린 틈(창밖 왼쪽 = a 숲, 오른쪽 = b 축제)
         box.className = 'mg-act mg-win'; box.innerHTML = `${img('win_view')}<i class="pane l"></i><i class="pane r"></i><small class="mg-tip">창을 눌러 열어 보세요</small>`;
-        box.insertAdjacentHTML('afterend', `<div class="mg-sill"></div><p class="mg-credit">사진 ${credit(['win_meadow'])} (색 보정)</p>`);
+        box.insertAdjacentHTML('afterend', `<div class="mg-sill"></div><p class="mg-credit">사진 ${credit(['win_forest', 'win_lights'])} (두 장을 이어 붙임)</p>`);
         const L = box.querySelector('.pane.l'), Rr = box.querySelector('.pane.r'), tip = box.querySelector('.mg-tip'), OPEN = .42, LO = OPEN / 2 + .02, HI = 1 - OPEN / 2 - .02;
         let c = .5, w = 0, drag = false, x0 = 0, c0 = 0;
         const draw = () => { L.style.width = `${(c - w / 2) * 100}%`; Rr.style.left = `${(c + w / 2) * 100}%`; };
