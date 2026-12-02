@@ -392,62 +392,111 @@ function inPoly(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < 
 
 // ---------- 모양(나무·사람·그늘막) ----------
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-// 잎 텍스처(256², 알파): 잎 수백 장을 가운데는 빽빽·가장자리는 성글게 → 덩어리 대신 들쭉날쭉한 잎 실루엣. 왼쪽 위 24px 칸은 줄기용 불투명 흰색
+// 잎 아틀라스(512×544, 알파): 위 512px를 네 칸으로 — 0~2 = 활엽 잔가지(가는 가지에 잎맥 있는 달걀꼴 잎이 어긋나게, 사이사이 빈틈), 3 = 침엽 잔가지(바늘잎).
+// 아래 32px 띠 = 줄기·가지용 불투명 흰색(정점 색으로 갈색). 잎 카드는 자기 칸 안쪽만 써서 띠가 잎 사이에 네모로 비치지 않음
+const LA_W = 512, LA_H = 544;
+const leafUV = (q, s, t) => [((q & 1) * 256 + 6 + s * 244) / LA_W, 1 - ((q >> 1) * 256 + 6 + (1 - t) * 244) / LA_H];
+const TRUNK_UV = [.5, 16 / LA_H];
 let _leaf = null;
 function leafTex() {
   if (_leaf) return _leaf;
-  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = LA_W; c.height = LA_H; const x = c.getContext('2d');
   let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  x.fillStyle = '#fff'; x.fillRect(0, 0, 24, 24);
-  for (let i = 0; i < 1100; i++) {
-    const a = r() * 6.2832, dn = Math.pow(r(), .75), d = dn * 112, cx = 132 + Math.cos(a) * d, cy = 134 + Math.sin(a) * d * .92;
-    if (cx < 34 && cy < 34) continue;
-    const L = 6 + r() * 8, W = L * (.4 + r() * .18), l = 50 + dn * 30 + r() * 20;
-    x.save(); x.translate(cx, cy); x.rotate(r() * 6.2832); x.fillStyle = 'hsl(' + (84 + r() * 26).toFixed(0) + ',' + (22 + r() * 26).toFixed(0) + '%,' + Math.min(98, l).toFixed(0) + '%)';
-    x.beginPath(); x.ellipse(0, 0, L, W, 0, 0, 6.2832); x.fill(); x.restore();
-  }
-  _leaf = new THREE.CanvasTexture(c); _leaf.colorSpace = THREE.SRGBColorSpace; _leaf.anisotropy = 4; return _leaf;
-}
-// 나무: 줄기·가지(원기둥) + 수관 = 잎 카드 수십 장(양면을 따로 만들어 법선이 뒤집히지 않게). 카드 법선은 수관 중심에서 바깥 방향(구형 법선 → 부드러운 음영)
-// 정점 색: 위·바깥 밝게, 안·아래 어둡게(자기 그늘). 줄기는 곱해도 갈색이 되게(인스턴스 색 나눔)
-function treeGeo(kind, hi) {
-  const pos = [], nor = [], col = [], uv = [], g0 = new THREE.Color().setHSL(.27, .42, .33), br = new THREE.Color(0x4f3e30), tc = [br.r / g0.r, br.g / g0.g, br.b / g0.b], TU = 12 / 256;
-  let sd = 31 + kind * 7 + (hi ? 3 : 0); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const putG = g => { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let k = 0; k < P.length; k++) { pos.push(P[k]); nor.push(N[k]); } for (let k = 0; k < P.length / 3; k++) { col.push(tc[0], tc[1], tc[2]); uv.push(TU, 1 - TU); } g.dispose(); };
-  const limb = (x0, y0, z0, x1, y1, z1, r0, r1) => { const L = Math.hypot(x1 - x0, y1 - y0, z1 - z0), g = new THREE.CylinderGeometry(r1, r0, L, hi ? 6 : 4, 1, true).toNonIndexed(); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0).normalize()); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), q, new THREE.Vector3(1, 1, 1))); putG(g); };
-  const U = new THREE.Vector3(), V = new THREE.Vector3(), Nn = new THREE.Vector3(), T = new THREE.Vector3();
-  const card = (px, py, pz, nx, ny, nz, sz, c) => {
-    Nn.set(nx, ny, nz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize(); U.crossVectors(T, Nn).normalize(); if (U.lengthSq() < .1) U.set(1, 0, 0); V.crossVectors(Nn, U);
-    // 카드는 법선과 비스듬히(잎이 사방으로 향하게): 법선 쪽으로 50%만 기울임
-    const tilt = new THREE.Vector3().copy(Nn).multiplyScalar(.5).add(T).normalize(); U.crossVectors(tilt, V).normalize(); V.crossVectors(tilt, U).normalize();
-    const h = sz / 2, Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, u, v]) => [px + (U.x * a + V.x * b) * h, py + (U.y * a + V.y * b) * h, pz + (U.z * a + V.z * b) * h, u, v]);
-    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(k => { const q = Q[k]; pos.push(q[0], q[1], q[2]); nor.push(Nn.x, Nn.y, Nn.z); col.push(c, c, c); uv.push(q[3], q[4]); }));
+  x.fillStyle = '#fff'; x.fillRect(0, 512, LA_W, 32);
+  const leaf = (px, py, ang, L, W, h, s, l) => {   // 잎자루 쪽(0,0)에서 +x로 뻗는 달걀꼴, 끝이 뾰족·밑동 어둡게·가운데 잎맥
+    x.save(); x.translate(px, py); x.rotate(ang);
+    const g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, `hsl(${h},${s}%,${l - 12}%)`); g.addColorStop(.6, `hsl(${h - 3},${s + 2}%,${l}%)`); g.addColorStop(1, `hsl(${h - 8},${s + 6}%,${l + 9}%)`);
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(L * .2, -W * 1.05, L * .68, -W * .85, L, 0); x.bezierCurveTo(L * .68, W * .85, L * .2, W * 1.05, 0, 0); x.fill();
+    x.strokeStyle = `hsla(${h - 10},${s}%,${l + 22}%,.5)`; x.lineWidth = .9; x.beginPath(); x.moveTo(L * .04, 0); x.lineTo(L * .88, 0); x.stroke();
+    x.restore();
   };
-  const crown = (cx, cy, cz, rx, ry, rz, n, s0, s1, dark) => {
-    for (let k = 0; k < n; k++) {
-      let dx = r() * 2 - 1, dy = r() * 2 - 1, dz = r() * 2 - 1; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
-      const rf = .5 + .5 * Math.sqrt(r()), x = cx + dx * rx * rf, y = cy + dy * ry * rf, z = cz + dz * rz * rf;
-      const hf = clamp01((y - (cy - ry)) / (2 * ry)), c = (.46 + .44 * hf + .3 * (rf - .5) * 2) * (dark || 1) + (r() - .5) * .08;
-      card(x, y, z, dx, dy * .8 + .25, dz, s0 + r() * (s1 - s0), c);
+  const qbz = (A, C, B, t) => [(1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * C[0] + t * t * B[0], (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * C[1] + t * t * B[1]];
+  const qtan = (A, C, B, t) => Math.atan2(2 * (1 - t) * (C[1] - A[1]) + 2 * t * (B[1] - C[1]), 2 * (1 - t) * (C[0] - A[0]) + 2 * t * (B[0] - C[0]));
+  function spray(ox, oy, conifer) {
+    x.save(); x.beginPath(); x.rect(ox + 3, oy + 3, 250, 250); x.clip();
+    const tw = [], a0 = -Math.PI / 2 + (r() - .5) * .35, A0 = [ox + 128 + (r() - .5) * 24, oy + 254], L0 = conifer ? 235 : 225;
+    const mk = (A, ang, len, w) => { const B = [A[0] + Math.cos(ang) * len, A[1] + Math.sin(ang) * len], bend = (r() - .5) * len * .35, C = [(A[0] + B[0]) / 2 - Math.sin(ang) * bend, (A[1] + B[1]) / 2 + Math.cos(ang) * bend]; tw.push({ A, B, C, len, w }); return tw[tw.length - 1]; };
+    const main = mk(A0, a0, L0, conifer ? 2.6 : 3);
+    const ns = conifer ? 7 : 4 + Math.floor(r() * 2);
+    for (let k = 0; k < ns; k++) { const t = .14 + .7 * (k + r() * .6) / ns, P = qbz(main.A, main.C, main.B, t), ta = qtan(main.A, main.C, main.B, t), sn = k % 2 ? 1 : -1; mk(P, ta + sn * (.55 + r() * .45), (1 - t) * (conifer ? 120 : 150) + 30, conifer ? 1.6 : 1.9); }
+    x.lineCap = 'round';
+    tw.forEach(o => { x.strokeStyle = conifer ? 'hsl(28,30%,34%)' : 'hsl(28,26%,38%)'; x.lineWidth = o.w; x.beginPath(); x.moveTo(o.A[0], o.A[1]); x.quadraticCurveTo(o.C[0], o.C[1], o.B[0], o.B[1]); x.stroke(); });
+    if (conifer) {   // 바늘잎: 가지 양쪽으로 짧은 선을 빽빽이, 끝으로 갈수록 짧게
+      tw.forEach(o => { const n = Math.round(o.len / 3.2); for (let i = 1; i <= n; i++) { const t = i / (n + 1), P = qbz(o.A, o.C, o.B, t), ta = qtan(o.A, o.C, o.B, t), Ln = (16 + r() * 6) * (1 - t * .45);
+        [-1, 1].forEach(sn => { const a = ta + sn * (.75 + r() * .3); x.strokeStyle = `hsl(${128 + r() * 22},${30 + r() * 14}%,${46 + r() * 20}%)`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(P[0], P[1]); x.lineTo(P[0] + Math.cos(a) * Ln, P[1] + Math.sin(a) * Ln); x.stroke(); }); } });
+    } else {   // 잎: 가지를 따라 어긋나기(좌우 번갈아), 끝으로 갈수록 작게 + 끝잎 하나. 뒤쪽 잎을 먼저(어둡게) 그려 겹침 깊이
+      const L = [];
+      tw.forEach(o => { const n = Math.max(3, Math.round(o.len / 19)); for (let i = 1; i <= n; i++) { const t = (i - .3 + r() * .4) / n, P = qbz(o.A, o.C, o.B, Math.min(.97, t)), ta = qtan(o.A, o.C, o.B, t), sn = i % 2 ? 1 : -1, Ln = (24 + r() * 14) * (1 - t * .35);
+        L.push([P[0], P[1], ta + sn * (.7 + r() * .45), Ln, Ln * (.3 + r() * .08), r()]); }
+        const ta = qtan(o.A, o.C, o.B, 1); L.push([o.B[0], o.B[1], ta + (r() - .5) * .3, 22 + r() * 8, 7.5, r()]); });
+      L.sort((p, q) => p[5] - q[5]).forEach(p => leaf(p[0], p[1], p[2], p[3], p[4], 84 + Math.round(r() * 22), 36 + Math.round(r() * 20), 55 + Math.round(p[5] * 16 + r() * 8)));
     }
+    x.restore();
+  }
+  spray(0, 0, false); spray(256, 0, false); spray(0, 256, false); spray(256, 256, true);
+  _leaf = new THREE.CanvasTexture(c); _leaf.colorSpace = THREE.SRGBColorSpace; _leaf.anisotropy = 8; return _leaf;
+}
+// 나무 = 가지 뼈대를 먼저 키우고(줄기 → 큰 가지 → 잔가지), 잔가지 끝마다 잎 카드 다발을 붙임 → 덩어리 공 대신 군데군데 빈틈·가지가 보이는 수관.
+// 종류 0 = 느티나무형(줄기 위에서 큰 가지 5개가 꽃병처럼 퍼짐, 넓은 우산꼴), 1 = 곧은 줄기 가로수형(가운데 줄기에 가지가 층층이, 길쭉한 타원), 2 = 메타세쿼이아형 침엽수(층층 가지, 원뿔).
+// 정점 색: 위·바깥은 밝고 살짝 노랗게(햇빛), 안·아래는 어둡게(자기 그늘). 카드 법선 = 수관 중심에서 바깥(부드러운 음영). 줄기는 곱해도 갈색이 되게(인스턴스 색 나눔)
+function treeGeo(kind, hi) {
+  const pos = [], nor = [], col = [], uv = [], g0 = new THREE.Color().setHSL(.27, .42, .33), br = new THREE.Color(0x6e5f50), tc = [br.r / g0.r, br.g / g0.g, br.b / g0.b];
+  let sd = 31 + kind * 7 + (hi ? 3 : 0); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const UP = new THREE.Vector3(0, 1, 0);
+  const putG = g => { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let k = 0; k < P.length; k++) { pos.push(P[k]); nor.push(N[k]); } for (let k = 0; k < P.length / 3; k++) { col.push(tc[0], tc[1], tc[2]); uv.push(TRUNK_UV[0], TRUNK_UV[1]); } g.dispose(); };
+  const limb = (a, b, r0, r1) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < .05) return; const g = new THREE.CylinderGeometry(r1, r0, L * 1.04, hi ? (r0 > .12 ? 7 : 5) : 4, 1, true).toNonIndexed(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, 1, 1))); putG(g); };
+  // 방향 d를 무작위 수직축으로 ang만큼 기울이고 위로 up만큼 당김
+  const bend = (d, ang, up) => { const D = new THREE.Vector3(...d), T = new THREE.Vector3(r() - .5, r() - .5, r() - .5).cross(D).normalize(); if (T.lengthSq() < .1) T.set(1, 0, 0); D.applyAxisAngle(T, ang); D.y += up; D.normalize(); return [D.x, D.y, D.z]; };
+  const add3 = (p, d, s) => [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s];
+  const tips = [];   // [위치, 방향, 다발 크기]
+  // 가지 하나: p에서 d로 len, 끝에서 n갈래로 갈라짐. depth가 max면 잎 다발
+  function grow(p, d, len, rad, depth, max, spread, up) {
+    const q = add3(p, d, len); if (hi || depth <= 1) limb(p, q, rad, rad * .66);
+    if (depth >= max) { tips.push([q, d, 1]); return; }
+    if (depth === max - 1 && r() < .55) tips.push([add3(p, d, len * .55), d, .8]);   // 가지 중간에도 다발(속이 너무 비지 않게)
+    const n = 2 + (r() < .45 ? 1 : 0);
+    for (let k = 0; k < n; k++) grow(q, bend(d, spread * (.6 + r() * .6), up), len * (.64 + r() * .14), rad * .66, depth + 1, max, spread, up);
+  }
+  const cards = [];   // [x,y,z, nx,ny,nz, 크기, 칸]
+  const U = new THREE.Vector3(), V = new THREE.Vector3(), Nn = new THREE.Vector3(), T = new THREE.Vector3();
+  const card = (px, py, pz, nx, ny, nz, sz, c, q, nw = .55) => {
+    Nn.set(nx, ny, nz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize();
+    const tilt = new THREE.Vector3().copy(Nn).multiplyScalar(nw).add(T).normalize(); U.set(r() - .5, r() * .6 + .2, r() - .5).cross(tilt).normalize(); if (U.lengthSq() < .1) U.set(1, 0, 0); V.crossVectors(tilt, U).normalize();
+    if (V.y < 0) { V.negate(); U.negate(); }   // 잔가지 끝(텍스처 위쪽)이 대체로 위·바깥을 보게
+    const h = sz / 2, Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, s, t]) => [px + (U.x * a + V.x * b) * h, py + (U.y * a + V.y * b) * h, pz + (U.z * a + V.z * b) * h, ...leafUV(q, s, t)]);
+    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(k => { const v = Q[k]; pos.push(v[0], v[1], v[2]); nor.push(Nn.x, Nn.y, Nn.z); col.push(c[0], c[1], c[2]); uv.push(v[3], v[4]); }));
   };
-  if (kind === 0) {   // 넓은 활엽수(느티나무형): 줄기 + 가지 4~5개 + 큰 수관 2~4덩이
-    limb(0, 0, 0, 0, 3.6, 0, .32, .2);
-    if (hi) for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + r() * .6; limb(0, 2.8 + r() * .6, 0, Math.cos(a) * 1.9, 5 + r() * 1.2, Math.sin(a) * 1.9, .14, .05); }
-    crown(0, 5.5, 0, 2.9, 2.3, 2.9, hi ? 70 : 14, hi ? 1.9 : 3.4, hi ? 2.8 : 4.3);
-    if (hi) { crown(1.3, 4.9, .6, 1.7, 1.4, 1.6, 26, 1.5, 2.2); crown(-1.2, 5.1, -.9, 1.7, 1.5, 1.7, 26, 1.5, 2.2); crown(.2, 6.6, -.3, 1.6, 1.2, 1.6, 22, 1.4, 2.0); }
+  if (kind === 0) {   // 느티나무형
+    const H0 = 2.5 + r() * .3; limb([0, 0, 0], [0, H0 + .3, 0], .34, .24);
+    const n = 5; for (let k = 0; k < n; k++) { const a = k / n * 6.2832 + r() * .5, th = .5 + r() * .25; grow([0, H0 - .2 + r() * .4, 0], [Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)], 2.3 + r() * .5, .17, 1, 3, .5, .12); }
   }
-  if (kind === 1) {   // 좁고 높은 활엽수(가로수형)
-    limb(0, 0, 0, 0, 5, 0, .27, .15);
-    if (hi) for (let k = 0; k < 4; k++) { const a = k / 4 * 6.2832 + r() * .7; limb(0, 3.6 + r(), 0, Math.cos(a) * 1.1, 6.5 + r() * 1.5, Math.sin(a) * 1.1, .1, .04); }
-    crown(0, 6.6, 0, 2.1, 3.6, 2.1, hi ? 80 : 15, hi ? 1.7 : 3.0, hi ? 2.5 : 3.9);
+  if (kind === 1) {   // 곧은 줄기 가로수형
+    const top = 9.2; limb([0, 0, 0], [0, top, 0], .28, .07);
+    for (let y = 2.8; y < top - .4; y += .62 + r() * .3) { const a = r() * 6.2832, f = (y - 2.8) / (top - 2.8), L = 1.9 * Math.sin(Math.PI * (.25 + .75 * f)) * (1 - f * .35) + .5; grow([0, y, 0], [Math.cos(a) * .72, .69, Math.sin(a) * .72], L * .62, .09 * (1 - f * .5), 2, 3, .45, .18); }
+    tips.push([[0, top + .2, 0], [0, 1, 0], 1.1]); tips.push([[0, top - .6, 0], [0, 1, 0], 1]);
   }
-  if (kind === 2) {   // 침엽수: 원뿔 꼴로 층층이, 어둡게
-    limb(0, 0, 0, 0, 10.2, 0, .26, .06);
-    const n = hi ? 90 : 16;
-    for (let k = 0; k < n; k++) { const t = Math.pow(r(), .85), y = 2 + t * 8, R0 = 2.7 * (1 - t) + .25, a = r() * 6.2832, rf = .55 + .45 * Math.sqrt(r()), x = Math.cos(a) * R0 * rf, z = Math.sin(a) * R0 * rf;
-      card(x, y, z, Math.cos(a), .35, Math.sin(a), (hi ? 1.2 : 2.2) + r() * (hi ? .8 : 1.1), (.4 + .4 * t + .25 * (rf - .55) / .45) * .9 + (r() - .5) * .06); }
+  if (kind === 2) {   // 메타세쿼이아형: 가운데 줄기 + 층마다 가지 3~4개(살짝 처짐), 위로 갈수록 짧게 → 원뿔. 가지를 따라 바늘잎 카드
+    const top = 10.6; limb([0, 0, 0], [0, top, 0], .3, .05);
+    for (let y = 1.7; y < top - .2; y += .42 + r() * .12) { const f = (y - 1.7) / (top - 1.7), R = 2.7 * (1 - f) + .35, n = 3 + (r() < .4 ? 1 : 0), a0 = r() * 6.2832;
+      for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.2832 + r() * .4, d = [Math.cos(a), -.12 + f * .35, Math.sin(a)], L = R * (.8 + r() * .3), e = add3([0, y, 0], d, L);
+        if (hi) limb([0, y, 0], e, .045 * (1 - f) + .02, .012);
+        const m = hi ? Math.max(1, Math.round(L / .75)) : 1;
+        for (let j = 0; j < m; j++) { const t = hi ? (j + .6) / m : .55, p = add3([0, y, 0], d, L * t), c = (.5 + .32 * f + .22 * t) * (.92 + r() * .14); cards.push([p[0], p[1] + .05, p[2], d[0] * .6, .8, d[2] * .6, hi ? .95 + L * .28 : L * 1.25 + .5, [c * .96, c, c * .98], 3, hi ? .55 : 1.1]); } } }
+  } else {
+    // 잎 다발: 다발 중심 둘레에 카드 여러 장(가까움) / 큰 카드 한두 장(멂). 색은 수관 안 높이·바깥 정도로
+    let y0 = Infinity, y1 = -Infinity, R = 0; tips.forEach(([p]) => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); R = Math.max(R, Math.hypot(p[0], p[2])); });
+    const cy = (y0 + y1) / 2;
+    tips.forEach(([p, d, s]) => {
+      const m = hi ? Math.round(6.5 * s + r() * 2) : 2 + (r() < .4 ? 1 : 0), cr = (hi ? .85 : .7) * s, k = .9 + r() * .2;
+      for (let j = 0; j < m; j++) {
+        let dx = r() * 2 - 1, dy = r() * 2 - 1, dz = r() * 2 - 1; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+        const x = p[0] + d[0] * .35 + dx * cr * Math.sqrt(r()), y = p[1] + d[1] * .35 + dy * cr * .8 * Math.sqrt(r()), z = p[2] + d[2] * .35 + dz * cr * Math.sqrt(r());
+        const hf = clamp01((y - y0 + .8) / (y1 - y0 + 1.6)), rf = clamp01(Math.hypot(x, z) / (R + .6)), c = (.4 + .42 * hf + .22 * rf) * k + (r() - .5) * .06;
+        const ox = x, oy = (y - cy) * 1.2, oz = z; cards.push([x, y, z, ox + dx * .6, oy + dy * .6 + (hi ? .5 : 1.6), oz + dz * .6, hi ? 1.25 + r() * .6 : 2.5 + r() * .8, [c * (1 + .07 * hf), c, c * (1 - .1 * hf)], Math.floor(r() * 3), hi ? .55 : 1.3]);
+      }
+    });
   }
+  cards.forEach(a => card(...a));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
@@ -461,7 +510,7 @@ function bushGeo(low) {
     const rf = .45 + .55 * Math.sqrt(r()), x = dx * rf, y = cy + dy * ry * rf, z = dz * rf, sz = (low ? .5 : .62) + r() * .35, c = .5 + .4 * clamp01(y / (cy + ry)) + .2 * (rf - .45) + (r() - .5) * .08;
     N.set(dx, dy * .8 + .3, dz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize().addScaledVector(N, .5).normalize(); U.crossVectors(T, N).normalize(); V.crossVectors(T, U).normalize(); const h = sz / 2;
     const Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, u, v]) => [x + (U.x * a + V.x * b) * h, Math.max(.02, y + (U.y * a + V.y * b) * h), z + (U.z * a + V.z * b) * h, u, v]);
-    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(q => { const P = Q[q]; pos.push(P[0], P[1], P[2]); nor.push(N.x, N.y, N.z); col.push(c, c, c); uv.push(P[3], P[4]); }));
+    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(q => { const P = Q[q]; pos.push(P[0], P[1], P[2]); nor.push(N.x, N.y, N.z); col.push(c, c, c); const w = leafUV(k % 3, P[3], P[4]); uv.push(w[0], w[1]); }));
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
@@ -2060,6 +2109,8 @@ export async function openTwin(o) {
   }
   function flyTo(to, dur, done) { fly = { a: { t: controls.target.clone(), p: camera.position.clone() }, b: to, t0: performance.now(), dur, done }; controls.enabled = false; }
   { const s = above(sel); camera.position.copy(s.p); controls.target.copy(s.t); camera.lookAt(s.t); ctr.copy(s.t); }
+  // 시험용(window.__twDebug를 켰을 때만): 거점 옆 가까이로 카메라 옮기기
+  if (window.__twDebug) window.__twCam = (d, h, a = 2.4) => { fly = null; const t = new THREE.Vector3(sel.x + 40, h * .6, -sel.y - 30); controls.target.copy(t); camera.position.set(t.x + Math.cos(a) * d, h, t.z + Math.sin(a) * d); controls.update(); lodAt = null; treeLOD(); placeSun(false); shadowDirty(); };
 
   // ---------- 덧씌운 화면 ----------
   const ui = document.createElement('div'); ui.className = 'tw-ui'; root.appendChild(ui);
