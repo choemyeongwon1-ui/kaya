@@ -120,7 +120,7 @@ $all | Export-Csv $logPath -NoTypeInformation -Encoding UTF8
 $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine('# 법령 검증 기록')
 [void]$md.AppendLine()
-[void]$md.AppendLine('팀이 인용하는 법령·조례의 **법령ID · 시행일 · 소관기관 · 검색시점**이 맞는지 조회할 때마다 확인하고, 그 결과를 [`조회기록.csv`](조회기록.csv)에 한 줄씩 **계속 쌓는** 폴더입니다. 전체 기록은 [표 화면](https://choemyeongwon1-ui.github.io/kaya/%EB%B2%95%EB%A0%B9/)에서 볼 수 있습니다.')
+[void]$md.AppendLine('팀이 인용하는 법령·조례의 **법령ID · 시행일 · 소관기관 · 검색시점**이 맞는지 조회할 때마다 확인하고, 그 결과를 [`조회기록.csv`](조회기록.csv)에 한 줄씩 **계속 쌓는** 폴더입니다. 전체 기록은 [표 화면](https://choemyeongwon1-ui.github.io/shushu/%EB%B2%95%EB%A0%B9/)에서 볼 수 있습니다.')
 [void]$md.AppendLine()
 [void]$md.AppendLine("## 최신 검증 결과 — $stamp · $By")
 [void]$md.AppendLine()

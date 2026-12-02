@@ -13,7 +13,7 @@
   var me = document.currentScript || {};
   var ds = me.dataset || {};
   // 대시보드 열기 → 이동할 주소 (script 태그에 data-href로 바꿀 수 있음, data-href="" 이면 이동 없이 표지만 걷힘)
-  var DASH = 'https://choemyeongwon1-ui.github.io/kaya/%EA%B8%B0%EC%97%85%EA%B3%BC%EC%A0%9C_%EC%84%9C%EC%9A%B8%EC%88%B2_%EC%8A%A4%EB%A7%88%ED%8A%B8%EA%B3%B5%EC%9B%90/recovery-station/index.html?v=5#home';
+  var DASH = 'https://choemyeongwon1-ui.github.io/shushu/%EA%B8%B0%EC%97%85%EA%B3%BC%EC%A0%9C_%EC%84%9C%EC%9A%B8%EC%88%B2_%EC%8A%A4%EB%A7%88%ED%8A%B8%EA%B3%B5%EC%9B%90/recovery-station/index.html?v=5#home';
   var opt = { auto: +(ds.auto || 0), once: ds.once || '', href: ds.href != null ? ds.href : DASH };
   try { // 이미 그 대시보드 페이지 안에 표지가 붙어 있으면 이동하지 않음
     if (opt.href && new URL(opt.href, location.href).pathname === location.pathname) opt.href = '';

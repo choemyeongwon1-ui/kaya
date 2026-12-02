@@ -3,7 +3,7 @@
 2026-2 AI-CCS 학부생 주제 01 「AI 기반 이용자 맞춤형 스마트 공원 이용 프로그램 대시보드」의 서울숲 1차본입니다.
 필수 범위(모듈 1 + 취약지역 분석)를 공개 데이터로 계산했고, 팀 컨셉 **"만족도 높은 공원"**(쾌적 시간, 만족도 격차 지도)을 더했습니다. (기준일 2026-11-14)
 
-### ▶ [**대시보드 열기**](https://choemyeongwon1-ui.github.io/kaya/%EA%B8%B0%EC%97%85%EA%B3%BC%EC%A0%9C_%EC%84%9C%EC%9A%B8%EC%88%B2_%EC%8A%A4%EB%A7%88%ED%8A%B8%EA%B3%B5%EC%9B%90/) ◀
+### ▶ [**대시보드 열기**](https://choemyeongwon1-ui.github.io/shushu/%EA%B8%B0%EC%97%85%EA%B3%BC%EC%A0%9C_%EC%84%9C%EC%9A%B8%EC%88%B2_%EC%8A%A4%EB%A7%88%ED%8A%B8%EA%B3%B5%EC%9B%90/) ◀
 
 <sub>GitHub Pages 주소이며 main에 병합된 뒤 열립니다. 저장소에서 `.html`을 누르면 코드만 보입니다. 기상·대기 값은 열 때마다 실시간으로 불러옵니다.</sub>
 

@@ -1,6 +1,6 @@
 # 종로 반경 3 km 건물밀도 판독
 
-### ▶ [**대시보드 열기**](https://choemyeongwon1-ui.github.io/kaya/) ◀
+### ▶ [**대시보드 열기**](https://choemyeongwon1-ui.github.io/shushu/) ◀
 
 <sub>GitHub Pages 주소입니다. Vercel 배포 주소는 아래 [배포](#배포) 참고.</sub>
 
@@ -14,7 +14,7 @@
 **출처** Overpass API (OpenStreetMap) · 조회 2026-09-14
 *(슬라이드의 19,282동과 246동 차이는 2026-08-26 이후 OSM 편집 반영분입니다.)*
 
-**법령 검증 기록** [`법령/`](법령/) — 팀이 인용하는 법령·조례의 법령ID·시행일·소관기관·검색시점을 조회할 때마다 검증해 쌓는 표 ([표 화면](https://choemyeongwon1-ui.github.io/kaya/%EB%B2%95%EB%A0%B9/))
+**법령 검증 기록** [`법령/`](법령/) — 팀이 인용하는 법령·조례의 법령ID·시행일·소관기관·검색시점을 조회할 때마다 검증해 쌓는 표 ([표 화면](https://choemyeongwon1-ui.github.io/shushu/%EB%B2%95%EB%A0%B9/))
 
 ---
 
@@ -254,7 +254,7 @@ OSM 배경은 **항상 아래에 깔립니다.** 위성 이미지는 정사각�
 
 | 호스팅 | 주소 | 상태 |
 |---|---|---|
-| GitHub Pages | https://choemyeongwon1-ui.github.io/kaya/ | 사용 중 · 2026-09-20 21:19 KST 200 확인 |
+| GitHub Pages | https://choemyeongwon1-ui.github.io/shushu/ | 사용 중 · 2026-09-20 21:19 KST 200 확인 |
 | Vercel | (배포 후 기입) | 준비됨 |
 
 ### Vercel 연결하기
@@ -275,7 +275,7 @@ OSM 배경은 **항상 아래에 깔립니다.** 위성 이미지는 정사각�
 
 | 항목 | 내용 |
 |---|---|
-| 배포 주소 | https://choemyeongwon1-ui.github.io/kaya/ (주차별 지표 아래 「근거노트 — 서버의 evidence 표」) |
+| 배포 주소 | https://choemyeongwon1-ui.github.io/shushu/ (주차별 지표 아래 「근거노트 — 서버의 evidence 표」) |
 | 저장소 주소 | https://github.com/choemyeongwon1-ui/kaya |
 | Supabase | 조직·프로젝트 `kaya` (서울 리전) · 표 `evidence`(item text · value numeric · unit text · source text · queried_on date, id·created_at 자동) · 다섯 열 NOT NULL |
 | RLS | 켬 · 정책 `evidence_select`(읽기)·`evidence_insert`(쓰기, 조회일 ≤ 오늘 KST) · 수정·삭제 정책 없음 |

@@ -2,8 +2,8 @@
 
 제출: LMS > 6주차 비교과 · PDF 1쪽(배포 화면 갈무리 2장 + 점검 기록) · 2026-10-18 23:59
 
-- **배포 주소(production)** https://choemyeongwon1-ui.github.io/kaya/6%EC%A3%BC%EC%B0%A8_%EB%B9%84%EA%B5%90%EA%B3%BC_%EC%B5%9C%EC%8A%B9%ED%95%98/
-- **저장소** https://github.com/choemyeongwon1-ui/kaya
+- **배포 주소(production)** https://choemyeongwon1-ui.github.io/shushu/6%EC%A3%BC%EC%B0%A8_%EB%B9%84%EA%B5%90%EA%B3%BC_%EC%B5%9C%EC%8A%B9%ED%95%98/
+- **저장소** https://github.com/choemyeongwon1-ui/shushu
 
 | 파일 | 내용 |
 |---|---|

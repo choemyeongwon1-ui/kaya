@@ -793,7 +793,7 @@ footer{padding:64px 0 72px;text-align:center;font-size:12.5px;color:var(--muted)
   }
   // 진짜 QR: 찍으면 이 영수증 페이지가 열리고 2단계(오늘 기록)부터 시작
   // 한글 주소를 %로 바꾸지 않고 그대로(UTF-8) 넣어야 QR 칸 수가 줄어 잘 찍힌다
-  var PAGE = /^https?:/.test(location.protocol) ? location.origin + decodeURI(location.pathname) : 'https://choemyeongwon1-ui.github.io/kaya/기업과제_서울숲_스마트공원/영수증.html';
+  var PAGE = /^https?:/.test(location.protocol) ? location.origin + decodeURI(location.pathname) : 'https://choemyeongwon1-ui.github.io/shushu/기업과제_서울숲_스마트공원/영수증.html';
   function realQr(text, color) {
     if (typeof qrcode !== 'function') return null;
     try {

@@ -42,7 +42,7 @@
 | 공원 데이터 | Overpass API (OpenStreetMap) `leisure=park` · 반경 3km · 1,500m² 이상 79곳 · **조회 2026-09-18** (OSM 기준 2026-06-01) |
 | 위성 영상 | Esri World Imagery (Esri, Maxar, Earthstar Geographics) · **조회 2026-09-18** |
 | 이론·설계요소 | Burgess(1925) 동심원 / Clark(1951) 밀도구배 / 2주차 강의자료 49·50·52쪽 |
-| 실행 화면 | https://choemyeongwon1-ui.github.io/kaya/ring_density/ |
+| 실행 화면 | https://choemyeongwon1-ui.github.io/shushu/ring_density/ |
 
 재현 명령:
 

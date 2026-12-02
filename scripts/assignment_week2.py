@@ -39,7 +39,7 @@ CENTER_LAT, CENTER_LON = 37.5735, 126.9790
 QUERIED = "2026-09-14"
 SOURCE = "Overpass API (OpenStreetMap) · building 태그 · © OpenStreetMap contributors (ODbL)"
 REPO = "https://github.com/choemyeongwon1-ui/kaya"
-PAGES = "https://choemyeongwon1-ui.github.io/kaya/"
+PAGES = "https://choemyeongwon1-ui.github.io/shushu/"
 
 PARK_NAME = "열린송현 녹지광장"
 PARK_LL = (37.57688, 126.98142)
