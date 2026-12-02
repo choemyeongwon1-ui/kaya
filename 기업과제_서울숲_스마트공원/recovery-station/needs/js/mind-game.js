@@ -1,8 +1,8 @@
 // 40초 마음 게임 화면 — 대시보드 오른쪽 패널 안에서 진행(유리 카드·민트). 스타일은 tour-maeum.css의 .mg-*
-// 시작 → ① 정육면체 붙잡기 → ③ 내 자리 놓기 → ④ 당기기·밀어내기 → ⑥ 편한 밝기 맞추기 → 결과(축 3개·고치기) → 코스로
+// 시작 → ① 반딧불이 톡 → ③ 내 자리 놓기 → ④ 당기기·밀어내기 → ⑥ 편한 밝기 맞추기 → 결과(축 3개·고치기) → 코스로
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, raw} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(사진·출처)
-import { TASKS, AXIS_INFO, EVID_LABEL, CUBE, SEAT, scoreMind, mindType, mindPlan } from './mind-core.js?v=4';
+import { TASKS, AXIS_INFO, EVID_LABEL, PVT, SEAT, scoreMind, mindType, mindPlan } from './mind-core.js?v=5';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const AX_CLASS = { energy: 'e', people: 'p', light: 'l' };
@@ -10,11 +10,6 @@ const EV_CLASS = { strong: 's', mid: 'm', weak: 'w' };
 const N = 4;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-
-// 선만 같은 굵기로 그린 정육면체(앞면·뒷면 단서 없음 → 저절로 앞뒤가 바뀌어 보임)
-const CUBE_SVG = `<svg viewBox="0 0 230 190" aria-label="정육면체"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
-  <rect x="30" y="70" width="110" height="110"/><rect x="90" y="10" width="110" height="110"/>
-  <path d="M30 70 90 10M140 70 200 10M30 180 90 120M140 180 200 120"/></g></svg>`;
 
 // 내 자리 놓기: 잔디밭 위 무리(가로·세로 0~1 위치, 사람 수). 오른쪽 아래는 비워 멀리 앉을 수도 있게
 const GROUPS = [[.12, .2, 2], [.33, .13, 3], [.56, .24, 2], [.2, .5, 3], [.45, .56, 4], [.73, .43, 1], [.14, .86, 2], [.41, .87, 1], [.9, .12, 2]];
@@ -40,40 +35,42 @@ export function openMind({ show, cards }) {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">묻지 않고,<br>손끝으로 마음을 읽어요</h2>
         <p class="mg-sub">어느 쪽이 좋은지 묻는 대신 <b>짧은 놀이 4개</b>를 해요. 무엇을 재는지는 끝나고 알려 드려요. 읽은 마음으로 서울숲 길을 짜 드려요.</p>
-        <ol class="mg-steps"><li><b>정육면체 붙잡기</b><span>10초</span></li><li><b>내 자리 놓기</b><span>잔디밭에 앉기</span></li><li><b>당기기·밀어내기</b><span>사진 10장</span></li><li><b>편한 밝기 맞추기</b><span>슬라이더 하나</span></li></ol>
+        <ol class="mg-steps"><li><b>반딧불이 톡</b><span>불 켜지면 바로</span></li><li><b>내 자리 놓기</b><span>잔디밭에 앉기</span></li><li><b>당기기·밀어내기</b><span>사진 10장</span></li><li><b>편한 밝기 맞추기</b><span>슬라이더 하나</span></li></ol>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 쓰는 과제를 놀이로 옮겼어요. 많은 사람의 경향을 쓰는 것이고, 한 사람을 진단하는 검사가 아니에요.</p>`;
-      bindX(); root.querySelector('[data-go]').onclick = cube;
+      bindX(); root.querySelector('[data-go]').onclick = firefly;
     }
 
-    // ① 정육면체 붙잡기 — 연습 1번(바뀌어 보이는 걸 알아챘는지) → 10초 동안 뒤집힘 세기
-    function cube() {
+    // ① 반딧불이 톡 — PVT: 1.5~4초 무작위로 기다렸다 불이 켜지면 바로 톡. 연습 1번 + 본 8번, 반응 시간(ms)을 그대로 보여 줌
+    function firefly() {
       root.innerHTML = head(0) + `
-        <h2 class="tr-q mg-qt">정육면체 붙잡기</h2>
-        <p class="mg-hint" data-msg>정육면체를 가만히 보면 <b>앞면이 바뀌어</b> 보여요. 바뀌어 보이면 정육면체를 <b>톡</b> 눌러 보세요. (연습)</p>
-        <button type="button" class="mg-cube" data-cube>${CUBE_SVG}</button>
-        <div class="mg-timer" hidden><i></i></div>
-        <p class="mg-flips" data-flips hidden></p>
-        <button type="button" class="mg-link" data-skip>잘 안 바뀌어 보여요</button>`;
+        <h2 class="tr-q mg-qt">반딧불이 톡</h2>
+        <p class="mg-hint" data-msg>밤 숲에 <b>반딧불이가 켜지면 바로</b> 화면을 톡 누르세요. 언제 켜질지는 몰라요. 먼저 한 번 연습해요.</p>
+        <button type="button" class="mg-ff" data-pad><i class="fly"></i><b class="ms" data-ms></b><span class="cue" data-cue>톡 해서 시작</span></button>
+        <div class="mg-dots" data-dots>${Array.from({ length: PVT.n }, () => '<i></i>').join('')}</div>`;
       bindX();
-      const pad = root.querySelector('[data-cube]'), msg = root.querySelector('[data-msg]'), timer = root.querySelector('.mg-timer');
-      let phase = 'practice', flips = 0, last = 0;
-      const ripple = () => { pad.classList.remove('tap'); void pad.offsetWidth; pad.classList.add('tap'); };
-      const run = async () => {
-        if (phase !== 'practice') return;
-        phase = 'run'; root.querySelector('[data-skip]').hidden = true;
-        msg.innerHTML = `좋아요! 이제 <b>${CUBE.sec}초 동안 한 모양으로 버텨</b> 보세요. 그래도 바뀌어 보이면 톡.`;
-        timer.hidden = false; await sleep(50);
-        const bar = timer.firstElementChild; bar.style.transition = `transform ${CUBE.sec}s linear`; bar.style.transform = 'scaleX(0)';
-        await sleep(CUBE.sec * 1000);
-        if (!alive) return;
-        phase = 'end'; raw.flips = flips; seat();
+      const pad = root.querySelector('[data-pad]'), ms = root.querySelector('[data-ms]'), cue = root.querySelector('[data-cue]'), msg = root.querySelector('[data-msg]'), dots = root.querySelectorAll('[data-dots] i');
+      const rts = []; let k = -1, state = 'idle', t0 = 0, timer = 0, raf = 0, early = 0;
+      const tick = () => { ms.textContent = Math.round(performance.now() - t0); raf = requestAnimationFrame(tick); };
+      const arm = () => {
+        state = 'wait'; pad.className = 'mg-ff'; ms.textContent = ''; cue.textContent = k < 0 ? '연습 · 기다려요…' : '기다려요…';
+        timer = setTimeout(() => { if (!alive) return; state = 'on'; pad.className = 'mg-ff on'; cue.textContent = ''; t0 = performance.now(); tick(); },
+          PVT.minWait + Math.random() * (PVT.maxWait - PVT.minWait));
       };
-      pad.onpointerdown = e => {
-        e.preventDefault(); const t = performance.now(); if (t - last < 250) return; last = t; ripple();
-        if (phase === 'practice') run(); else if (phase === 'run') flips++;
+      cleanup = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+      pad.onpointerdown = async e => {
+        e.preventDefault();
+        if (state === 'idle') { arm(); return; }
+        if (state === 'wait') { clearTimeout(timer); early++; state = 'pause'; pad.className = 'mg-ff early'; cue.textContent = '아직이에요! 켜지면 눌러요'; await sleep(900); if (alive) arm(); return; }
+        if (state !== 'on') return;
+        const rt = performance.now() - t0; cancelAnimationFrame(raf); state = 'pause';
+        ms.textContent = Math.round(rt); pad.className = 'mg-ff hit';
+        if (k < 0) msg.innerHTML = `좋아요! 이제 <b>${PVT.n}번</b> 해요. 숫자가 작을수록 빨라요.`;
+        else { rts.push(rt); dots[k].className = rt >= PVT.lapse ? 'slow' : 'ok'; }
+        k++;
+        await sleep(700); if (!alive) return;
+        if (k >= PVT.n) { cleanup(); cleanup = () => {}; raw.rts = rts; raw.early = early; seat(); } else arm();
       };
-      root.querySelector('[data-skip]').onclick = run;
     }
 
     // ③ 내 자리 놓기 — 돗자리를 끌어 잔디밭에 놓으면 가장 가까운 사람까지 거리(m)
@@ -191,7 +188,7 @@ export function openMind({ show, cards }) {
     }
 
     function analyze() {
-      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>뒤집힘 횟수, 앉은 거리, 손 반응 속도, 고른 밝기를 함께 봐요</small></div>`;
+      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>반응 속도, 앉은 거리, 손 반응 속도, 고른 밝기를 함께 봐요</small></div>`;
       bindX();
       setTimeout(() => alive && result(scoreMind(raw)), 1000);
     }
@@ -203,7 +200,7 @@ export function openMind({ show, cards }) {
         return m; };
       const r = base.raw;
       const measured = {
-        energy: `정육면체가 ${CUBE.sec}초 동안 <b>${r.flips}번</b> 뒤집혀 보였어요 · 많을수록 머리가 지친 상태예요`,
+        energy: `반딧불이에 반응한 속도 <b>${r.rt}ms</b>(가운데 값)${r.lapses ? ` · 한참 늦은 판 <b>${r.lapses}번</b>` : ''} · 느릴수록 지친 상태예요`,
         people: `가장 가까운 사람과 <b>${r.seatM}m</b> 떨어져 앉았어요${r.aatN >= 4 && r.bias ? ` · 사람 많은 사진을 ${r.bias > 0 ? '당기는' : '밀어내는'} 손이 <b>${Math.abs(r.bias)}ms</b> 더 빨랐어요` : ''}`,
         light: `밝기를 <b>${r.bright}%</b>로 맞췄어요`,
       };
@@ -224,7 +221,7 @@ export function openMind({ show, cards }) {
           <div class="mg-box"><b>이 마음으로 이렇게 길을 짜요</b><ul>${mindPlan(m).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
           <details class="mg-box mg-src"><summary>무엇을 쟀는지·근거 보기</summary><ul>
             ${Object.values(TASKS).map(x => `<li><span class="mg-chip ${AX_CLASS[x.axis]}">${AXIS_INFO[x.axis].label}</span> <em>${esc(x.title)}</em> <span class="mg-ev ${EV_CLASS[x.evid]}">${EVID_LABEL[x.evid]}</span><small>${esc(x.src)}</small></li>`).join('')}
-            <li><small>기준값(뒤집힘 2.5번, 거리 3m, 반응 속도 차 300ms)은 팀이 정한 값이라, 현장 이용자 자료로 다시 맞출 예정이에요.</small></li>
+            <li><small>기준값(반응 420ms, 놓침 650ms, 거리 3m, 사진 반응 속도 차 300ms)은 팀이 정한 값이라, 현장 이용자 자료로 다시 맞출 예정이에요.</small></li>
             <li><small>사진 ${credit(['crowd', 'neon', 'forest', 'bench', 'tree', 'stripe', 'teal'])}</small></li></ul></details>
           <button type="button" class="tr-cta tr-glow-on mg-go" data-done>이 마음으로 코스 찾기 <span class="tr-cta-arrow">→</span></button>
           <p class="mg-fine">많은 사람의 경향이에요. 한 사람을 진단하는 검사가 아니에요.</p>`;

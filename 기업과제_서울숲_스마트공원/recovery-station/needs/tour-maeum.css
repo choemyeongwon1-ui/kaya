@@ -1262,3 +1262,19 @@ div.tr-status-line{cursor:default}
 .mg-meas{font-size:11.5px;color:var(--mute);margin:-3px 0 9px;line-height:1.5}
 .mg-meas b{color:var(--ink-2)}
 .mg [hidden]{display:none!important}
+/* ① 반딧불이 톡 (PVT) */
+.mg-ff{position:relative;display:block;width:100%;aspect-ratio:4/3;border:1px solid var(--line);border-radius:var(--r-md,16px);overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;
+  background:radial-gradient(ellipse at 50% 120%,#0f2a1c 0,#07120c 55%,#030806 100%)}
+.mg-ff::before{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:
+  radial-gradient(ellipse 18% 60% at 8% 100%,#020604 60%,transparent 61%),radial-gradient(ellipse 14% 75% at 30% 100%,#020604 60%,transparent 61%),
+  radial-gradient(ellipse 20% 55% at 62% 100%,#020604 60%,transparent 61%),radial-gradient(ellipse 15% 80% at 88% 100%,#020604 60%,transparent 61%)}
+.mg-ff .fly{position:absolute;left:50%;top:42%;width:22px;height:22px;margin:-11px;border-radius:50%;background:#f6ffb0;opacity:0;box-shadow:0 0 18px 8px rgba(220,255,120,.75),0 0 60px 26px rgba(170,255,120,.3);transition:opacity .05s}
+.mg-ff.on .fly,.mg-ff.hit .fly{opacity:1}
+.mg-ff.hit .fly{opacity:.35;transition:opacity .4s}
+.mg-ff .ms{position:absolute;left:0;right:0;top:58%;font-size:30px;font-weight:800;color:#eaffd0;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.mg-ff .ms:not(:empty)::after{content:" ms";font-size:14px;font-weight:600;opacity:.6}
+.mg-ff .cue{position:absolute;left:0;right:0;bottom:12px;font-size:12.5px;color:rgba(255,255,255,.55)}
+.mg-ff.early{box-shadow:inset 0 0 0 2px #ffad5a}.mg-ff.early .cue{color:#ffad5a;font-weight:700}
+.mg-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.mg-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.mg-dots i.ok{background:var(--mint)}.mg-dots i.slow{background:#ffad5a}

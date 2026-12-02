@@ -1,26 +1,26 @@
 // 40초 마음 게임 계산부. 화면은 mind-game.js, 코스 연결은 tour-maeum.js.
 //
 // '어느 쪽이 좋아요?'라고 묻지 않고, 행동·반응 속도로 마음을 읽는 암시적 과제 4판
-//   ① 정육면체 붙잡기(기운)   네커 큐브가 10초 동안 몇 번 뒤집혀 보였나 — 의식적 주의력이 지칠수록 붙잡기 어려움
+//   ① 반딧불이 톡(기운)        불이 켜지면 바로 톡(PVT 반응 속도 과제) — 지칠수록 반응이 늦고, 늦게 놓치는 판이 늘어남
 //   ③ 내 자리 놓기(사람)      잔디밭 위에서 다른 사람과 둔 거리(m) — 오늘 편한 개인 공간
 //   ④ 당기기·밀어내기(사람)   사람 많은 사진 vs 한적한 사진을 당길 때·밀 때 반응 속도 차 — 스스로도 모르는 끌림·꺼림
 //   ⑥ 편한 밝기 맞추기(빛)    공원 사진을 눈이 가장 편한 밝기로 맞춘 값
 // 마음 축 3개(−1~1)로 바꾼 뒤 → 장면 축 7개(taste-core.js AXES) 가중치 → 숲이팅과 같은 길 비용·장소 점수 연결
-// 기준값(뒤집힘 2.5번, 거리 3m, 속도 차 300ms)은 팀 가정. 연구는 방향만 정함 — 현장 표본으로 다시 맞출 것
+// 기준값(반응 420ms, 거리 3m, 속도 차 300ms)은 팀 가정. 연구는 방향만 정함 — 현장 표본으로 다시 맞출 것
 import { AXES } from './taste-core.js?v=3';
 
 const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 const sig = z => 1 / (1 + Math.exp(-z));
 export const EVID_LABEL = { strong: '근거 강함', mid: '근거 보통', weak: '근거 약함' };
 
-export const CUBE = { sec: 10, mid: 2.5, span: 2.5 };          // 10초에 2.5번 뒤집히면 보통, 0번이면 여유(+1), 5번 이상이면 지침(−1)
+export const PVT = { n: 8, minWait: 1500, maxWait: 4000, mid: 420, span: 150, lapse: 650 };   // 8번. 중앙값 420ms 보통, 270ms 이하 여유(+1), 570ms 이상 지침(−1). 650ms 넘으면 '놓침'(터치 화면 지연 감안한 팀 가정)
 export const SEAT = { sceneM: 24, mid: 3, span: 2.5 };          // 잔디밭 가로 24m로 봄. 3m면 보통, 0.5m 이하 함께(+1), 5.5m 이상 혼자(−1)
 export const AAT = { span: 300 };                               // 사람 사진 접근 편향 ±300ms면 끝값
 export const PEOPLE_W = { seat: .6, aat: .4 };                  // 사람 축 = 자리 놓기 60% + 당기기·밀어내기 40%
 
 export const TASKS = {
-  cube: { axis: 'energy', title: '정육면체 붙잡기', evid: 'strong',
-    src: 'Kaplan(1995) 주의 회복 이론, Tennessen & Cimprich(1995) — 네커 큐브를 한 모양으로 붙잡는 힘은 의식적 주의력의 지표로 쓰이고, 지칠수록 더 자주 뒤집혀 보여요.' },
+  pvt: { axis: 'energy', title: '반딧불이 톡', evid: 'strong',
+    src: 'Dinges & Powell(1985) 정신운동 각성 과제(PVT), Basner & Dinges(2011) — 언제 켜질지 모르는 불에 바로 반응하는 속도는 피로·수면 부족에 가장 민감한 지표로 쓰여요. 지칠수록 느려지고, 한참 늦는 판(놓침)이 늘어요.' },
   seat: { axis: 'people', title: '내 자리 놓기', evid: 'strong',
     src: 'Hall(1966) 개인 공간, Hayduk(1978) 편안한 대인 거리 — 사람마다, 그날 마음마다 편하게 느끼는 거리가 달라요. 긴장할수록 멀리 앉아요.' },
   aat: { axis: 'people', title: '당기기·밀어내기', evid: 'strong',
@@ -34,7 +34,13 @@ export const AXIS_INFO = {
   light: { label: '빛', neg: '그늘이 좋아요', pos: '햇볕이 좋아요', mid: '상관없어요' },
 };
 
-export const scoreCube = flips => clamp((CUBE.mid - flips) / CUBE.span);
+/** rts: 반응 시간(ms) 목록, early: 불 켜지기 전 누른 횟수 → {median, lapses, score}. 놓침 1번마다 −0.15, 성급한 누름은 반영 안 함(성향 차가 큼) */
+export function scorePVT(rts) {
+  if (!rts.length) return { median: 0, lapses: 0, score: 0 };
+  const v = [...rts].sort((a, b) => a - b), median = v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+  const lapses = rts.filter(t => t >= PVT.lapse).length;
+  return { median: Math.round(median), lapses, score: clamp((PVT.mid - median) / PVT.span - .15 * lapses) };
+}
 export const scoreSeat = m => clamp((SEAT.mid - m) / SEAT.span);
 /** trials: [{kind:'crowd'|'quiet', dir:'pull'|'push', rt(초), ok}] → {bias(ms, +면 사람 사진에 끌림), score, n} */
 export function scoreAAT(trials) {
@@ -46,14 +52,14 @@ export function scoreAAT(trials) {
 }
 export const scoreLight = v => clamp((v - .5) * 2);
 
-/** raw: {flips, seatM, aat(trials), bright 0~1} → 마음 프로필 */
+/** raw: {rts(ms 목록), early, seatM, aat(trials), bright 0~1} → 마음 프로필 */
 export function scoreMind(raw) {
-  const a = scoreAAT(raw.aat), seat = scoreSeat(raw.seatM);
+  const a = scoreAAT(raw.aat), seat = scoreSeat(raw.seatM), p = scorePVT(raw.rts);
   const people = a.valid ? PEOPLE_W.seat * seat + PEOPLE_W.aat * a.score : seat;
   return {
-    energy: scoreCube(raw.flips), people, light: scoreLight(raw.bright),
+    energy: p.score, people, light: scoreLight(raw.bright),
     mixed: { people: a.valid && Math.abs(seat) >= .2 && Math.abs(a.score) >= .2 && Math.sign(seat) !== Math.sign(a.score) },   // 두 사람 과제가 엇갈림
-    raw: { flips: raw.flips, seatM: Math.round(raw.seatM * 10) / 10, bias: a.bias, aatN: a.n, bright: Math.round(raw.bright * 100) },
+    raw: { rt: p.median, lapses: p.lapses, early: raw.early ?? 0, seatM: Math.round(raw.seatM * 10) / 10, bias: a.bias, aatN: a.n, bright: Math.round(raw.bright * 100) },
   };
 }
 

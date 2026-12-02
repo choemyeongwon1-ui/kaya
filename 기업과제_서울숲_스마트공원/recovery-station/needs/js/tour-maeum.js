@@ -12,8 +12,8 @@ import { NEEDS, COMPANY, STAYS, AFFINITY, AFFINITY_DEFAULT, REST_STD, PLACE_IDEN
 import { recommend, quietHours, josa, speedFor } from './recommend.js';
 import { planRoute, planSumtong, gaugeAlong } from './route-sooting.js?v=2';   // 숲이팅 버전: 취향(좋은 노출)이 들어간 길 비용 + 숨통 길
 import { PERSONA } from './sumtong.js?v=1';
-import { openMind } from './mind-game.js?v=4';   // 40초 마음 게임 버전: 암시적 놀이 4판으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
-import { mindTaste } from './mind-core.js?v=4';
+import { openMind } from './mind-game.js?v=5';   // 40초 마음 게임 버전: 암시적 놀이 4판으로 마음(기운·사람·빛)을 읽어 장면 취향으로 바꿈
+import { mindTaste } from './mind-core.js?v=5';
 import { sceneFeatures, priorFromExposure, tasteLike, placeTaste, topAxes, xOf, LIKED as TASTE_LIKED } from './taste-core.js?v=3';
 import { openSwipe, persona, EMOJI as TASTE_EMOJI, TAG as TASTE_TAG } from './taste-swipe.js?v=8';
 import { PREF_DETOUR, REST_DETOUR } from './config.js?v=50';
