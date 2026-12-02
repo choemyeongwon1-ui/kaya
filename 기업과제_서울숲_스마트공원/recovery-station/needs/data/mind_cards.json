@@ -286,6 +286,15 @@
    "page": "",
    "via": "team",
    "own": true
+  },
+  "ill_view": {
+   "src": "./data/mind/ill_view.svg",
+   "title": "view",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
   }
  }
 }

@@ -1335,3 +1335,14 @@ div.tr-status-line{cursor:default}
 .mg-me b{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#06281a;background:#fff;border-radius:999px;padding:1px 7px;white-space:nowrap}
 .mg-walker{margin:-50px 0 0 -14px;font-size:0}
 .mg-walker svg{display:block;width:28px;height:52px}
+
+/* 창문 열기(미닫이 간유리) */
+.mg-win{aspect-ratio:2/1;border:12px solid #9b6b45;border-radius:12px 12px 4px 4px;overflow:hidden;touch-action:none;cursor:grab;box-shadow:inset 0 0 0 2px #6d4528,0 6px 18px rgba(0,0,0,.35)}
+.mg-win.drag{cursor:grabbing}
+.mg-win .pane{position:absolute;top:0;bottom:0;background:linear-gradient(115deg,rgba(255,255,255,.34),rgba(235,242,236,.22) 40%,rgba(255,255,255,.3));backdrop-filter:blur(9px) saturate(.75);-webkit-backdrop-filter:blur(9px) saturate(.75);transition:width .45s var(--ease),left .45s var(--ease)}
+.mg-win.drag .pane{transition:none}
+.mg-win .pane.l{left:0;border-right:9px solid #a8764e;box-shadow:inset -2px 0 0 #6d4528}
+.mg-win .pane.r{right:0;border-left:9px solid #a8764e;box-shadow:inset 2px 0 0 #6d4528}
+.mg-win .pane.l::after,.mg-win .pane.r::after{content:"";position:absolute;top:50%;width:5px;height:34px;margin-top:-17px;border-radius:3px;background:#5a3a22}
+.mg-win .pane.l::after{right:6px}.mg-win .pane.r::after{left:6px}
+.mg-win .mg-tip{left:50%;right:auto;bottom:12px;transform:translateX(-50%);color:#2b2b2b;text-shadow:none;font-size:12.5px;background:rgba(255,255,255,.82);padding:4px 12px;border-radius:999px;white-space:nowrap}

@@ -3,7 +3,7 @@
 // 무엇을 재는지는 놀이 중에 드러내지 않고, 결과에서 보여 줌(답이 정해진 질문이 되지 않게)
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, raw} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(그림·출처)
-import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=8';
+import { QUESTIONS, AXIS_INFO, EVID_LABEL, scoreMind, mindType, mindPlan } from './mind-core.js?v=9';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
@@ -62,8 +62,8 @@ export function openMind({ show, cards }) {
     function intro() {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">서울숲에서<br>잠깐 놀아 볼까요?</h2>
-        <p class="mg-sub">돗자리 무늬 만들기, 자리 잡기 같은 <b>짧은 놀이 6개</b>예요. 정답은 없어요, 마음 가는 대로 하면 돼요. 놀이가 끝나면 지금 마음에 맞는 서울숲 길을 짜 드려요.</p>
-        <div class="mg-strip">${['ill_leaves', 'ill_lawn', 'ill_festival'].map(n => `<div>${img(n)}</div>`).join('')}</div>
+        <p class="mg-sub">돗자리 무늬 만들기, 자리 잡기 같은 <b>짧은 놀이 5개</b>예요. 정답은 없어요, 마음 가는 대로 하면 돼요. 놀이가 끝나면 지금 마음에 맞는 서울숲 길을 짜 드려요.</p>
+        <div class="mg-strip">${['ill_lawn', 'ill_view', 'ill_rest'].map(n => `<div>${img(n)}</div>`).join('')}</div>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 많은 사람에게 보인 경향을 쓴 놀이예요. 한 사람을 진단하는 검사가 아니에요.</p>`;
       bindX(); root.querySelector('[data-go]').onclick = () => ask(0, []);
@@ -102,27 +102,21 @@ export function openMind({ show, cards }) {
         box.className = 'mg-act mg-mat2'; box.innerHTML = `<div class="ph"></div>`;
         const ph = box.querySelector('.ph');
         box.append(slider(q.ends, rnd(), (s, user) => { ph.innerHTML = matSVG(s); if (user) set(1 - 2 * s); }));
-      } else if (q.act === 'tap') {   // 돌에서 눈길 가는 곳 3군데 — 눈·입 자리를 누르면 얼굴을 본 것
-        box.className = 'mg-act mg-rock'; box.innerHTML = `${img(q.one)}<small data-left>3번 남았어요</small>`;
-        const left = box.querySelector('[data-left]'), taps = [];
-        box.onpointerdown = e => {
-          if (taps.length >= 3) return;
-          const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * ROCK.w, y = (e.clientY - r.top) / r.height * ROCK.h;
-          taps.push(ROCK.face.some(([fx, fy, fr]) => Math.hypot(fx - x, fy - y) <= fr));
-          navigator.vibrate?.(10); const dot = document.createElement('i'); dot.className = 'mg-tapdot'; dot.style.left = `${x / ROCK.w * 100}%`; dot.style.top = `${y / ROCK.h * 100}%`; box.append(dot);
-          left.textContent = taps.length < 3 ? `${3 - taps.length}번 남았어요` : '좋아요!';
-          if (taps.length === 3) { const hits = taps.filter(Boolean).length; set(hits >= 2 ? 1 : hits === 1 ? .3 : -.8); }
-        };
-      } else if (q.act === 'split') {   // 한 창에 두 풍경 — 선을 끌어 나눔(왼쪽 = a)
-        box.className = 'mg-act mg-split'; box.innerHTML = `${img(q.a.pic)}<span class="r">${img(q.b.pic)}</span><i class="glass"></i><i class="bar"><b>⇆</b></i>`;
+      } else if (q.act === 'window') {   // 미닫이창: 간유리 두 짝 사이로 열린 틈(창밖 왼쪽 = a 숲, 오른쪽 = b 축제)
+        box.className = 'mg-act mg-win'; box.innerHTML = `${img('ill_view')}<i class="pane l"></i><i class="pane r"></i><small class="mg-tip">창을 눌러 열어 보세요</small>`;
         box.insertAdjacentHTML('afterend', '<div class="mg-sill"></div>');
-        const r = box.querySelector('.r'), bar = box.querySelector('.bar');
-        const put = (p, user) => { r.style.clipPath = `inset(0 0 0 ${(p * 100).toFixed(1)}%)`; bar.style.left = `${p * 100}%`; if (user) set(2 * p - 1); };
-        put(.5, false);
-        let drag = false; const at = e => { const b = box.getBoundingClientRect(); return clamp((e.clientX - b.left) / b.width, .04, .96); };
-        box.onpointerdown = e => { e.preventDefault(); drag = true; box.setPointerCapture(e.pointerId); put(at(e), true); };
-        box.onpointermove = e => { if (drag) put(at(e), true); };
-        box.onpointerup = box.onpointercancel = () => { drag = false; };
+        const L = box.querySelector('.pane.l'), Rr = box.querySelector('.pane.r'), tip = box.querySelector('.mg-tip'), OPEN = .42, LO = OPEN / 2 + .02, HI = 1 - OPEN / 2 - .02;
+        let c = .5, w = 0, drag = false, x0 = 0, c0 = 0;
+        const draw = () => { L.style.width = `${(c - w / 2) * 100}%`; Rr.style.left = `${(c + w / 2) * 100}%`; };
+        draw();
+        const fx = e => { const r = box.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+        box.onpointerdown = e => {
+          e.preventDefault(); box.setPointerCapture(e.pointerId); drag = true; x0 = fx(e);
+          if (!w) { tip.hidden = true; c = clamp(x0, LO, HI); draw(); requestAnimationFrame(() => { w = OPEN; draw(); }); set((.5 - c) / (.5 - LO)); }
+          c0 = c; box.classList.add('drag');
+        };
+        box.onpointermove = e => { if (!drag || !w) return; c = clamp(c0 + fx(e) - x0, LO, HI); draw(); set((.5 - c) / (.5 - LO)); };
+        box.onpointerup = box.onpointercancel = () => { drag = false; box.classList.remove('drag'); };
       } else if (q.act === 'seat') {   // 잔디밭에 '나' 놓기 — 가장 가까운 돗자리 가장자리까지 거리(m)
         box.className = 'mg-act mg-lawn2'; box.innerHTML = `${img('ill_lawn')}<i class="mg-me" hidden>${ME_SVG}<b>나</b></i><small class="mg-tip">잔디밭을 눌러 ‘나’를 놓고, 끌어서 옮겨요</small>`;
         const me = box.querySelector('.mg-me'), tip = box.querySelector('.mg-tip');
@@ -150,7 +144,7 @@ export function openMind({ show, cards }) {
     }
 
     function analyze(answers) {
-      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>놀이 6판에서 만든 무늬·자리·색을 함께 봐요</small></div>`;
+      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>놀이 5판에서 만든 무늬·창·자리·색을 함께 봐요</small></div>`;
       bindX();
       setTimeout(() => result(answers, scoreMind(answers)), 1000);
     }
