@@ -1317,3 +1317,21 @@ div.tr-status-line{cursor:default}
 .mg-tip{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
 .mg-flag svg{display:block;width:100%;max-width:340px;margin:0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
 
+
+/* 마음 놀이 마감 */
+.mg-act{animation:mgIn .45s var(--ease) both}
+.mg-mat2{padding:14px 6px 6px;border-radius:var(--r-md,16px);background:radial-gradient(ellipse at 50% 40%,#9cc483,#7fae66 70%,#6a9a55);box-shadow:inset 0 0 40px rgba(0,0,0,.25)}
+.mg-mat2 .ph{aspect-ratio:448/328;border:0;box-shadow:none;transform:rotate(-2.5deg);border-radius:0;overflow:visible;background:none}
+.mg-mat2 .ph svg{display:block;width:100%;height:auto}
+.mg-mat2 .mg-slider{margin:12px 6px 4px}
+.mg-mat2 .mg-slider span{color:#1d3d22;font-weight:700}
+.mg-split{border:12px solid #9b6b45;border-radius:12px 12px 4px 4px;box-shadow:inset 0 0 0 2px #6d4528,0 6px 18px rgba(0,0,0,.35)}
+.mg-split .glass{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.18) 0 18%,transparent 18% 30%,rgba(255,255,255,.08) 30% 34%,transparent 34%);pointer-events:none}
+.mg-split .bar{width:12px;margin-left:-6px;background:linear-gradient(90deg,#7d5233,#a8764e 50%,#7d5233)}
+.mg-split .bar b{background:#f6efe2;color:#6d4528}
+.mg-sill{height:16px;margin:-10px -6px 12px;border-radius:4px;background:linear-gradient(#b07f55,#8a5f3c);box-shadow:0 6px 12px rgba(0,0,0,.35)}
+.mg-me{width:48px;height:auto;margin:-20px 0 0 -24px;border:0;background:none;box-shadow:none;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.mg-me svg{display:block;width:48px}
+.mg-me b{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#06281a;background:#fff;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.mg-walker{margin:-50px 0 0 -14px;font-size:0}
+.mg-walker svg{display:block;width:28px;height:52px}
