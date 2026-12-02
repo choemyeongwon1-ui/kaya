@@ -1249,7 +1249,7 @@ function tasteCta() {
   ['ill_lawn.svg?v=8', 'win_view.jpg?v=6', 'ill_rest.svg?v=2'].forEach((n, k) => { pics.children[k].style.backgroundImage = `url("./data/mind/${n}")`; });
   return h('button', { type: 'button', class: 'tr-taste-cta tr-mind-cta', onclick: openTaste },
     pics,
-    h('span', { class: 'tr-taste-txt' }, h('em', null, '마음 놀이 · 그림 놀이 4판'), h('b', null, st.taste ? `${st.taste.name} · 다시 하기` : '지금 내 마음으로 코스 찾기'), h('small', null, '마음을 읽으면 누구랑·얼마나로 이어져요')),
+    h('span', { class: 'tr-taste-txt' }, h('em', null, '숲고리즘'), h('b', null, '취향을 따라 숲길이 열립니다.')),
     h('span', { class: 'tr-taste-go', 'aria-hidden': 'true' }, '→'));
 }
 function tasteChip() {
