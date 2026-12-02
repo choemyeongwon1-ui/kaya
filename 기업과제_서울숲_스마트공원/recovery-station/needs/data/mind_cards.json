@@ -88,6 +88,78 @@
    "license": "CC BY 2.0",
    "page": "https://www.flickr.com/photos/150012178@N06/50068320643",
    "via": "Openverse · flickr"
+  },
+  "psd_warm": {
+   "src": "./data/mind/psd_warm.jpg",
+   "title": "Seoul Forest 서울숲.jpg",
+   "creator": "Christian140",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Seoul_Forest_%EC%84%9C%EC%9A%B8%EC%88%B2.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_serene": {
+   "src": "./data/mind/psd_serene.jpg",
+   "title": "Seoul Forest boardwalk with tables.jpg",
+   "creator": "CartoonChess",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Seoul_Forest_boardwalk_with_tables.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_nature": {
+   "src": "./data/mind/psd_nature.jpg",
+   "title": "Seoulforest lake01.jpg",
+   "creator": "Enigma7seven",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Seoulforest_lake01.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_species": {
+   "src": "./data/mind/psd_species.jpg",
+   "title": "Sika Deer - Seoul Forest (3).jpg",
+   "creator": "Drcbrothephotographer",
+   "license": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:Sika_Deer_-_Seoul_Forest_(3).jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_refuge": {
+   "src": "./data/mind/psd_refuge.jpg",
+   "title": "Seoulforest 001.jpg",
+   "creator": "Enigma7seven",
+   "license": "CC BY-SA 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Seoulforest_001.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_culture": {
+   "src": "./data/mind/psd_culture.jpg",
+   "title": "Seoul Forest in May 2022 (1).jpg",
+   "creator": "CHO woohyuck",
+   "license": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Seoul_Forest_in_May_2022_(1).jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_space": {
+   "src": "./data/mind/psd_space.jpg",
+   "title": "Long Meadow Panorama from North Prospect Park.jpg",
+   "creator": "Garry R. Osgood",
+   "license": "CC BY 2.5",
+   "page": "https://commons.wikimedia.org/wiki/File:Long_Meadow_Panorama_from_North_Prospect_Park.jpg",
+   "via": "Wikimedia Commons"
+  },
+  "psd_prospect": {
+   "src": "./data/mind/psd_prospect.jpg",
+   "title": "A viewpoint, near railroad tracks, overlooking Wheeler Lake in Decatur, Alabama (78ac9754-fb11-4827-91e2-6e18c6ec329b).JPG",
+   "creator": "BMacZeroBot",
+   "license": "Public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:A_viewpoint,_near_railroad_tracks,_overlooking_Wheeler_Lake_in_Decatur,_Alabama_(78ac9754-fb11-4827-91e2-6e18c6ec329b).JPG",
+   "via": "Wikimedia Commons"
+  },
+  "psd_social": {
+   "src": "./data/mind/psd_social.jpg",
+   "title": "pizza farm, a to z produce, stockholm, wisconsin",
+   "creator": "Stacy Spensley",
+   "license": "CC BY 2.0",
+   "page": "https://www.flickr.com/photos/21001756@N06/5823486860",
+   "via": "Openverse"
   }
  }
 }

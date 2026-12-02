@@ -1278,3 +1278,21 @@ div.tr-status-line{cursor:default}
 .mg-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
 .mg-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .mg-dots i.ok{background:var(--mint)}.mg-dots i.slow{background:#ffad5a}
+/* ① 서울숲 마음 산책 (공원 성격 8가지) */
+.mg-walk{position:relative;aspect-ratio:4/3;border-radius:var(--r-md,16px);overflow:hidden;border:1px solid var(--line);background:#07120c}
+.mg-scene{position:absolute;inset:0;opacity:0;transition:opacity .35s var(--ease)}
+.mg-scene.in{opacity:1}
+.mg-scene.in img{animation:mgDrift 16s linear both}
+@keyframes mgDrift{from{transform:scale(1.02)}to{transform:scale(1.14) translateY(-2%)}}
+.mg-walk-n{position:absolute;left:10px;top:10px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:999px;backdrop-filter:blur(4px)}
+.mg-recall{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+.mg-recall button{position:relative;aspect-ratio:1/1;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;background:none}
+.mg-recall button i{position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--mint);color:#06281a;font-size:12px;font-weight:800;font-style:normal;display:none;place-items:center}
+.mg-recall button.on{border-color:var(--mint);box-shadow:0 0 0 2px rgba(106,245,176,.35)}
+.mg-recall button.on i{display:grid}
+.mg-psd small{display:block;font-size:11px;color:var(--mute);margin:2px 0 8px}
+.mg-psd-row{display:grid;grid-template-columns:88px 1fr 64px;align-items:center;gap:8px;margin:4px 0;font-size:12px;color:var(--ink-2)}
+.mg-psd-row i{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.mg-psd-row i em{display:block;height:100%;background:rgba(106,245,176,.45);border-radius:3px}
+.mg-psd-row.top span{color:var(--ink);font-weight:700}.mg-psd-row.top i em{background:var(--mint)}
+.mg-psd-row small{margin:0;text-align:right;font-variant-numeric:tabular-nums}

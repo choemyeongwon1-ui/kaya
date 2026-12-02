@@ -1,8 +1,8 @@
-// 40초 마음 게임 화면 — 대시보드 오른쪽 패널 안에서 진행(유리 카드·민트). 스타일은 tour-maeum.css의 .mg-*
-// 시작 → ① 반딧불이 톡 → ③ 내 자리 놓기 → ④ 당기기·밀어내기 → ⑥ 편한 밝기 맞추기 → 결과(축 3개·고치기) → 코스로
+// 1분 마음 게임 화면 — 대시보드 오른쪽 패널 안에서 진행(유리 카드·민트). 스타일은 tour-maeum.css의 .mg-*
+// 시작 → ① 서울숲 마음 산책 → ③ 내 자리 놓기 → ④ 당기기·밀어내기 → ⑥ 편한 밝기 맞추기 → 결과(축 3개·고치기) → 코스로
 // 계산은 mind-core.js. openMind({show, cards}) → Promise<{mind, raw} | null>
 //   show(el): 패널에 el을 올리는 함수(tour-maeum.js의 mount) / cards: data/mind_cards.json의 cards(사진·출처)
-import { TASKS, AXIS_INFO, EVID_LABEL, PVT, SEAT, scoreMind, mindType, mindPlan } from './mind-core.js?v=5';
+import { TASKS, AXIS_INFO, EVID_LABEL, PSD, WALK, SEAT, scoreMind, mindType, mindPlan } from './mind-core.js?v=6';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const AX_CLASS = { energy: 'e', people: 'p', light: 'l' };
@@ -25,7 +25,7 @@ export function openMind({ show, cards }) {
   let alive = true, cleanup = () => {};
   return new Promise(resolve => {
     const done = v => { alive = false; cleanup(); resolve(v); };
-    const head = (k, label) => `<div class="mg-head"><span class="mg-tag">🧠 40초 마음 게임</span>${k != null ? `<span class="mg-count"><b>${String(Math.min(k + 1, N)).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}</span>` : ''}
+    const head = (k, label) => `<div class="mg-head"><span class="mg-tag">🧠 1분 마음 게임</span>${k != null ? `<span class="mg-count"><b>${String(Math.min(k + 1, N)).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}</span>` : ''}
       <button type="button" class="tr-back mg-close" data-x>${label ?? '그만하기'}</button></div>`
       + (k == null ? '' : `<div class="mg-bars">${Array.from({ length: N }, (_, i) => `<i class="${i < k ? 'done' : i === k ? 'on' : ''}"></i>`).join('')}</div>`);
     const bindX = () => { root.querySelector('[data-x]').onclick = () => done(null); };
@@ -35,42 +35,60 @@ export function openMind({ show, cards }) {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">묻지 않고,<br>손끝으로 마음을 읽어요</h2>
         <p class="mg-sub">어느 쪽이 좋은지 묻는 대신 <b>짧은 놀이 4개</b>를 해요. 무엇을 재는지는 끝나고 알려 드려요. 읽은 마음으로 서울숲 길을 짜 드려요.</p>
-        <ol class="mg-steps"><li><b>반딧불이 톡</b><span>불 켜지면 바로</span></li><li><b>내 자리 놓기</b><span>잔디밭에 앉기</span></li><li><b>당기기·밀어내기</b><span>사진 10장</span></li><li><b>편한 밝기 맞추기</b><span>슬라이더 하나</span></li></ol>
+        <ol class="mg-steps"><li><b>서울숲 마음 산책</b><span>장면 8곳</span></li><li><b>내 자리 놓기</b><span>잔디밭에 앉기</span></li><li><b>당기기·밀어내기</b><span>사진 10장</span></li><li><b>편한 밝기 맞추기</b><span>슬라이더 하나</span></li></ol>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 쓰는 과제를 놀이로 옮겼어요. 많은 사람의 경향을 쓰는 것이고, 한 사람을 진단하는 검사가 아니에요.</p>`;
-      bindX(); root.querySelector('[data-go]').onclick = firefly;
+      bindX(); root.querySelector('[data-go]').onclick = walk;
     }
 
-    // ① 반딧불이 톡 — PVT: 1.5~4초 무작위로 기다렸다 불이 켜지면 바로 톡. 연습 1번 + 본 8번, 반응 시간(ms)을 그대로 보여 줌
-    function firefly() {
+    // ① 서울숲 마음 산책 — 입구(연습) + 공원 성격 8장면을 섞어서 한 장씩. 머문 시간을 몰래 재고, 끝에 '다시 가고 싶은 곳 2곳'
+    function walk() {
+      const scenes = [{ k: null, pic: 'psd_warm' }, ...shuffle(PSD.map(d => ({ k: d.k, pic: d.pic })))], dwell = {};
       root.innerHTML = head(0) + `
-        <h2 class="tr-q mg-qt">반딧불이 톡</h2>
-        <p class="mg-hint" data-msg>밤 숲에 <b>반딧불이가 켜지면 바로</b> 화면을 톡 누르세요. 언제 켜질지는 몰라요. 먼저 한 번 연습해요.</p>
-        <button type="button" class="mg-ff" data-pad><i class="fly"></i><b class="ms" data-ms></b><span class="cue" data-cue>톡 해서 시작</span></button>
-        <div class="mg-dots" data-dots>${Array.from({ length: PVT.n }, () => '<i></i>').join('')}</div>`;
+        <h2 class="tr-q mg-qt">서울숲 마음 산책</h2>
+        <p class="mg-hint">서울숲을 천천히 걷는다고 상상해 보세요. <b>마음이 가는 곳엔 오래 머물러도</b> 괜찮아요. 충분히 봤으면 다음 길로.</p>
+        <div class="mg-walk"><div class="mg-scene" data-scene></div><span class="mg-walk-n" data-n></span></div>
+        <button type="button" class="tr-cta mg-go" data-next>다음 길로 <span class="tr-cta-arrow">→</span></button>
+        <p class="mg-credit" data-cr></p>`;
       bindX();
-      const pad = root.querySelector('[data-pad]'), ms = root.querySelector('[data-ms]'), cue = root.querySelector('[data-cue]'), msg = root.querySelector('[data-msg]'), dots = root.querySelectorAll('[data-dots] i');
-      const rts = []; let k = -1, state = 'idle', t0 = 0, timer = 0, raf = 0, early = 0;
-      const tick = () => { ms.textContent = Math.round(performance.now() - t0); raf = requestAnimationFrame(tick); };
-      const arm = () => {
-        state = 'wait'; pad.className = 'mg-ff'; ms.textContent = ''; cue.textContent = k < 0 ? '연습 · 기다려요…' : '기다려요…';
-        timer = setTimeout(() => { if (!alive) return; state = 'on'; pad.className = 'mg-ff on'; cue.textContent = ''; t0 = performance.now(); tick(); },
-          PVT.minWait + Math.random() * (PVT.maxWait - PVT.minWait));
+      const box = root.querySelector('[data-scene]'), n = root.querySelector('[data-n]'), nextBtn = root.querySelector('[data-next]'), cr = root.querySelector('[data-cr]');
+      let i = -1, t0 = 0, ready = false;
+      const show = async () => {
+        i++;
+        if (i >= scenes.length) { recall(dwell); return; }
+        ready = false; box.classList.remove('in'); await sleep(220); if (!alive) return;
+        box.innerHTML = img(scenes[i].pic); n.textContent = i ? `${i} / ${PSD.length}` : '입구';
+        cr.innerHTML = `사진 ${credit([scenes[i].pic])}`;
+        const im = box.querySelector('img');
+        if (!im.complete) await new Promise(r => { im.onload = im.onerror = r; });
+        box.classList.add('in');
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        t0 = performance.now(); ready = true;
       };
-      cleanup = () => { clearTimeout(timer); cancelAnimationFrame(raf); };
-      pad.onpointerdown = async e => {
-        e.preventDefault();
-        if (state === 'idle') { arm(); return; }
-        if (state === 'wait') { clearTimeout(timer); early++; state = 'pause'; pad.className = 'mg-ff early'; cue.textContent = '아직이에요! 켜지면 눌러요'; await sleep(900); if (alive) arm(); return; }
-        if (state !== 'on') return;
-        const rt = performance.now() - t0; cancelAnimationFrame(raf); state = 'pause';
-        ms.textContent = Math.round(rt); pad.className = 'mg-ff hit';
-        if (k < 0) msg.innerHTML = `좋아요! 이제 <b>${PVT.n}번</b> 해요. 숫자가 작을수록 빨라요.`;
-        else { rts.push(rt); dots[k].className = rt >= PVT.lapse ? 'slow' : 'ok'; }
-        k++;
-        await sleep(700); if (!alive) return;
-        if (k >= PVT.n) { cleanup(); cleanup = () => {}; raw.rts = rts; raw.early = early; seat(); } else arm();
+      nextBtn.onclick = () => {
+        if (!ready) return; ready = false;
+        const k = scenes[i].k; if (k) dwell[k] = Math.round((performance.now() - t0) / 100) / 10;
+        show();
       };
+      show();
+    }
+    // 산책 끝 — 기억에 남은 곳(다시 가고 싶은 곳) 2곳. 이름 없이 사진만, 순서도 다시 섞음
+    function recall(dwell) {
+      const list = shuffle([...PSD]), picks = [];
+      root.innerHTML = head(0) + `
+        <h2 class="tr-q mg-qt">다시 가고 싶은 곳</h2>
+        <p class="mg-hint">방금 걸은 곳 중에서 <b>지금 다시 가고 싶은 곳 ${WALK.pick}곳</b>을 골라 주세요.</p>
+        <div class="mg-recall">${list.map(d => `<button type="button" data-k="${d.k}">${img(d.pic)}<i>✓</i></button>`).join('')}</div>
+        <button type="button" class="tr-cta mg-go" data-ok disabled>골랐어요 <span class="tr-cta-arrow">→</span></button>`;
+      bindX();
+      const ok = root.querySelector('[data-ok]');
+      root.querySelectorAll('.mg-recall button').forEach(b => b.onclick = () => {
+        const k = b.dataset.k, j = picks.indexOf(k);
+        if (j >= 0) { picks.splice(j, 1); b.classList.remove('on'); }
+        else { if (picks.length >= WALK.pick) { const old = picks.shift(); root.querySelector(`.mg-recall [data-k="${old}"]`).classList.remove('on'); } picks.push(k); b.classList.add('on'); }
+        ok.disabled = picks.length < WALK.pick;
+      });
+      ok.onclick = () => { raw.walk = { dwell, picks: [...picks] }; seat(); };
     }
 
     // ③ 내 자리 놓기 — 돗자리를 끌어 잔디밭에 놓으면 가장 가까운 사람까지 거리(m)
@@ -188,7 +206,7 @@ export function openMind({ show, cards }) {
     }
 
     function analyze() {
-      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>반응 속도, 앉은 거리, 손 반응 속도, 고른 밝기를 함께 봐요</small></div>`;
+      root.innerHTML = head(N) + `<div class="mg-anal"><i></i><b>지금 마음을 읽는 중…</b><small>산책에서 머문 곳, 앉은 거리, 손 반응 속도, 고른 밝기를 함께 봐요</small></div>`;
       bindX();
       setTimeout(() => alive && result(scoreMind(raw)), 1000);
     }
@@ -198,9 +216,9 @@ export function openMind({ show, cards }) {
       const cur = () => { const m = { ...base, fixed: {} };
         for (const k of Object.keys(fix)) if (fix[k] === 'off') { m[k] = base[k] ? -base[k] * .5 : 0; m.fixed[k] = true; }
         return m; };
-      const r = base.raw;
+      const r = base.raw, PSD_L = Object.fromEntries(PSD.map(d => [d.k, d.label]));
       const measured = {
-        energy: `반딧불이에 반응한 속도 <b>${r.rt}ms</b>(가운데 값)${r.lapses ? ` · 한참 늦은 판 <b>${r.lapses}번</b>` : ''} · 느릴수록 지친 상태예요`,
+        energy: `산책에서 <b>${r.top.map(k => PSD_L[k]).join('·')}</b>에 끌렸어요 · 은신처·자연·생물에 끌리고 어울림을 피할수록 쉬고 싶은 마음이에요`,
         people: `가장 가까운 사람과 <b>${r.seatM}m</b> 떨어져 앉았어요${r.aatN >= 4 && r.bias ? ` · 사람 많은 사진을 ${r.bias > 0 ? '당기는' : '밀어내는'} 손이 <b>${Math.abs(r.bias)}ms</b> 더 빨랐어요` : ''}`,
         light: `밝기를 <b>${r.bright}%</b>로 맞췄어요`,
       };
@@ -218,11 +236,14 @@ export function openMind({ show, cards }) {
               <div class="mg-ends"><span>${esc(a.neg)}</span><span>${esc(a.pos)}</span></div>
               <div class="mg-fix"><button type="button" data-fix="${k}" data-v="ok" class="${fix[k] ? '' : 'on'}">맞아요</button><button type="button" data-fix="${k}" data-v="off" class="${fix[k] ? 'on' : ''}">조금 달라요</button></div></div>`;
           }).join('')}
+          <div class="mg-box mg-psd"><b>지금 끌리는 공원 성격</b><small>머문 시간(몰래 쟀어요)과 다시 가고 싶은 곳으로 계산</small>
+            ${[...PSD].sort((a, b) => base.psd[b.k] - base.psd[a.k]).map(d => { const v = base.psd[d.k];
+              return `<div class="mg-psd-row${r.top.includes(d.k) ? ' top' : ''}"><span>${esc(d.label)}</span><i><em style="width:${Math.round((v + 1) * 50)}%"></em></i><small>${r.dwell[d.k] ?? '-'}초${r.picks.includes(d.k) ? ' · ♥' : ''}</small></div>`; }).join('')}</div>
           <div class="mg-box"><b>이 마음으로 이렇게 길을 짜요</b><ul>${mindPlan(m).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
           <details class="mg-box mg-src"><summary>무엇을 쟀는지·근거 보기</summary><ul>
             ${Object.values(TASKS).map(x => `<li><span class="mg-chip ${AX_CLASS[x.axis]}">${AXIS_INFO[x.axis].label}</span> <em>${esc(x.title)}</em> <span class="mg-ev ${EV_CLASS[x.evid]}">${EVID_LABEL[x.evid]}</span><small>${esc(x.src)}</small></li>`).join('')}
-            <li><small>기준값(반응 420ms, 놓침 650ms, 거리 3m, 사진 반응 속도 차 300ms)은 팀이 정한 값이라, 현장 이용자 자료로 다시 맞출 예정이에요.</small></li>
-            <li><small>사진 ${credit(['crowd', 'neon', 'forest', 'bench', 'tree', 'stripe', 'teal'])}</small></li></ul></details>
+            <li><small>기준값(회복 지수 ±1.2, 거리 3m, 사진 반응 속도 차 300ms)과 공원 성격 → 장면 연결은 팀이 정한 값이라, 현장 이용자 자료로 다시 맞출 예정이에요.</small></li>
+            <li><small>사진 ${credit([...PSD.map(d => d.pic), 'psd_warm', 'crowd', 'neon', 'forest', 'bench', 'tree', 'stripe', 'teal'])}</small></li></ul></details>
           <button type="button" class="tr-cta tr-glow-on mg-go" data-done>이 마음으로 코스 찾기 <span class="tr-cta-arrow">→</span></button>
           <p class="mg-fine">많은 사람의 경향이에요. 한 사람을 진단하는 검사가 아니에요.</p>`;
         root.querySelector('[data-x]').onclick = () => { for (const k in raw) delete raw[k]; intro(); };
