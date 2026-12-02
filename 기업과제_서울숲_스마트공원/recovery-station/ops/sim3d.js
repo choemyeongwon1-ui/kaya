@@ -392,107 +392,186 @@ function inPoly(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < 
 
 // ---------- 모양(나무·사람·그늘막) ----------
 const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-// 잎 아틀라스(512×544, 알파): 위 512px를 네 칸으로 — 0~2 = 활엽 잔가지(가는 가지에 잎맥 있는 달걀꼴 잎이 어긋나게, 사이사이 빈틈), 3 = 침엽 잔가지(바늘잎).
-// 아래 32px 띠 = 줄기·가지용 불투명 흰색(정점 색으로 갈색). 잎 카드는 자기 칸 안쪽만 써서 띠가 잎 사이에 네모로 비치지 않음
-const LA_W = 512, LA_H = 544;
-const leafUV = (q, s, t) => [((q & 1) * 256 + 6 + s * 244) / LA_W, 1 - ((q >> 1) * 256 + 6 + (1 - t) * 244) / LA_H];
-const TRUNK_UV = [.5, 16 / LA_H];
+// 서울숲 수종 상위 7종(그루 수) — 서울특별시 푸른도시국·서울기록원 「시민의 숲을 기록하다, 서울숲」(2020) 서울숲의 식물, needs/data/trees.json과 같은 값.
+// 이 비율대로 섞되 같은 수종끼리 약 40m 덩어리로 무리 지어 심음(70% 무리 수종 + 30% 섞임). hsl = 잎(인스턴스) 기본색, bark = 줄기색, leaf = 잎 아틀라스 칸
+const SPECIES = [
+  { name: '느티나무', n: 815, hsl: [.25, .34, .21], bark: 0x7a6d5f, leaf: [0, 7] },
+  { name: '은행나무', n: 1401, hsl: [.22, .38, .2], bark: 0x7c7468, leaf: [1] },
+  { name: '중국단풍', n: 723, hsl: [.27, .36, .19], bark: 0x786e62, leaf: [2] },
+  { name: '상수리나무', n: 521, hsl: [.23, .33, .18], bark: 0x5f554b, leaf: [3] },
+  { name: '메타세쿼이아', n: 644, hsl: [.26, .42, .22], bark: 0x7d5038, leaf: [4] },
+  { name: '소나무', n: 971, hsl: [.3, .28, .16], bark: 0x5e5248, barkUp: 0x8f5a42, leaf: [5] },
+  { name: '스트로브잣나무', n: 1640, hsl: [.35, .2, .18], bark: 0x55514c, leaf: [6] },
+];
+const SP_CUM = (() => { const t = SPECIES.reduce((a, o) => a + o.n, 0); let s = 0; return SPECIES.map(o => (s += o.n / t)); })();
+const spAt = u => { for (let i = 0; i < SP_CUM.length; i++) if (u < SP_CUM[i]) return i; return SP_CUM.length - 1; };
+const pickSpecies = (x, y, u, w) => spAt(w < .7 ? hash3(Math.floor(x / 40), Math.floor(y / 40), 3) : u);
+// 잎 아틀라스(1024×544, 알파): 위 512px = 256px 칸 8개 — 0 느티(달걀꼴 잎) · 1 은행(부채꼴 잎, 짧은 가지에 모여) · 2 중국단풍(세 갈래 잎, 마주나기) · 3 상수리(길쭉한 잎, 끝에 모여)
+//   · 4 메타세쿼이아(깃털처럼 납작한 짧은 잎) · 5 소나무(긴 바늘잎 다발, 진녹색) · 6 스트로브잣(가늘고 늘어지는 청록 바늘잎) · 7 느티 변형.
+// 아래 32px 띠 = 수종별 나무껍질(128px씩, 회색 무늬 — 정점 색으로 수종 색을 입힘). 잎 카드는 자기 칸 안쪽만 써서 띠가 잎 사이에 비치지 않음
+const LA_W = 1024, LA_H = 544;
+const leafUV = (q, s, t) => [((q & 3) * 256 + 6 + s * 244) / LA_W, 1 - ((q >> 2) * 256 + 6 + (1 - t) * 244) / LA_H];
 let _leaf = null;
 function leafTex() {
   if (_leaf) return _leaf;
   const c = document.createElement('canvas'); c.width = LA_W; c.height = LA_H; const x = c.getContext('2d');
   let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  x.fillStyle = '#fff'; x.fillRect(0, 512, LA_W, 32);
-  const leaf = (px, py, ang, L, W, h, s, l) => {   // 잎자루 쪽(0,0)에서 +x로 뻗는 달걀꼴, 끝이 뾰족·밑동 어둡게·가운데 잎맥
+  const hsl = (h, s, l, a) => `hsla(${h},${s}%,${l}%,${a == null ? 1 : a})`;
+  // 잎 하나: 잎자루 쪽(0,0)에서 +x로. shape: ovate 달걀꼴 · narrow 길쭉 · fan 부채 · tri 세 갈래
+  function leaf(px, py, ang, L, W, h, s, l, shape) {
     x.save(); x.translate(px, py); x.rotate(ang);
-    const g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, `hsl(${h},${s}%,${l - 12}%)`); g.addColorStop(.6, `hsl(${h - 3},${s + 2}%,${l}%)`); g.addColorStop(1, `hsl(${h - 8},${s + 6}%,${l + 9}%)`);
-    x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(L * .2, -W * 1.05, L * .68, -W * .85, L, 0); x.bezierCurveTo(L * .68, W * .85, L * .2, W * 1.05, 0, 0); x.fill();
-    x.strokeStyle = `hsla(${h - 10},${s}%,${l + 22}%,.5)`; x.lineWidth = .9; x.beginPath(); x.moveTo(L * .04, 0); x.lineTo(L * .88, 0); x.stroke();
-    x.restore();
-  };
-  const qbz = (A, C, B, t) => [(1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * C[0] + t * t * B[0], (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * C[1] + t * t * B[1]];
-  const qtan = (A, C, B, t) => Math.atan2(2 * (1 - t) * (C[1] - A[1]) + 2 * t * (B[1] - C[1]), 2 * (1 - t) * (C[0] - A[0]) + 2 * t * (B[0] - C[0]));
-  function spray(ox, oy, conifer) {
-    x.save(); x.beginPath(); x.rect(ox + 3, oy + 3, 250, 250); x.clip();
-    const tw = [], a0 = -Math.PI / 2 + (r() - .5) * .35, A0 = [ox + 128 + (r() - .5) * 24, oy + 254], L0 = conifer ? 235 : 225;
-    const mk = (A, ang, len, w) => { const B = [A[0] + Math.cos(ang) * len, A[1] + Math.sin(ang) * len], bend = (r() - .5) * len * .35, C = [(A[0] + B[0]) / 2 - Math.sin(ang) * bend, (A[1] + B[1]) / 2 + Math.cos(ang) * bend]; tw.push({ A, B, C, len, w }); return tw[tw.length - 1]; };
-    const main = mk(A0, a0, L0, conifer ? 2.6 : 3);
-    const ns = conifer ? 7 : 4 + Math.floor(r() * 2);
-    for (let k = 0; k < ns; k++) { const t = .14 + .7 * (k + r() * .6) / ns, P = qbz(main.A, main.C, main.B, t), ta = qtan(main.A, main.C, main.B, t), sn = k % 2 ? 1 : -1; mk(P, ta + sn * (.55 + r() * .45), (1 - t) * (conifer ? 120 : 150) + 30, conifer ? 1.6 : 1.9); }
-    x.lineCap = 'round';
-    tw.forEach(o => { x.strokeStyle = conifer ? 'hsl(28,30%,34%)' : 'hsl(28,26%,38%)'; x.lineWidth = o.w; x.beginPath(); x.moveTo(o.A[0], o.A[1]); x.quadraticCurveTo(o.C[0], o.C[1], o.B[0], o.B[1]); x.stroke(); });
-    if (conifer) {   // 바늘잎: 가지 양쪽으로 짧은 선을 빽빽이, 끝으로 갈수록 짧게
-      tw.forEach(o => { const n = Math.round(o.len / 3.2); for (let i = 1; i <= n; i++) { const t = i / (n + 1), P = qbz(o.A, o.C, o.B, t), ta = qtan(o.A, o.C, o.B, t), Ln = (16 + r() * 6) * (1 - t * .45);
-        [-1, 1].forEach(sn => { const a = ta + sn * (.75 + r() * .3); x.strokeStyle = `hsl(${128 + r() * 22},${30 + r() * 14}%,${46 + r() * 20}%)`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(P[0], P[1]); x.lineTo(P[0] + Math.cos(a) * Ln, P[1] + Math.sin(a) * Ln); x.stroke(); }); } });
-    } else {   // 잎: 가지를 따라 어긋나기(좌우 번갈아), 끝으로 갈수록 작게 + 끝잎 하나. 뒤쪽 잎을 먼저(어둡게) 그려 겹침 깊이
-      const L = [];
-      tw.forEach(o => { const n = Math.max(3, Math.round(o.len / 19)); for (let i = 1; i <= n; i++) { const t = (i - .3 + r() * .4) / n, P = qbz(o.A, o.C, o.B, Math.min(.97, t)), ta = qtan(o.A, o.C, o.B, t), sn = i % 2 ? 1 : -1, Ln = (24 + r() * 14) * (1 - t * .35);
-        L.push([P[0], P[1], ta + sn * (.7 + r() * .45), Ln, Ln * (.3 + r() * .08), r()]); }
-        const ta = qtan(o.A, o.C, o.B, 1); L.push([o.B[0], o.B[1], ta + (r() - .5) * .3, 22 + r() * 8, 7.5, r()]); });
-      L.sort((p, q) => p[5] - q[5]).forEach(p => leaf(p[0], p[1], p[2], p[3], p[4], 84 + Math.round(r() * 22), 36 + Math.round(r() * 20), 55 + Math.round(p[5] * 16 + r() * 8)));
+    const g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, hsl(h, s, l - 12)); g.addColorStop(.6, hsl(h - 3, s + 2, l)); g.addColorStop(1, hsl(h - 8, s + 6, l + 9)); x.fillStyle = g;
+    if (shape === 'fan') {
+      const Lp = L * .38, R = L * .62; x.strokeStyle = hsl(h, s, l - 8); x.lineWidth = 1.2; x.beginPath(); x.moveTo(0, 0); x.lineTo(Lp, 0); x.stroke();
+      const fg = x.createRadialGradient(Lp, 0, 0, Lp, 0, R); fg.addColorStop(0, hsl(h, s, l - 10)); fg.addColorStop(1, hsl(h - 6, s + 6, l + 8)); x.fillStyle = fg;
+      x.beginPath(); x.moveTo(Lp, 0); x.arc(Lp, 0, R, -.95, -.07); x.lineTo(Lp + R * .72, 0); x.arc(Lp, 0, R, .07, .95); x.closePath(); x.fill();
+      x.strokeStyle = hsl(h - 6, s, l + 14, .35); x.lineWidth = .6; for (let a = -.8; a <= .8; a += .2) { x.beginPath(); x.moveTo(Lp, 0); x.lineTo(Lp + Math.cos(a) * R * .95, Math.sin(a) * R * .95); x.stroke(); }
+    } else if (shape === 'tri') {
+      x.strokeStyle = hsl(h, s, l - 8); x.lineWidth = 1; x.beginPath(); x.moveTo(0, 0); x.lineTo(L * .2, 0); x.stroke();
+      [[0, 1, .26], [-.72, .66, .22], [.72, .66, .22]].forEach(([a, k, w]) => { x.save(); x.translate(L * .2, 0); x.rotate(a); const LL = L * .8 * k; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(LL * .25, -LL * w * 1.4, LL * .7, -LL * w, LL, 0); x.bezierCurveTo(LL * .7, LL * w, LL * .25, LL * w * 1.4, 0, 0); x.fill(); x.restore(); });
+      x.strokeStyle = hsl(h - 10, s, l + 20, .45); x.lineWidth = .7; [0, -.72, .72].forEach(a => { x.beginPath(); x.moveTo(L * .2, 0); x.lineTo(L * .2 + Math.cos(a) * L * .55, Math.sin(a) * L * .55); x.stroke(); });
+    } else {
+      x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(L * .2, -W * 1.05, L * .68, -W * .85, L, 0); x.bezierCurveTo(L * .68, W * .85, L * .2, W * 1.05, 0, 0); x.fill();
+      x.strokeStyle = hsl(h - 10, s, l + 22, .5); x.lineWidth = .9; x.beginPath(); x.moveTo(L * .04, 0); x.lineTo(L * .88, 0); x.stroke();
+      if (shape === 'narrow') { x.lineWidth = .5; for (let t = .2; t < .85; t += .09) { x.beginPath(); x.moveTo(L * t, 0); x.lineTo(L * (t + .07), -W * .8); x.moveTo(L * t, 0); x.lineTo(L * (t + .07), W * .8); x.stroke(); } }
     }
     x.restore();
   }
-  spray(0, 0, false); spray(256, 0, false); spray(0, 256, false); spray(256, 256, true);
+  // 바늘잎 한 가닥(살짝 휨)
+  const needle = (px, py, a, L, droop, w, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * L * .55, py + Math.sin(a) * L * .55, px + Math.cos(a) * L, py + Math.sin(a) * L + droop); x.stroke(); };
+  const qbz = (A, C, B, t) => [(1 - t) * (1 - t) * A[0] + 2 * (1 - t) * t * C[0] + t * t * B[0], (1 - t) * (1 - t) * A[1] + 2 * (1 - t) * t * C[1] + t * t * B[1]];
+  const qtan = (A, C, B, t) => Math.atan2(2 * (1 - t) * (C[1] - A[1]) + 2 * t * (B[1] - C[1]), 2 * (1 - t) * (C[0] - A[0]) + 2 * t * (B[0] - C[0]));
+  function spray(q, type) {
+    const ox = (q & 3) * 256, oy = (q >> 2) * 256;
+    x.save(); x.beginPath(); x.rect(ox + 3, oy + 3, 250, 250); x.clip(); x.lineCap = 'round';
+    const tw = [], mk = (A, ang, len, w) => { const B = [A[0] + Math.cos(ang) * len, A[1] + Math.sin(ang) * len], bd = (r() - .5) * len * .35, C = [(A[0] + B[0]) / 2 - Math.sin(ang) * bd, (A[1] + B[1]) / 2 + Math.cos(ang) * bd]; const o = { A, B, C, len, w }; tw.push(o); return o; };
+    const pine = type === 'pine' || type === 'soft', feather = type === 'feather';
+    const main = mk([ox + 128 + (r() - .5) * 24, oy + 254], -Math.PI / 2 + (r() - .5) * .35, pine ? 150 : 228, feather ? 2 : 3);
+    const ns = feather ? 14 : pine ? 4 : type === 'narrow' ? 3 : 4 + Math.floor(r() * 2);
+    for (let k = 0; k < ns; k++) {
+      const t = feather ? .08 + .86 * (k >> 1) / (ns / 2) : .14 + .7 * (k + r() * .6) / ns, P = qbz(main.A, main.C, main.B, t), ta = qtan(main.A, main.C, main.B, t), sn = k % 2 ? 1 : -1;
+      mk(P, ta + sn * (feather ? 1.05 + r() * .15 : .55 + r() * .45), feather ? (1 - t) * 70 + 36 : (1 - t) * (pine ? 90 : 150) + 30, feather ? 1.2 : 1.9);
+    }
+    tw.forEach(o => { x.strokeStyle = pine ? 'hsl(25,32%,32%)' : feather ? 'hsl(80,25%,40%)' : 'hsl(28,26%,38%)'; x.lineWidth = o.w; x.beginPath(); x.moveTo(o.A[0], o.A[1]); x.quadraticCurveTo(o.C[0], o.C[1], o.B[0], o.B[1]); x.stroke(); });
+    if (feather) {   // 메타세쿼이아: 잔가지 양쪽으로 납작하고 짧은 잎이 마주나기(깃털)
+      tw.slice(1).forEach(o => { const n = Math.round(o.len / 4.2); for (let i = 1; i <= n; i++) { const t = i / (n + 1), P = qbz(o.A, o.C, o.B, t), ta = qtan(o.A, o.C, o.B, t), Ln = (11 + r() * 3) * (1 - t * .4);
+        [-1, 1].forEach(sn => leaf(P[0], P[1], ta + sn * 1.25, Ln, 1.7, 96 + r() * 14, 40 + r() * 10, 54 + r() * 14, 'ovate')); } });
+    } else if (pine) {   // 소나무 = 굵고 긴 진녹 바늘잎 다발이 위로 · 스트로브잣 = 가늘고 긴 청록 바늘잎이 늘어짐
+      const soft = type === 'soft';
+      tw.forEach(o => { const n = soft ? 9 : 6; for (let i = 0; i < n; i++) { const t = .35 + .65 * i / (n - 1), P = qbz(o.A, o.C, o.B, t), ta = qtan(o.A, o.C, o.B, t), m = soft ? 26 : 30;
+        for (let j = 0; j < m; j++) { const a = ta + (r() - .5) * (soft ? 2.6 : 2.0), L = (soft ? 44 : 38) + r() * 18;
+          needle(P[0], P[1], a, L, soft ? 10 + r() * 14 : -2 - r() * 4, soft ? .9 : 1.5, soft ? hsl(132 + r() * 20, 16 + r() * 12, 56 + r() * 16) : hsl(112 + r() * 20, 30 + r() * 14, 40 + r() * 16)); } } });
+    } else {
+      const shape = type === 'fan' ? 'fan' : type === 'tri' ? 'tri' : type === 'narrow' ? 'narrow' : 'ovate', L = [];
+      tw.forEach(o => {
+        if (type === 'fan') { const n = Math.max(2, Math.round(o.len / 28)); for (let i = 1; i <= n; i++) { const t = (i - .4 + r() * .3) / n, P = qbz(o.A, o.C, o.B, Math.min(.97, t)), ta = qtan(o.A, o.C, o.B, t), m = 3 + Math.floor(r() * 3);
+          for (let j = 0; j < m; j++) L.push([P[0], P[1], ta + (j / (m - 1) - .5) * 2.4 + (r() - .5) * .3, 30 + r() * 12, 0, r()]); } return; }   // 은행: 짧은 가지 끝에 부채잎 3~5장이 둥글게
+        const n = Math.max(3, Math.round(o.len / (type === 'narrow' ? 15 : type === 'tri' ? 24 : 19)));
+        for (let i = 1; i <= n; i++) { const t = type === 'narrow' ? Math.pow((i - .3 + r() * .4) / n, .6) : (i - .3 + r() * .4) / n, P = qbz(o.A, o.C, o.B, Math.min(.97, t)), ta = qtan(o.A, o.C, o.B, t);
+          const Ln = type === 'narrow' ? (44 + r() * 16) * (1 - t * .2) : type === 'tri' ? 28 + r() * 10 : (24 + r() * 14) * (1 - t * .35), W = Ln * (type === 'narrow' ? .2 : .3 + r() * .08);
+          if (type === 'tri') [-1, 1].forEach(sn => L.push([P[0], P[1], ta + sn * (1 + r() * .3), Ln, W, r()]));   // 마주나기
+          else L.push([P[0], P[1], ta + (i % 2 ? 1 : -1) * (.7 + r() * .45), Ln, W, r()]); }
+        const ta = qtan(o.A, o.C, o.B, 1); L.push([o.B[0], o.B[1], ta + (r() - .5) * .3, type === 'narrow' ? 50 : 26, type === 'narrow' ? 10 : 8, r()]);
+      });
+      const H = type === 'fan' ? [76, 90, 38, 50, 50] : type === 'tri' ? [94, 110, 34, 48, 48] : type === 'narrow' ? [80, 96, 34, 46, 47] : [84, 106, 36, 56, 55];
+      L.sort((p, q2) => p[5] - q2[5]).forEach(p => leaf(p[0], p[1], p[2], p[3], p[4], H[0] + Math.round(r() * (H[1] - H[0])), H[2] + Math.round(r() * (H[3] - H[2])), H[4] + Math.round(p[5] * 16 + r() * 8), shape));
+    }
+    x.restore();
+  }
+  ['ovate', 'fan', 'tri', 'narrow', 'feather', 'pine', 'soft', 'ovate'].forEach((t, q) => spray(q, t));
+  // 나무껍질 띠(수종별 128px): 밝은 바탕에 세로 골·조각 — 느티(매끈·얼룩) · 은행(잔 골) · 단풍(비늘 조각) · 상수리(깊은 골) · 메타(섬유 줄) · 소나무(거북등 조각) · 잣(매끈)
+  x.fillStyle = '#fff'; x.fillRect(0, 512, LA_W, 32);
+  const barkKind = [['blot', 6, .14], ['fine', 22, .2], ['flake', 12, .22], ['deep', 9, .42], ['fiber', 30, .26], ['plate', 7, .36], ['fine', 10, .12], ['blot', 6, .14]];
+  barkKind.forEach(([k, n, a], s) => {
+    const X = s * 128; x.save(); x.beginPath(); x.rect(X, 512, 128, 32); x.clip();
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(0,0,0,${(r() * .06).toFixed(3)})`; x.fillRect(X + r() * 128, 512, 2 + r() * 10, 32); }
+    if (k === 'blot' || k === 'flake' || k === 'plate') for (let i = 0; i < n * 4; i++) { x.fillStyle = r() < .5 ? `rgba(0,0,0,${(a * r()).toFixed(3)})` : `rgba(255,255,255,${(.5 * r()).toFixed(3)})`; x.beginPath(); x.ellipse(X + r() * 128, 512 + r() * 32, 3 + r() * (k === 'plate' ? 9 : 6), 2 + r() * (k === 'plate' ? 7 : 4), 0, 0, 6.2832); x.fill(); }
+    if (k === 'plate') { x.strokeStyle = `rgba(0,0,0,${a})`; x.lineWidth = 1.6; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(X + r() * 128, 512); x.lineTo(X + r() * 128, 544); x.stroke(); } }
+    if (k === 'fine' || k === 'deep' || k === 'fiber') for (let i = 0; i < n; i++) { const xx = X + r() * 128; x.strokeStyle = `rgba(0,0,0,${(a * (.5 + r() * .5)).toFixed(3)})`; x.lineWidth = k === 'deep' ? 2.5 + r() * 2.5 : k === 'fiber' ? .8 + r() : 1 + r(); x.beginPath(); x.moveTo(xx, 512); x.bezierCurveTo(xx + (r() - .5) * 8, 522, xx + (r() - .5) * 8, 534, xx + (r() - .5) * 6, 544); x.stroke(); }
+    x.restore();
+  });
   _leaf = new THREE.CanvasTexture(c); _leaf.colorSpace = THREE.SRGBColorSpace; _leaf.anisotropy = 8; return _leaf;
 }
-// 나무 = 가지 뼈대를 먼저 키우고(줄기 → 큰 가지 → 잔가지), 잔가지 끝마다 잎 카드 다발을 붙임 → 덩어리 공 대신 군데군데 빈틈·가지가 보이는 수관.
-// 종류 0 = 느티나무형(줄기 위에서 큰 가지 5개가 꽃병처럼 퍼짐, 넓은 우산꼴), 1 = 곧은 줄기 가로수형(가운데 줄기에 가지가 층층이, 길쭉한 타원), 2 = 메타세쿼이아형 침엽수(층층 가지, 원뿔).
-// 정점 색: 위·바깥은 밝고 살짝 노랗게(햇빛), 안·아래는 어둡게(자기 그늘). 카드 법선 = 수관 중심에서 바깥(부드러운 음영). 줄기는 곱해도 갈색이 되게(인스턴스 색 나눔)
+// 나무 = 가지 뼈대를 먼저 키우고(줄기 → 큰 가지 → 잔가지), 잔가지 끝마다 잎 카드 다발 → 군데군데 빈틈·가지가 보이는 수관. 수종마다 수형(樹形)이 다름:
+// 0 느티나무 = 줄기 위에서 큰 가지 5개가 꽃병처럼 퍼진 넓은 우산꼴 · 1 은행나무 = 곧은 줄기에 가지가 비스듬히 위로, 좁은 원뿔~타원 · 2 중국단풍 = 낮게 갈라진 둥글고 빽빽한 수관
+// 3 상수리나무 = 굵은 가지가 제멋대로 퍼진 넓고 불규칙한 수관 · 4 메타세쿼이아 = 곧고 높은 원뿔 · 5 소나무 = 휘고 기운 붉은 줄기 위에 납작한 솔잎 덩어리 · 6 스트로브잣나무 = 층층 수평 가지의 넓은 원뿔
+// 정점 색: 위·바깥은 밝고 살짝 노랗게(햇빛), 안·아래는 어둡게(자기 그늘). 줄기 색 = 수종 껍질색 ÷ 잎 기본색(인스턴스 색과 곱해져 껍질색이 됨)
 function treeGeo(kind, hi) {
-  const pos = [], nor = [], col = [], uv = [], g0 = new THREE.Color().setHSL(.27, .42, .33), br = new THREE.Color(0x6e5f50), tc = [br.r / g0.r, br.g / g0.g, br.b / g0.b];
+  const sp = SPECIES[kind] || SPECIES[0], base = new THREE.Color().setHSL(sp.hsl[0], sp.hsl[1], sp.hsl[2]), bk = new THREE.Color(sp.bark), bu = new THREE.Color(sp.barkUp != null ? sp.barkUp : sp.bark);
+  const pos = [], nor = [], col = [], uv = [];
   let sd = 31 + kind * 7 + (hi ? 3 : 0); const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const UP = new THREE.Vector3(0, 1, 0);
-  const putG = g => { const P = g.attributes.position.array, N = g.attributes.normal.array; for (let k = 0; k < P.length; k++) { pos.push(P[k]); nor.push(N[k]); } for (let k = 0; k < P.length / 3; k++) { col.push(tc[0], tc[1], tc[2]); uv.push(TRUNK_UV[0], TRUNK_UV[1]); } g.dispose(); };
-  const limb = (a, b, r0, r1) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < .05) return; const g = new THREE.CylinderGeometry(r1, r0, L * 1.04, hi ? (r0 > .12 ? 7 : 5) : 4, 1, true).toNonIndexed(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, 1, 1))); putG(g); };
-  // 방향 d를 무작위 수직축으로 ang만큼 기울이고 위로 up만큼 당김
+  const UP = new THREE.Vector3(0, 1, 0), BC = new THREE.Color();
+  const putG = g => { const P = g.attributes.position.array, N = g.attributes.normal.array, W = g.attributes.uv.array;
+    for (let k = 0; k < P.length; k++) { pos.push(P[k]); nor.push(N[k]); }
+    for (let k = 0; k < P.length / 3; k++) { BC.copy(bk).lerp(bu, clamp01((P[k * 3 + 1] - 3) / 2.5)); col.push(BC.r / base.r, BC.g / base.g, BC.b / base.b); uv.push((kind * 128 + 4 + W[k * 2] * 120) / LA_W, 1 - (514 + (1 - W[k * 2 + 1]) * 28) / LA_H); }
+    g.dispose(); };
+  const limb = (a, b, r0, r1) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(); if (L < .05) return; const g = new THREE.CylinderGeometry(r1, r0, L * 1.04, hi ? (r0 > .12 ? 8 : 5) : 4, 1, true).toNonIndexed(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, 1, 1))); putG(g); };
   const bend = (d, ang, up) => { const D = new THREE.Vector3(...d), T = new THREE.Vector3(r() - .5, r() - .5, r() - .5).cross(D).normalize(); if (T.lengthSq() < .1) T.set(1, 0, 0); D.applyAxisAngle(T, ang); D.y += up; D.normalize(); return [D.x, D.y, D.z]; };
   const add3 = (p, d, s) => [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s];
-  const tips = [];   // [위치, 방향, 다발 크기]
-  // 가지 하나: p에서 d로 len, 끝에서 n갈래로 갈라짐. depth가 max면 잎 다발
-  function grow(p, d, len, rad, depth, max, spread, up) {
+  const tips = [];
+  function grow(p, d, len, rad, depth, max, spread, up, nb) {
     const q = add3(p, d, len); if (hi || depth <= 1) limb(p, q, rad, rad * .66);
     if (depth >= max) { tips.push([q, d, 1]); return; }
-    if (depth === max - 1 && r() < .55) tips.push([add3(p, d, len * .55), d, .8]);   // 가지 중간에도 다발(속이 너무 비지 않게)
-    const n = 2 + (r() < .45 ? 1 : 0);
-    for (let k = 0; k < n; k++) grow(q, bend(d, spread * (.6 + r() * .6), up), len * (.64 + r() * .14), rad * .66, depth + 1, max, spread, up);
+    if (depth === max - 1 && r() < .55) tips.push([add3(p, d, len * .55), d, .8]);
+    const n = (nb || 2) + (r() < .45 ? 1 : 0);
+    for (let k = 0; k < n; k++) grow(q, bend(d, spread * (.6 + r() * .6), up), len * (.64 + r() * .14), rad * .66, depth + 1, max, spread, up, nb);
   }
-  const cards = [];   // [x,y,z, nx,ny,nz, 크기, 칸]
+  const cards = [];
   const U = new THREE.Vector3(), V = new THREE.Vector3(), Nn = new THREE.Vector3(), T = new THREE.Vector3();
   const card = (px, py, pz, nx, ny, nz, sz, c, q, nw = .55) => {
     Nn.set(nx, ny, nz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize();
     const tilt = new THREE.Vector3().copy(Nn).multiplyScalar(nw).add(T).normalize(); U.set(r() - .5, r() * .6 + .2, r() - .5).cross(tilt).normalize(); if (U.lengthSq() < .1) U.set(1, 0, 0); V.crossVectors(tilt, U).normalize();
-    if (V.y < 0) { V.negate(); U.negate(); }   // 잔가지 끝(텍스처 위쪽)이 대체로 위·바깥을 보게
+    if (V.y < 0) { V.negate(); U.negate(); }
     const h = sz / 2, Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, s, t]) => [px + (U.x * a + V.x * b) * h, py + (U.y * a + V.y * b) * h, pz + (U.z * a + V.z * b) * h, ...leafUV(q, s, t)]);
     [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(k => { const v = Q[k]; pos.push(v[0], v[1], v[2]); nor.push(Nn.x, Nn.y, Nn.z); col.push(c[0], c[1], c[2]); uv.push(v[3], v[4]); }));
   };
-  if (kind === 0) {   // 느티나무형
+  const lq = () => sp.leaf[Math.floor(r() * sp.leaf.length)];
+  // 침엽수 가지를 따라 잎 카드
+  const along = (o, d, L, f, szHi, nw) => { const m = hi ? Math.max(1, Math.round(L / .7)) : 1; for (let j = 0; j < m; j++) { const t = hi ? (j + .6) / m : .6, p = add3(o, d, L * t), c = (.5 + .32 * f + .22 * t) * (.92 + r() * .14); cards.push([p[0], p[1] + .05, p[2], d[0] * .6, .8, d[2] * .6, hi ? szHi + L * .2 : L * 1.2 + .6, [c * .97, c, c * .98], lq(), hi ? nw : 1.1]); } };
+  let cl = { m: 6.5, cr: .85, flat: .8, up: .5 };   // 잎 다발 모양(활엽·소나무)
+  if (kind === 0) {   // 느티나무
     const H0 = 2.5 + r() * .3; limb([0, 0, 0], [0, H0 + .3, 0], .34, .24);
-    const n = 5; for (let k = 0; k < n; k++) { const a = k / n * 6.2832 + r() * .5, th = .5 + r() * .25; grow([0, H0 - .2 + r() * .4, 0], [Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)], 2.3 + r() * .5, .17, 1, 3, .5, .12); }
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + r() * .5, th = .5 + r() * .25; grow([0, H0 - .2 + r() * .4, 0], [Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)], 2.3 + r() * .5, .17, 1, 3, .5, .12); }
+  } else if (kind === 1) {   // 은행나무
+    const top = 11.5; limb([0, 0, 0], [0, top, 0], .3, .07);
+    for (let y = 2.6; y < top - .5; y += .7 + r() * .35) { const a = r() * 6.2832, f = (y - 2.6) / (top - 2.6), th = .55 + r() * .25, L = 2.5 * Math.pow(1 - f, .7) + .6; grow([0, y, 0], [Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)], L * .6, .1 * (1 - f * .5), 2, 3, .35, .3); }
+    tips.push([[0, top + .2, 0], [0, 1, 0], 1.1]); tips.push([[0, top - .7, 0], [0, 1, 0], 1]); cl = { m: 5.2, cr: .8, flat: .9, up: .5 };
+  } else if (kind === 2) {   // 중국단풍
+    const H0 = 1.8 + r() * .3; limb([0, 0, 0], [0, H0 + .2, 0], .26, .19);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * 6.2832 + r() * .6, th = .45 + r() * .25; grow([0, H0, 0], [Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)], 1.8 + r() * .4, .13, 1, 3, .6, .15, 3); }
+    cl = { m: 6.5, cr: .8, flat: .85, up: .5 };
+  } else if (kind === 3) {   // 상수리나무
+    const H0 = 3 + r() * .5; limb([0, 0, 0], [0, H0 + .3, 0], .4, .28);
+    const n = 3 + (r() < .5 ? 1 : 0); for (let k = 0; k < n; k++) { const a = k / n * 6.2832 + r() * 1.1, th = .45 + r() * .5; grow([0, H0 - .3 + r() * .6, 0], [Math.cos(a) * Math.sin(th), Math.cos(th), Math.sin(a) * Math.sin(th)], 2.8 + r() * .8, .2, 1, 3, .65, .05); }
+    cl = { m: 7, cr: .95, flat: .75, up: .5 };
+  } else if (kind === 4) {   // 메타세쿼이아
+    const top = 14; limb([0, 0, 0], [0, top, 0], .38, .05);
+    for (let y = 1.8; y < top - .2; y += .45 + r() * .12) { const f = (y - 1.8) / (top - 1.8), R = 3 * (1 - f) + .3, n = 3 + (r() < .4 ? 1 : 0), a0 = r() * 6.2832;
+      for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.2832 + r() * .4, d = [Math.cos(a), .05 + f * .3, Math.sin(a)], L = R * (.8 + r() * .3); if (hi) limb([0, y, 0], add3([0, y, 0], d, L), .05 * (1 - f) + .02, .012); along([0, y, 0], d, L, f, .95, .55); } }
+  } else if (kind === 5) {   // 소나무: 휘고 기운 줄기, 위쪽에만 가지, 솔잎 덩어리는 납작하게 위를 봄
+    const a = r() * 6.2832, lean = .6 + r() * .9, lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
+    const P = [[0, 0, 0], [lx * .35 + (r() - .5) * .4, 3.2, lz * .35], [lx, 6.2, lz], [lx * 1.25 - (r() - .5) * .5, 8.6, lz * 1.25]];
+    limb(P[0], P[1], .32, .26); limb(P[1], P[2], .26, .19); limb(P[2], P[3], .19, .1);
+    for (let k = 0; k < 7; k++) { const t = k / 6, seg = t < .5 ? 1 : 2, u = t < .5 ? t * 2 : (t - .5) * 2, o = P[seg].map((v, i) => v + (P[seg + 1][i] - v) * u), b = r() * 6.2832, L = 2.6 - t * 1.2 + r() * .5;
+      grow(o, [Math.cos(b) * .9, .3, Math.sin(b) * .9], L * .62, .1, 2, 3, .5, .2); }
+    tips.push([P[3], [0, 1, 0], 1.2]); cl = { m: 5, cr: .9, flat: .4, up: 1.6 };
+  } else {   // 스트로브잣나무
+    const top = 11.5; limb([0, 0, 0], [0, top, 0], .32, .05);
+    for (let y = 2; y < top - .2; y += .7 + r() * .15) { const f = (y - 2) / (top - 2), R = 3.3 * (1 - f) + .4, n = 5, a0 = r() * 6.2832;
+      for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.2832 + r() * .3, d = [Math.cos(a), .04 + f * .15, Math.sin(a)], L = R * (.85 + r() * .25), e = add3([0, y, 0], d, L);
+        if (hi) limb([0, y, 0], e, .06 * (1 - f) + .02, .015); along([0, y, 0], d, L, f, 1.1, .7); } }
+    cards.push([0, top + .3, 0, 0, 1, 0, hi ? 1.4 : 2, [.95, .95, .95], 6, .6]);
   }
-  if (kind === 1) {   // 곧은 줄기 가로수형
-    const top = 9.2; limb([0, 0, 0], [0, top, 0], .28, .07);
-    for (let y = 2.8; y < top - .4; y += .62 + r() * .3) { const a = r() * 6.2832, f = (y - 2.8) / (top - 2.8), L = 1.9 * Math.sin(Math.PI * (.25 + .75 * f)) * (1 - f * .35) + .5; grow([0, y, 0], [Math.cos(a) * .72, .69, Math.sin(a) * .72], L * .62, .09 * (1 - f * .5), 2, 3, .45, .18); }
-    tips.push([[0, top + .2, 0], [0, 1, 0], 1.1]); tips.push([[0, top - .6, 0], [0, 1, 0], 1]);
-  }
-  if (kind === 2) {   // 메타세쿼이아형: 가운데 줄기 + 층마다 가지 3~4개(살짝 처짐), 위로 갈수록 짧게 → 원뿔. 가지를 따라 바늘잎 카드
-    const top = 10.6; limb([0, 0, 0], [0, top, 0], .3, .05);
-    for (let y = 1.7; y < top - .2; y += .42 + r() * .12) { const f = (y - 1.7) / (top - 1.7), R = 2.7 * (1 - f) + .35, n = 3 + (r() < .4 ? 1 : 0), a0 = r() * 6.2832;
-      for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.2832 + r() * .4, d = [Math.cos(a), -.12 + f * .35, Math.sin(a)], L = R * (.8 + r() * .3), e = add3([0, y, 0], d, L);
-        if (hi) limb([0, y, 0], e, .045 * (1 - f) + .02, .012);
-        const m = hi ? Math.max(1, Math.round(L / .75)) : 1;
-        for (let j = 0; j < m; j++) { const t = hi ? (j + .6) / m : .55, p = add3([0, y, 0], d, L * t), c = (.5 + .32 * f + .22 * t) * (.92 + r() * .14); cards.push([p[0], p[1] + .05, p[2], d[0] * .6, .8, d[2] * .6, hi ? .95 + L * .28 : L * 1.25 + .5, [c * .96, c, c * .98], 3, hi ? .55 : 1.1]); } } }
-  } else {
-    // 잎 다발: 다발 중심 둘레에 카드 여러 장(가까움) / 큰 카드 한두 장(멂). 색은 수관 안 높이·바깥 정도로
+  if (tips.length) {   // 잎 다발: 다발 중심 둘레에 카드 여러 장(가까움) / 큰 카드 2~3장(멂). 색은 수관 안 높이·바깥 정도로
     let y0 = Infinity, y1 = -Infinity, R = 0; tips.forEach(([p]) => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); R = Math.max(R, Math.hypot(p[0], p[2])); });
     const cy = (y0 + y1) / 2;
     tips.forEach(([p, d, s]) => {
-      const m = hi ? Math.round(6.5 * s + r() * 2) : 2 + (r() < .4 ? 1 : 0), cr = (hi ? .85 : .7) * s, k = .9 + r() * .2;
+      const m = hi ? Math.round(cl.m * s + r() * 2) : 2 + (r() < .4 ? 1 : 0), cr = (hi ? cl.cr : .7) * s, k = .9 + r() * .2;
       for (let j = 0; j < m; j++) {
         let dx = r() * 2 - 1, dy = r() * 2 - 1, dz = r() * 2 - 1; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
-        const x = p[0] + d[0] * .35 + dx * cr * Math.sqrt(r()), y = p[1] + d[1] * .35 + dy * cr * .8 * Math.sqrt(r()), z = p[2] + d[2] * .35 + dz * cr * Math.sqrt(r());
+        const x = p[0] + d[0] * .35 + dx * cr * Math.sqrt(r()), y = p[1] + d[1] * .35 + dy * cr * cl.flat * Math.sqrt(r()), z = p[2] + d[2] * .35 + dz * cr * Math.sqrt(r());
         const hf = clamp01((y - y0 + .8) / (y1 - y0 + 1.6)), rf = clamp01(Math.hypot(x, z) / (R + .6)), c = (.4 + .42 * hf + .22 * rf) * k + (r() - .5) * .06;
-        const ox = x, oy = (y - cy) * 1.2, oz = z; cards.push([x, y, z, ox + dx * .6, oy + dy * .6 + (hi ? .5 : 1.6), oz + dz * .6, hi ? 1.25 + r() * .6 : 2.5 + r() * .8, [c * (1 + .07 * hf), c, c * (1 - .1 * hf)], Math.floor(r() * 3), hi ? .55 : 1.3]);
+        cards.push([x, y, z, x + dx * .6, (y - cy) * 1.2 + dy * .6 + (hi ? cl.up : Math.max(1.6, cl.up)), z + dz * .6, hi ? 1.25 + r() * .6 : 2.5 + r() * .8, [c * (1 + .07 * hf), c, c * (1 - .1 * hf)], lq(), hi ? (cl.up > 1 ? 1 : .55) : 1.3]);
       }
     });
   }
@@ -510,7 +589,7 @@ function bushGeo(low) {
     const rf = .45 + .55 * Math.sqrt(r()), x = dx * rf, y = cy + dy * ry * rf, z = dz * rf, sz = (low ? .5 : .62) + r() * .35, c = .5 + .4 * clamp01(y / (cy + ry)) + .2 * (rf - .45) + (r() - .5) * .08;
     N.set(dx, dy * .8 + .3, dz).normalize(); T.set(r() - .5, r() - .5, r() - .5).normalize().addScaledVector(N, .5).normalize(); U.crossVectors(T, N).normalize(); V.crossVectors(T, U).normalize(); const h = sz / 2;
     const Q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, b, u, v]) => [x + (U.x * a + V.x * b) * h, Math.max(.02, y + (U.y * a + V.y * b) * h), z + (U.z * a + V.z * b) * h, u, v]);
-    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(q => { const P = Q[q]; pos.push(P[0], P[1], P[2]); nor.push(N.x, N.y, N.z); col.push(c, c, c); const w = leafUV(k % 3, P[3], P[4]); uv.push(w[0], w[1]); }));
+    [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]].forEach(ix => ix.forEach(q => { const P = Q[q]; pos.push(P[0], P[1], P[2]); nor.push(N.x, N.y, N.z); col.push(c, c, c); const w = leafUV([0, 7, 2][k % 3], P[3], P[4]); uv.push(w[0], w[1]); }));
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
@@ -652,10 +731,10 @@ export async function openTwin(o) {
   let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9; (o.rings || []).forEach(r => r.forEach(q => { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); by0 = Math.min(by0, q[1]); by1 = Math.max(by1, q[1]); }));
   if (bx0 > bx1) for (let i = 0; i < N; i++) { bx0 = Math.min(bx0, CX[i]); bx1 = Math.max(bx1, CX[i]); by0 = Math.min(by0, CY[i]); by1 = Math.max(by1, CY[i]); }
 
-  // 나무 목록(바닥 그늘 그림에도 씀): 칸 수관비율 × 400㎡ ÷ 64㎡ 그루, 종류 3가지(둥근 활엽 72% · 길쭉한 활엽 18% · 침엽 10%)
+  // 나무 목록(바닥 그늘 그림에도 씀): 칸 수관비율 × 400㎡ ÷ 64㎡ 그루, 수종 = 서울숲 상위 7종 그루 수 비율(SPECIES), 같은 수종끼리 무리 지어
   const TL = [];
   { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < N; i++) { let n = Math.round(TR[i] * CELL_M2 / CANOPY_M2); if (low) n = Math.round(n / 2); for (let k = 0; k < n; k++) { const u = r(), v = r(), q = Q[i], kd = r(); TL.push([(q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v, (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v, 2.4 + r() * 1.5, r(), r() * 6.28, kd < .72 ? 0 : kd < .9 ? 1 : 2]); } } }
+    for (let i = 0; i < N; i++) { let n = Math.round(TR[i] * CELL_M2 / CANOPY_M2); if (low) n = Math.round(n / 2); for (let k = 0; k < n; k++) { const u = r(), v = r(), q = Q[i], kd = r(), kw = r(), tx = (q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v, ty = (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v; TL.push([tx, ty, 2.4 + r() * 1.5, r(), r() * 6.28, pickSpecies(tx, ty, kd, kw)]); } } }
 
   // ---------- 그늘(햇빛 광선 4×4) ----------
   const SMP = []; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) SMP.push([(a + .5) / 4, (b + .5) / 4]);
@@ -1840,20 +1919,20 @@ export async function openTwin(o) {
     m.castShadow = m.receiveShadow = true; scene.add(m);
   }
 
-  // ---------- 나무: 종류 3 × (가까움·멂) InstancedMesh, 보는 지점 130m 안은 자세한 모양·그림자, 600m 넘으면 절반만 ----------
+  // ---------- 나무: 수종 7 × (가까움·멂) InstancedMesh, 보는 지점 130m 안은 자세한 모양·그림자, 600m 넘으면 절반만 ----------
   let TREES = [];
   const TM = new Float32Array(Math.max(1, TL.length) * 16), TC = new Float32Array(Math.max(1, TL.length) * 3);
   { const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
     TL.forEach((t, k) => { qt.setFromAxisAngle(up, t[4]); { const h = hash3(t[0], t[1], 5); sc.set(t[2] / 3 * (.92 + .16 * h), t[2] / 3 * (.82 + .36 * hash3(t[1], t[0], 9)), t[2] / 3 * (.92 + .16 * (1 - h))); } ps.set(t[0], 0, -t[1]); m4.compose(ps, qt, sc); m4.toArray(TM, k * 16);
-      if (t[5] === 2) c.setHSL(.36 + t[3] * .03, .26, .13 + t[3] * .04); else if (t[5] === 1) c.setHSL(.23 + t[3] * .05, .32, .2 + t[3] * .05); else c.setHSL(.24 + t[3] * .06, .28 + t[3] * .12, .18 + t[3] * .07); c.toArray(TC, k * 3); }); }
-  const TMESH = [0, 1, 2].map(kd => [0, 1].map(hi => {
+      const h = SPECIES[t[5]].hsl; c.setHSL(h[0] + (t[3] - .5) * .04, h[1] + (t[3] - .5) * .1, h[2] + (t[3] - .5) * .05); c.toArray(TC, k * 3); }); }
+  const TMESH = SPECIES.map((_, kd) => [0, 1].map(hi => {
     const cnt = Math.max(1, TL.filter(t => t[5] === kd).length), m = new THREE.InstancedMesh(add(treeGeo(kd, !!hi)), std(0xffffff, { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 }), cnt);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cnt * 3), 3); m.castShadow = !!hi; m.receiveShadow = !!hi; m.frustumCulled = false; m.count = 0; scene.add(m); TREES.push(m); return m;
   }));
   let lodAt = null, lodSig = ''; const lodF = new THREE.Vector3();
   function treeLOD() {
     const p = camera.position, f = controls.target; if (lodAt && lodAt.distanceTo(p) < 40 && lodF.distanceTo(f) < 30) return; lodAt = (lodAt || new THREE.Vector3()).copy(p); lodF.copy(f);
-    const cnt = [[0, 0], [0, 0], [0, 0]];
+    const cnt = SPECIES.map(() => [0, 0]);
     for (let k = 0; k < TL.length; k++) {
       const dx = TM[k * 16 + 12] - p.x, dz = TM[k * 16 + 14] - p.z, d2 = dx * dx + dz * dz + p.y * p.y; if (d2 > 360000 && (k & 1)) continue;
       const kd = TL[k][5], fx = TM[k * 16 + 12] - f.x, fz = TM[k * 16 + 14] - f.z, hi = fx * fx + fz * fz < 16900 ? 1 : 0, m = TMESH[kd][hi], c = cnt[kd][hi]++;
