@@ -259,6 +259,33 @@
    "page": "",
    "via": "team",
    "own": true
+  },
+  "ill_lawn": {
+   "src": "./data/mind/ill_lawn.svg",
+   "title": "lawn",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_rest": {
+   "src": "./data/mind/ill_rest.svg",
+   "title": "rest",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_festival": {
+   "src": "./data/mind/ill_festival.svg",
+   "title": "festival",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
   }
  }
 }
