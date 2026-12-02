@@ -175,3 +175,53 @@ body.sq-lock{overflow:hidden}
   .sq-a{grid-template-columns:1fr}.sq-radar{max-width:230px;margin:0 auto;display:block}
   .sq-h{font-size:21px}.sq-skip{padding:8px 10px}
 }
+
+/* ── 이용자 화면(코스 찾기 tour.css) 톤에 맞춤: 밤의 숲 · 유리판 · 민트 포인트 (2026-12-02) ── */
+.sq-open{background:linear-gradient(135deg,#0d1f17,#08130e);color:#f1f7f3;border:1px solid rgba(106,245,176,.22);border-radius:22px;box-shadow:0 18px 40px -22px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.05)}
+.sq-open .mk{color:#6af5b0;letter-spacing:.14em}
+.sq-open small{color:rgba(241,247,243,.6)}
+.sq-open i{border:0;background:#6af5b0;color:#03140b;font-weight:800;box-shadow:0 6px 18px -6px rgba(106,245,176,.6)}
+.sq-open::after{background:linear-gradient(100deg,transparent 35%,rgba(106,245,176,.08) 50%,transparent 65%)}
+.sq-ov{--bg:#050b08;--paper:rgba(255,255,255,.035);--ink:#f1f7f3;--ink2:rgba(241,247,243,.72);--ink3:rgba(241,247,243,.46);--line:rgba(255,255,255,.08);
+  --forest:#6af5b0;--leaf:#3fbf85;--mist:rgba(106,245,176,.1);--gold:#f5d58a;--goldl:rgba(245,213,138,.07);--mint-ink:#03140b;
+  background:radial-gradient(120% 70% at 20% 0%,#0d2219 0%,#050b08 60%);letter-spacing:-.01em}
+.sq-top{border-bottom-color:var(--line)}
+.sq-brand small{color:var(--forest)}
+.sq-skip,.sq-ic{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);color:var(--ink);backdrop-filter:blur(12px)}
+.sq-skip:hover,.sq-ic:hover{border-color:var(--forest);color:var(--forest)}
+.sq-steps span{border-top-color:rgba(255,255,255,.1)}
+.sq-steps span.on{border-color:var(--forest)}.sq-steps span.on i{color:var(--forest)}
+.sq-steps span.done{border-color:rgba(106,245,176,.4)}
+.sq-body,.sq-map,.sq-map.leaflet-container{background:#07110c;border-color:var(--line);border-radius:22px}
+.sq-tiles{filter:brightness(.62) saturate(1.05) contrast(1.08)}
+.sq-map .leaflet-control-attribution{background:rgba(5,11,8,.55);color:var(--ink3);backdrop-filter:blur(8px);border-radius:8px 0 0 0}
+.sq-map .leaflet-control-attribution a{color:var(--ink2)}
+.sq-map .leaflet-control-zoom a{background:rgba(10,18,14,.8);color:var(--ink);border-color:var(--line)}
+.sq-hud{background:rgba(10,18,14,.72);border-color:var(--line);color:var(--ink2);backdrop-filter:blur(16px);box-shadow:0 8px 20px -10px rgba(0,0,0,.6)}
+.sq-eye{color:var(--forest)}
+.sq-a,.sq-big,.sq-hist,.sq-hist-k,.sq-card{background:rgba(255,255,255,.035);border-color:var(--line);box-shadow:none}
+.sq-card{border-radius:22px}.sq-card:hover{box-shadow:0 18px 40px -24px rgba(0,0,0,.8);border-color:rgba(106,245,176,.25)}
+.sq-radar .ring{stroke:rgba(255,255,255,.1)}.sq-radar .ring.mid{stroke:rgba(255,255,255,.18)}.sq-radar line{stroke:rgba(255,255,255,.08)}
+.sq-radar .p0{stroke:rgba(241,247,243,.4)}.sq-radar .p1{fill:rgba(106,245,176,.16)}
+.sq-legend i{border-top-color:rgba(241,247,243,.4)}
+.sq-obs li,.sq-kw span,.sq-links a{background:rgba(255,255,255,.04);border-color:var(--line)}
+.sq-kw span.hit{background:rgba(106,245,176,.12);border-color:rgba(106,245,176,.35);color:var(--forest)}
+.sq-tabs button{background:rgba(255,255,255,.04);border-color:var(--line)}
+.sq-tabs button.on,.sq-go,.sq-btn{background:var(--forest);border-color:var(--forest);color:var(--mint-ink)}
+.sq-go:hover,.sq-btn:hover{background:#b8ffd9}
+.sq-go.on{background:var(--gold);color:#1a1407}
+.sq-more{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+.sq-ph{background:linear-gradient(135deg,#0f2219,#0a1711)}
+.sq-ph .n{background:rgba(5,11,8,.72);color:var(--forest);backdrop-filter:blur(8px);box-shadow:none;border:1px solid rgba(106,245,176,.3)}
+.sq-th{background:#0f2219}
+.sq-star{background:var(--goldl);border-color:rgba(245,213,138,.3)}
+.sq-info a{text-decoration-color:rgba(106,245,176,.4)}
+.sq-gate b{background:#0d1f17;border-color:rgba(255,255,255,.25);color:var(--ink)}
+.sq-gate.on b{background:var(--gold);border-color:#050b08;color:#1a1407;box-shadow:0 0 0 5px rgba(245,213,138,.22),0 3px 8px rgba(0,0,0,.4)}
+.sq-pin b{color:var(--mint-ink);border-color:#050b08;box-shadow:0 0 0 4px rgba(106,245,176,.18),0 4px 10px rgba(0,0,0,.5)}
+.sq-pin span{background:rgba(10,18,14,.85);color:var(--ink);backdrop-filter:blur(8px);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.sq-pin.goal b{color:#1a1407;box-shadow:0 0 0 6px rgba(245,213,138,.25),0 4px 10px rgba(0,0,0,.5)}
+.sq-start b{background:#050b08}
+.sq-start span{color:var(--mint-ink)}
+.sq-coupon{background:var(--goldl);border-color:rgba(245,213,138,.3)}
+.sq-load i{border-color:rgba(255,255,255,.1);border-top-color:var(--forest)}

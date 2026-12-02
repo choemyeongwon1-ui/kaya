@@ -22,7 +22,7 @@ const WHO = { 혼자: 'alone', 연인: 'couple', 친구: 'friends', 아이와: '
 const AUTO = [[/키즈카페|키즈/, 'kids'], [/전통찻집|차,찻집|티하우스|북카페/, 'quiet'], [/디저트|베이커리|제과/, 'dessert'], [/브런치/, 'brunch'], [/술집|호프|요리주점|바\b|와인/, 'bar'], [/패스트푸드/, 'fast']];
 const AUTO_WORD = { dessert: '디저트', brunch: '브런치', bar: '술 한잔', fast: '빠른 한 끼' };
 const PACE = 75, TOP = 3, MORE = 7;   // 걷는 속도 m/분 · 크게 보여 줄 3곳 + 더 보기 7곳
-const C = { forest: '#1f4a3a', leaf: '#3d7a62', mist: '#cfe0d6', gold: '#b08a4e', line: '#9aa59f' };
+const C = { forest: '#6af5b0', leaf: '#3fbf85', mist: '#1d3a2c', gold: '#f5d58a', line: 'rgba(241,247,243,.55)' };   // 이용자 화면(코스 찾기) 밤의 숲 톤과 같은 색
 let SHOPS = null, PARK = null, STORES = null, NAMED = null, WALK = null, HUBS = null, GATES = null, CHAINS = [], PTAGS = {};
 const KC = {}, PICS = {};
 
@@ -73,7 +73,7 @@ const getJ = (p, set) => fetch(new URL(p, BASE)).then(r => r.ok ? r.json() : nul
 // 그때는 취향 사전값을 중립(0)으로 두고, 영수증에서 고른 '제일 좋았던 곳'·쿠폰·키워드로만 맞춰 감
 if (!(rec?.algo && Date.now() - rec.at < 12 * 3600e3)) rec = { ...(rec ?? {}), algo: { type: '서울숲 산책형', mu0: Array(AXES.length + 1).fill(0), obs: [] } };
 {
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('soop-receipt.css?v=7', BASE).href; document.head.append(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('soop-receipt.css?v=8', BASE).href; document.head.append(css);
   const done = $('.view[data-v="done"]');
   const addBtn = () => {
     if ($('.sq-open')) return;
@@ -263,7 +263,7 @@ async function openAlgo(btn) {
   let focus = parkL.getBounds(), focusOpt = { padding: [20, 20] };
   const fly = (b, o) => { focus = b; focusOpt = o; map.invalidateSize({ pan: false }); map.flyToBounds(b, { ...o, duration: skip ? 0 : o.duration }); };
   new ResizeObserver(() => { map.invalidateSize({ pan: false }); map.fitBounds(focus, { ...focusOpt, animate: false }); }).observe($('.sq-map', ov));
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'sq-tiles', attribution: '© OpenStreetMap 기여자 · 가게 © 카카오 · 상가정보 소상공인시장진흥공단' }).addTo(map);   // 연회색은 CSS(.sq-tiles). CARTO·Esri 회색 바탕은 키 요구·서울 확대 그림 없음으로 못 씀
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, className: 'sq-tiles', attribution: '위성 사진 © Esri, Maxar, Earthstar Geographics · 가게 © 카카오 · 상가정보 소상공인시장진흥공단' }).addTo(map);   // 이용자 화면(코스 찾기)과 같은 어둡게 누른 위성 사진
   parkL.addTo(map);
 
   const lastStop = rec.stops?.[rec.stops.length - 1];
@@ -518,7 +518,7 @@ function shopX(s, denseRank) {
   return [1, ...AXES.map(a => (f[a.k] ?? 0) - .5)];
 }
 // 잘 맞는 정도 색: 옅은 안개 초록 → 깊은 숲 초록(한 가지 색의 밝기 단계)
-function ramp(k) { const a = [207, 224, 214], b = [31, 74, 58]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
+function ramp(k) { const a = [38, 72, 56], b = [106, 245, 176];   // 어두운 숲 → 민트(이용자 화면 톤) return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
 
 function drawRadar(svg, mu0, mu) {
   const n = AXES.length, R = 88, ang = i => -Math.PI / 2 + i * 2 * Math.PI / n;
