@@ -1348,3 +1348,6 @@ div.tr-status-line{cursor:default}
 .mg-win .mg-tip{left:50%;right:auto;bottom:12px;transform:translateX(-50%);color:#2b2b2b;text-shadow:none;font-size:12.5px;background:rgba(255,255,255,.82);padding:4px 12px;border-radius:999px;white-space:nowrap}
 
 .mg-me{width:56px;margin:-34px 0 0 -26px}.mg-me svg{width:56px}.mg-me b{top:-14px}
+
+.mg-win .post{position:absolute;top:0;bottom:0;left:50%;width:12px;margin-left:-6px;background:linear-gradient(90deg,#7d5233,#a8764e 50%,#7d5233);box-shadow:0 0 0 1px #6d4528}
+.mg-win + .mg-sill + .mg-credit{margin:-4px 0 10px}

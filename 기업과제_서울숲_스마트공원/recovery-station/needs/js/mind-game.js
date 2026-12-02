@@ -16,33 +16,35 @@ const rnd = () => .35 + Math.random() * .3;   // 슬라이더 시작 위치(처�
 const ROCK = { w: 600, h: 400, face: [[262, 172, 48], [358, 168, 48], [285, 268, 34], [310, 274, 34], [338, 266, 34]] };   // 눈 2 · 입 선 위 3점(x, y, 반경)
 const LAWN = { w: 400, h: 500, m: 24 / 400, mats: [[75, 75], [200, 70], [95, 190], [215, 180], [70, 305], [190, 295]], mw: 76, mh: 52 };
 const REST = { w: 600, h: 400, shade: 140, view: 515 };
-// 돗자리 무늬 생성기: s(0~1)가 커질수록 줄 수·체크·작은 무늬·색이 늘어남(투명도로 섞지 않고 무늬 자체가 바뀜)
-const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const VIVID = ['#e63946', '#2a9d8f', '#f4a261', '#3a86ff', '#e9c46a', '#9b5de5', '#ef476f'];
-const MOTIFS = (() => { const r = rng(11), out = []; for (let i = 0; i < 70; i++) out.push({ x: 20 + r() * 360, y: 20 + r() * 260, k: Math.floor(r() * 5), c: Math.floor(r() * VIVID.length), th: r(), rot: r() * 360, sz: .7 + r() * .6 }); return out; })();
+// 돗자리 무늬 생성기: s(0~1)가 커질수록 리넨+테두리 줄 → 깅엄 체크 → 데이지·잎 무늬가 가운데부터 규칙적으로 피어남(투명도로 섞지 않음)
+// 색은 정해 둔 조합 안에서만: 잔잔(세이지·귀리) → 알록달록(코랄·머스터드·틸·핑크)
+const MAT_GRID = (() => { const out = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = 62 + c * 55 + (r % 2 ? 27 : 0), y = 70 + r * 54; if (x < 356) out.push({ x, y, k: (r + c) % 2 }); } return out.sort((a, b) => Math.hypot(a.x - 200, a.y - 150) - Math.hypot(b.x - 200, b.y - 150)); })();
 function matSVG(s) {
-  const W = 400, H = 300, mix = (a, b, t) => mixHex(a, b, Math.max(0, Math.min(1, t)));
-  const base = mix('#eee8d8', '#fffaf1', s), n = 2 + Math.round(s * 7), band = H / n, sw = band * (.5 - .22 * s);
+  const W = 400, H = 300, cl = v => Math.max(0, Math.min(1, v)), mix = (a, b, t) => mixHex(a, b, cl(t));
+  const base = mix('#efe8d6', '#fff7e8', s), line = mix('#9fb39a', '#2a9d8f', s * 1.2), check = mix('#c4d1ba', '#f28c6b', s * 1.3);
   let g = `<rect width="${W}" height="${H}" fill="${base}"/>`;
-  for (let k = 0; k < n; k++) g += `<rect y="${(k * band + (band - sw) / 2).toFixed(1)}" width="${W}" height="${sw.toFixed(1)}" fill="${mix(k % 2 ? '#c8d3bf' : '#b4c4ac', VIVID[k % VIVID.length], (s - .15) * 1.25)}"/>`;
-  const gv = Math.max(0, Math.min(1, (s - .25) / .45));
-  if (gv > 0) { const m = 2 + Math.round(s * 9), bw = W / m, vw = bw * (.45 - .2 * s); for (let k = 0; k < m; k++) g += `<rect x="${(k * bw + (bw - vw) / 2).toFixed(1)}" width="${vw.toFixed(1)}" height="${H}" fill="${VIVID[(k + 2) % VIVID.length]}" opacity="${(gv * .45).toFixed(2)}"/>`; }
-  const show = (s - .4) / .6;
-  for (const o of MOTIFS) {
-    if (o.th >= show) continue;
-    const c = VIVID[o.c], z = o.sz * (7 + s * 7), t = `translate(${o.x.toFixed(0)} ${o.y.toFixed(0)}) rotate(${o.rot.toFixed(0)})`;
-    if (o.k === 0) g += `<g transform="${t}">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * z * .6).toFixed(1)}" cy="${(Math.sin(a * Math.PI / 180) * z * .6).toFixed(1)}" r="${(z * .45).toFixed(1)}" fill="${c}"/>`).join('')}<circle r="${(z * .35).toFixed(1)}" fill="#fff3c4"/></g>`;
-    else if (o.k === 1) g += `<circle cx="${o.x.toFixed(0)}" cy="${o.y.toFixed(0)}" r="${(z * .55).toFixed(1)}" fill="${c}"/>`;
-    else if (o.k === 2) g += `<polygon transform="${t}" points="${Array.from({ length: 10 }, (_, j) => { const a = j * Math.PI / 5, rr = j % 2 ? z * .45 : z; return `${(Math.cos(a) * rr).toFixed(1)},${(Math.sin(a) * rr).toFixed(1)}`; }).join(' ')}" fill="${c}"/>`;
-    else if (o.k === 3) g += `<polygon transform="${t}" points="0,${-z} ${z * .9},${z * .6} ${-z * .9},${z * .6}" fill="${c}"/>`;
-    else g += `<path transform="${t}" d="M${-z * 1.4} 0 q${z * .7} ${-z} ${z * 1.4} 0 t${z * 1.4} 0" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const gv = cl((s - .12) / .45);   // 깅엄 체크
+  if (gv > 0) {
+    const m = 5 + Math.round(s * 3), bw = W / m, bh = H / Math.round(m * .75);
+    for (let k = 0; k < m; k++) g += `<rect x="${(k * bw + bw * .25).toFixed(1)}" width="${(bw * .5).toFixed(1)}" height="${H}" fill="${check}" opacity="${(gv * .42).toFixed(2)}"/>`;
+    for (let k = 0; k * bh < H; k++) g += `<rect y="${(k * bh + bh * .25).toFixed(1)}" width="${W}" height="${(bh * .5).toFixed(1)}" fill="${check}" opacity="${(gv * .42).toFixed(2)}"/>`;
   }
-  const fr = mix('#d9cfb6', VIVID[0], s * .6);
+  const show = Math.round(cl((s - .42) / .5) * MAT_GRID.length), petal = mix('#fffdf6', '#ffffff', s), core = mix('#d8b85a', '#f2c14e', s), leaf = mix('#7fa36b', '#2a9d8f', s);
+  MAT_GRID.slice(0, show).forEach((o, i) => {
+    const t = `translate(${o.x} ${o.y}) rotate(${(i * 37) % 360})`;
+    if (o.k === 0) g += `<g transform="${t}">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="0" cy="-8" rx="3.6" ry="7.5" fill="${petal}" stroke="#e8dcc4" stroke-width=".6" transform="rotate(${a})"/>`).join('')}<circle r="4.6" fill="${core}"/></g>`;
+    else g += `<g transform="${t}"><path d="M0 12 C1 4 -1 -4 0 -12" stroke="${leaf}" stroke-width="1.8" fill="none"/>${[[-1, -6, -35], [1, -1, 35], [-1, 4, -35], [1, 8, 35]].map(([sd, y, r]) => `<ellipse cx="${sd * 5}" cy="${y}" rx="5.5" ry="2.6" fill="${leaf}" transform="rotate(${r} ${sd * 5} ${y})"/>`).join('')}</g>`;
+  });
+  if (s > .82) MAT_GRID.forEach((o, i) => { if (i % 3 === 0) g += `<circle cx="${o.x + 27}" cy="${o.y + 27}" r="3.2" fill="${['#f28c6b', '#f4a6b8', '#2a9d8f'][i % 3 === 0 ? (i / 3) % 3 : 0]}" opacity="${cl((s - .82) / .18).toFixed(2)}"/>`; });
+  // 테두리 두 줄(언제나 있음 → 잔잔한 쪽도 '디자인된' 돗자리)
+  g += `<rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="${line}" stroke-width="7"/><rect x="27" y="27" width="${W - 54}" height="${H - 54}" fill="none" stroke="${line}" stroke-width="2"/>`;
+  const fr = mix('#d9cfb6', '#f2c14e', s);
   const fringe = side => Array.from({ length: 19 }, (_, j) => { const y = 8 + j * 15.5, x = side ? W : 0; return `<path d="M${x} ${y.toFixed(0)} l${side ? 13 : -13} ${(j % 2 ? 2 : -2)}" stroke="${fr}" stroke-width="3" stroke-linecap="round"/>`; }).join('');
-  return `<svg viewBox="-24 -14 448 328" aria-hidden="true"><defs><pattern id="weave" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0H5M0 0V5" stroke="#000" stroke-opacity=".07" stroke-width="1"/></pattern>
-    <clipPath id="matc"><rect width="${W}" height="${H}" rx="6"/></clipPath><filter id="mats" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0b2a12" flood-opacity=".45"/></filter></defs>
-    ${fringe(0)}${fringe(1)}<g filter="url(#mats)"><g clip-path="url(#matc)">${g}<rect width="${W}" height="${H}" fill="url(#weave)"/>
-    <path d="M${W - 70} ${H} L${W} ${H - 60} L${W} ${H}Z" fill="#000" opacity=".08"/><rect width="${W}" height="${H}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="10" rx="6"/></g></g></svg>`;
+  return `<svg viewBox="-24 -14 448 328" aria-hidden="true"><defs><pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H4M0 0V4" stroke="#6b5a3e" stroke-opacity=".08" stroke-width="1"/></pattern>
+    <clipPath id="matc"><rect width="${W}" height="${H}" rx="5"/></clipPath><filter id="mats" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0b2a12" flood-opacity=".45"/></filter>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient></defs>
+    ${fringe(0)}${fringe(1)}<g filter="url(#mats)"><g clip-path="url(#matc)">${g}<rect width="${W}" height="${H}" fill="url(#weave)"/><rect width="${W}" height="${H}" fill="url(#sheen)"/>
+    <path d="M${W - 64} ${H} L${W} ${H - 54} L${W} ${H}Z" fill="#000" opacity=".07"/></g></g></svg>`;
 }
 const ME_SVG = `<svg viewBox="0 0 56 50"><rect x="4" y="26" width="48" height="22" rx="4" fill="#000" opacity=".15"/><rect x="2" y="22" width="48" height="22" rx="4" fill="#6af5b0" stroke="#fff" stroke-width="2"/><path d="M2 29h48M2 37h48" stroke="#fff" stroke-opacity=".45" stroke-width="2.5"/>
   <g transform="translate(26 36)"><rect x="-12" y="-4" width="24" height="7" rx="3.5" fill="#2f3e46"/><rect x="-7.5" y="-19" width="15" height="17" rx="6" fill="#ffffff"/><path d="M-7 -14 L-11 -5 M7 -14 L11 -5" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-25" r="6.5" fill="#f1c9a5"/><path d="M-6.8 -25.5 C-7 -33 7 -33 6.8 -25.5 C4 -29 -4 -29 -6.8 -25.5Z" fill="#2a1d15"/><circle cx="-2.3" cy="-24.5" r=".9" fill="#2a1d15"/><circle cx="2.3" cy="-24.5" r=".9" fill="#2a1d15"/></g></svg>`;
@@ -52,7 +54,8 @@ const mixHex = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.subst
 export function openMind({ show, cards }) {
   const root = document.createElement('div'); root.className = 'mg';
   const img = name => `<img src="${esc(cards[name]?.src)}" alt="" draggable="false">`;
-  Object.values(cards).forEach(c => { const i = new Image(); i.src = c.src; });   // 미리 받아 둠
+  const credit = names => names.map(n => cards[n]).filter(c => c && !c.own).map(c => `${c.page ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.creator)}</a>` : esc(c.creator)} · ${esc(c.license)}`).join(' / ');
+  Object.values(cards).filter(c => c.src).forEach(c => { const i = new Image(); i.src = c.src; });   // 미리 받아 둠
   show(root);
   return new Promise(resolve => {
     const head = (k, label) => `<div class="mg-head"><span class="mg-tag">🧠 마음 놀이</span>${k != null ? `<span class="mg-count"><b>${String(Math.min(k + 1, N)).padStart(2, '0')}</b> / ${String(N).padStart(2, '0')}</span>` : ''}
@@ -64,7 +67,7 @@ export function openMind({ show, cards }) {
       root.innerHTML = head(null, '이전') + `
         <h2 class="tr-q">서울숲에서<br>잠깐 놀아 볼까요?</h2>
         <p class="mg-sub">돗자리 무늬 만들기, 자리 잡기 같은 <b>짧은 놀이 5개</b>예요. 정답은 없어요, 마음 가는 대로 하면 돼요. 놀이가 끝나면 지금 마음에 맞는 서울숲 길을 짜 드려요.</p>
-        <div class="mg-strip">${['ill_lawn', 'ill_view', 'ill_rest'].map(n => `<div>${img(n)}</div>`).join('')}</div>
+        <div class="mg-strip">${['ill_lawn', 'win_view', 'ill_rest'].map(n => `<div>${img(n)}</div>`).join('')}</div>
         <button type="button" class="tr-cta tr-glow-on mg-go" data-go>시작하기 <span class="tr-cta-arrow">→</span></button>
         <p class="mg-fine">심리학 연구에서 많은 사람에게 보인 경향을 쓴 놀이예요. 한 사람을 진단하는 검사가 아니에요.</p>`;
       bindX(); root.querySelector('[data-go]').onclick = () => ask(0, []);
@@ -104,8 +107,8 @@ export function openMind({ show, cards }) {
         const ph = box.querySelector('.ph');
         box.append(slider(q.ends, rnd(), (s, user) => { ph.innerHTML = matSVG(s); if (user) set(1 - 2 * s); }));
       } else if (q.act === 'window') {   // 미닫이창: 간유리 두 짝 사이로 열린 틈(창밖 왼쪽 = a 숲, 오른쪽 = b 축제)
-        box.className = 'mg-act mg-win'; box.innerHTML = `${img('ill_view')}<i class="pane l"></i><i class="pane r"></i><small class="mg-tip">창을 눌러 열어 보세요</small>`;
-        box.insertAdjacentHTML('afterend', '<div class="mg-sill"></div>');
+        box.className = 'mg-act mg-win'; box.innerHTML = `${img('win_view')}<i class="post"></i><i class="pane l"></i><i class="pane r"></i><small class="mg-tip">창을 눌러 열어 보세요</small>`;
+        box.insertAdjacentHTML('afterend', `<div class="mg-sill"></div><p class="mg-credit">사진 ${credit(['win_forest', 'win_lights'])}</p>`);
         const L = box.querySelector('.pane.l'), Rr = box.querySelector('.pane.r'), tip = box.querySelector('.mg-tip'), OPEN = .42, LO = OPEN / 2 + .02, HI = 1 - OPEN / 2 - .02;
         let c = .5, w = 0, drag = false, x0 = 0, c0 = 0;
         const draw = () => { L.style.width = `${(c - w / 2) * 100}%`; Rr.style.left = `${(c + w / 2) * 100}%`; };
