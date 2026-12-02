@@ -1938,7 +1938,7 @@ function renderPlan(pickerOpen = false) {
       h('div', null, h('b', null, total, h('small', null, '분')), h('span', null, '머무는 시간 포함'))),
     h('p', { class: 'tr-kcal-note' }, `칼로리는 ${KCAL_NOTE}`),
     tasteSummary(legs),
-    gaugeCard(legs),
+    // 숨통 게이지 카드는 화면에서 뺌(2026-12-02 요청). 함수 gaugeCard는 남겨 둠
     planNotes(legs),
     routePicker(legs, pickerOpen),
     criteriaBox(legs),
