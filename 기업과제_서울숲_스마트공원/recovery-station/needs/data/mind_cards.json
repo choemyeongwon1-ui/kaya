@@ -160,6 +160,105 @@
    "license": "CC BY 2.0",
    "page": "https://www.flickr.com/photos/21001756@N06/5823486860",
    "via": "Openverse"
+  },
+  "ill_stripe": {
+   "src": "./data/mind/ill_stripe.svg",
+   "title": "stripe",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_busy": {
+   "src": "./data/mind/ill_busy.svg",
+   "title": "busy",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_rock": {
+   "src": "./data/mind/ill_rock.svg",
+   "title": "rock",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_leaves": {
+   "src": "./data/mind/ill_leaves.svg",
+   "title": "leaves",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_alerts": {
+   "src": "./data/mind/ill_alerts.svg",
+   "title": "alerts",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_crowd": {
+   "src": "./data/mind/ill_crowd.svg",
+   "title": "crowd",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_corner": {
+   "src": "./data/mind/ill_corner.svg",
+   "title": "corner",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_teal": {
+   "src": "./data/mind/ill_teal.svg",
+   "title": "teal",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_sun": {
+   "src": "./data/mind/ill_sun.svg",
+   "title": "sun",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_tree": {
+   "src": "./data/mind/ill_tree.svg",
+   "title": "tree",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
+  },
+  "ill_hill": {
+   "src": "./data/mind/ill_hill.svg",
+   "title": "hill",
+   "creator": "팀 제작 일러스트",
+   "license": "직접 그림",
+   "page": "",
+   "via": "team",
+   "own": true
   }
  }
 }
