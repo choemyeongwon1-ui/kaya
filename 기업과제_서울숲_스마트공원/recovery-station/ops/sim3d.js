@@ -723,7 +723,7 @@ function glowTex() {
 export async function openTwin(o) {
   applyAltEdits(loadAltEdits());
   const xy = o.xy, low = !!o.low, M = o.model;
-  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=63'; document.head.appendChild(l); }
+  if (!o.headless && !document.getElementById('twCss')) { const l = document.createElement('link'); l.id = 'twCss'; l.rel = 'stylesheet'; l.href = './sim3d.css?v=64'; document.head.appendChild(l); }
   const root = document.createElement('div'); root.className = 'tw'; root.innerHTML = '<div class="tw-load"><i></i><span>디지털트윈을 불러오는 중…</span></div>'; if (!o.headless) document.body.appendChild(root);
   if (!M || !M.sat) { root.remove(); throw new Error('만족도 모형(model) 수신 실패'); }
 
@@ -2852,6 +2852,7 @@ export async function openTwin(o) {
   addEventListener('keydown', onKey);
   ui.addEventListener('click', e => {
     const hb = e.target.closest('[data-h]'); if (hb) { selectHub(hb.dataset.h, 1.4); return; }
+    const zm = !e.target.closest('[contenteditable],input,label,button,a') && e.target.closest('.tw-report [data-zoom]'); if (zm) { zm.classList.toggle('big'); if (zm.classList.contains('big')) zm.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
     const t = e.target.closest('[data-t]'); if (!t) return; const a = t.dataset.t;
     if (a === 'crowd' || a === 'heat') setScn(a);
     if (a === 'glow') { glow.visible = !glow.visible; t.setAttribute('aria-pressed', glow.visible); if (glow.visible) paintGlow(cellScores()); dirty = true; }
@@ -3219,11 +3220,11 @@ export async function openTwin(o) {
       '</div>' +
       // 붙임 3: 지금/개선 후 비교 그림
       '<div class="tw-fold" data-fold="3"><section class="tw-dwg"><header><span>붙임 3 · 현황 / 대안 적용 비교 화면</span><span>' + r.date + '</span></header><h1>디지털트윈 비교 (좌: 현황 · 우: 대안 적용)</h1>' +
-      KS.map(k => shots[k] ? '<h4>' + ALT[k].name + '</h4><img class="tw-shot" src="' + shots[k] + '" alt="' + ALT[k].name + ' 지금과 개선 후 3D 비교">' : '').join('') +
+      '<p class="tw-zhint">그림을 누르면 크게 보여요 · 인쇄하면 원래 크기로 나와요</p><div class="tw-figs">' + KS.map(k => shots[k] ? '<figure class="tw-fig" data-zoom><h4>' + ALT[k].name + '</h4><img class="tw-shot" src="' + shots[k] + '" alt="' + ALT[k].name + ' 지금과 개선 후 3D 비교"></figure>' : '').join('') + '</div>' +
       '<p class="tw-warn2">※ 그림·점수·수목 현황은 알고리즘 추정값으로 실측이 필요함. 시뮬레이션 화면이며 설계 도면 아님.</p></section></div>' +
       // 붙임 4: 개략 설계도
       '<div class="tw-fold" data-fold="4">' + (r.sheets.length ? '<section class="tw-dwg"><header><span>붙임 4 · 기본설계 도면 (' + r.sheets.length + '매)</span><span>' + r.date + '</span></header><h1>도면 목록</h1><label class="tw-dwgt"><input type="checkbox" data-t="dwg-more"> 단면도·상세도 펼치기</label>' + tb({ head: ['도면번호', '도면명', '축척'], rows: r.sheets.map(s => [s.no, s.name, s.scale]) }) + '</section>' +
-        r.sheets.map(s => '<section class="tw-dwg' + (s.full ? ' fm-full' : '') + (s.more ? ' tw-dmore" hidden="' : '') + '"><header><span>붙임 4 · ' + s.no + '</span><span>' + r.date + '</span></header><h1>' + esc(s.name) + '</h1><div class="tw-dwgf">' + s.svg + '</div>' + (s.full ? '' : lg(s) + (s.rows ? tb({ head: ['번호', '시설', '규격', '수량', '위치(거점 기준)'], rows: s.rows }) : '') + titleBlock(s, r)) + '</section>').join('') : '') +
+        '<div class="tw-sheets">' + r.sheets.map(s => '<section data-zoom class="tw-dwg' + (s.full ? ' fm-full' : '') + (s.more ? ' tw-dmore" hidden="' : '') + '"><header><span>붙임 4 · ' + s.no + '</span><span>' + r.date + '</span></header><h1>' + esc(s.name) + '</h1><div class="tw-dwgf">' + s.svg + '</div>' + (s.full ? '' : lg(s) + (s.rows ? tb({ head: ['번호', '시설', '규격', '수량', '위치(거점 기준)'], rows: s.rows }) : '') + titleBlock(s, r)) + '</section>').join('') + '</div>' : '') +
       '</div>' +
       // 붙임 5: 검토 의견서
       '<section class="tw-dwg tw-reply"><header><span>붙임 5 · 소관부서 검토 의견서</span><span>' + fd.d + '</span></header><h1>소관부서 검토 의견서</h1>' +
