@@ -2042,8 +2042,43 @@ export async function openTwin(o) {
   { const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
     TL.forEach((t, k) => { qt.setFromAxisAngle(up, t[4]); { const h = hash3(t[0], t[1], 5); sc.set(t[2] / 3 * (.92 + .16 * h), t[2] / 3 * (.82 + .36 * hash3(t[1], t[0], 9)), t[2] / 3 * (.92 + .16 * (1 - h))); } ps.set(t[0], 0, -t[1]); m4.compose(ps, qt, sc); m4.toArray(TM, k * 16);
       const h = SPECIES[t[5]].hsl; c.setHSL(h[0] + (t[3] - .5) * .04, h[1] + (t[3] - .5) * .1, h[2] + (t[3] - .5) * .05); c.toArray(TC, k * 3); }); }
+  // 나무 재질(실사 느낌): ① 바람 — 높을수록 크게 천천히 흔들리고 잎 카드는 잘게 떨림(나무마다 위상 다름)
+  //   ② 잎 투과광 — 해를 등진 잎이 역광에서 연둣빛으로 비침(잎은 얇아 빛이 통과) ③ 위를 보는 잎은 볕을 받아 노란 기, 아래 잎은 푸르고 어둡게
+  //   잎/줄기 구분 = 텍스처 좌표(줄기 껍질 띠는 아틀라스 맨 아래 32px). 침엽수는 덜 흔들림. 그림자는 정지(그림자 맵은 해 움직일 때만 갱신)
+  const WIND = { value: 0 }, LEAF_V = (1 - 1024 / LA_H) + .002, treeMats = [];
+  function treeMat(kd) {
+    const stiff = /소나무|잣나무|메타세쿼이아/.test(SPECIES[kd].name) ? .55 : 1, m = std(0xffffff, { roughness: .82, vertexColors: true, map: leafTex(), alphaTest: .5 });
+    m.customProgramCacheKey = () => 'tree' + stiff;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uWind = WIND;
+      sh.vertexShader = 'uniform float uWind;\nvarying float vLeaf;\nvarying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vLeaf = step(${LEAF_V.toFixed(4)}, uv.y);
+        #ifdef USE_INSTANCING
+          vec2 ip = instanceMatrix[3].xz; float ph = ip.x * .043 + ip.y * .031;
+        #else
+          float ph = 0.;
+        #endif
+        float hgt = max(0., transformed.y - 1.2), sw = ${(.022).toFixed(3)} * ${stiff.toFixed(2)} * pow(hgt, 1.3);
+        float gust = .65 + .35 * sin(uWind * .37 + ph * .7);
+        transformed.x += sw * gust * (sin(uWind * 1.1 + ph) + .35 * sin(uWind * 2.3 + ph * 1.7));
+        transformed.z += sw * gust * .6 * sin(uWind * .9 + ph * 1.3);
+        transformed += vLeaf * ${stiff.toFixed(2)} * .045 * gust * vec3(sin(uWind * 5.1 + dot(position, vec3(3.1, 2.3, 1.7))), .6 * sin(uWind * 6.3 + dot(position, vec3(1.3, 3.7, 2.1))), sin(uWind * 4.7 + dot(position, vec3(2.9, 1.1, 3.3))));
+        vWN = normalize(mat3(modelMatrix) * normal);`);
+      sh.fragmentShader = 'varying float vLeaf;\nvarying vec3 vWN;\n' + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          { float up = clamp(vWN.y * .5 + .5, 0., 1.); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.86, .93, 1.), vec3(1.1, 1.07, .86), up), vLeaf); }`)
+        .replace('#include <opaque_fragment>', `
+          #if NUM_DIR_LIGHTS > 0
+          { vec3 Ld = directionalLights[0].direction, Vd = normalize(vViewPosition);
+            float back = pow(clamp(dot(-Vd, Ld), 0., 1.), 5.), wrap = clamp(-dot(normal, Ld), 0., 1.);
+            outgoingLight += vLeaf * (back * .9 + wrap * .22) * directionalLights[0].color * diffuseColor.rgb * vec3(.95, 1.15, .55) * .55; }
+          #endif
+          #include <opaque_fragment>`);
+    };
+    treeMats.push(m); return m;
+  }
   const TMESH = SPECIES.map((_, kd) => [0, 1].map(hi => {
-    const cnt = Math.max(1, TL.filter(t => t[5] === kd).length), m = new THREE.InstancedMesh(add(treeGeo(kd, !!hi)), std(0xffffff, { roughness: .9, vertexColors: true, map: leafTex(), alphaTest: .5 }), cnt);
+    const cnt = Math.max(1, TL.filter(t => t[5] === kd).length), m = new THREE.InstancedMesh(add(treeGeo(kd, !!hi)), treeMat(kd), cnt);
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cnt * 3), 3); m.castShadow = !!hi; m.receiveShadow = !!hi; m.frustumCulled = false; m.count = 0; scene.add(m); TREES.push(m); return m;
   }));
   let lodAt = null, lodSig = ''; const lodF = new THREE.Vector3();
@@ -3380,7 +3415,7 @@ export async function openTwin(o) {
     // 사람 걷기(초당 약 30번 위치 갱신) — 이 때문에만 다시 그린 프레임은 성능 하향 판정에서 뺌
     if (!fly && (PPL.L.b.count || PPL.R.b.count) && now - lastP > 33) { lastP = now; movePeople(now / 1000); if (!dirty) pplF = true; dirty = true; }
     if (dirty) {
-      dirty = false; const t0 = performance.now(); draw(views, false); if (labDirty) { labDirty = false; placeLabels(); } fN++; fMs += performance.now() - t0;
+      dirty = false; WIND.value = now / 1000; const t0 = performance.now(); draw(views, false); if (labDirty) { labDirty = false; placeLabels(); } fN++; fMs += performance.now() - t0;
       if (!pplF && now - lastR < 120) { ft.push(now - lastR); if (ft.length >= 30) { const avg = ft.reduce((a, b) => a + b, 0) / ft.length; ft = []; if (avg > 32 && qLevel < 3) degrade(++qLevel); } }
       lastR = now; pplF = false; hqPend = hqWant; hqAt = now + 280;
     } else if (hqPend && now >= hqAt && !fly) { hqPend = false; if (HQ) draw(views, true); }
