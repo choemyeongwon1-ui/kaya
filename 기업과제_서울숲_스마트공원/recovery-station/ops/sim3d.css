@@ -695,3 +695,13 @@
 .tw-sum .cut { color: #f3c46b; font-size: 12px; font-weight: 500; }
 .tw-sum .ev { margin: 6px 0 0; padding-left: 8px; border-left: 2px solid rgba(95,224,160,.45); font-size: 11.5px; line-height: 1.45; color: #a9bdb2; }
 .tw-sum .ev::before { content: '근거 '; font-weight: 700; color: #cfe3d8; }
+/* 붙임 1 검토 보고서(2쪽 요약) · 붙임 2 상세 검토 자료 */
+.fm-brief .fm-h1,.fm-detail .fm-h1{margin:14px 0 6px!important}
+.fm-brief .tw-tw table{font-size:12px}.fm-brief .fm-ul li{margin-bottom:2px}
+.fm-on .tw-prop>header{display:flex;justify-content:space-between;font-size:11.5px;padding-bottom:4px;margin-bottom:10px}
+@media print{.fm-brief,.fm-detail{break-before:page}}
+.fm-detail{margin-top:48px!important;padding-top:20px;border-top:3px double #000}@media print{.fm-detail{margin-top:0!important;border-top:0}}
+.tw-foldbar{margin:28px 0;padding:14px 16px;border:1px dashed #6b7a72;border-radius:8px;background:#f5f8f6;font-family:Pretendard,'Malgun Gothic',sans-serif;font-size:13px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.tw-foldbar b{width:100%;font-size:14px}.tw-foldbar span{width:100%;color:#44524b}
+.tw-foldbar label{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid #c9d3cd;border-radius:6px;background:#fff;cursor:pointer}
+@media print{.tw-foldbar{display:none}}

@@ -2800,6 +2800,7 @@ export async function openTwin(o) {
     if (a === 'pick') pickAlt(t.dataset.v === picked ? null : t.dataset.v);
     if (a === 'unpick') pickAlt(null);
     if (a === 'dwg-more') ui.querySelectorAll('.tw-report .tw-dmore').forEach(x => x.hidden = !t.checked);
+    if (a === 'fold') ui.querySelectorAll('.tw-report .tw-fold[data-fold="' + t.value + '"]').forEach(x => x.hidden = !t.checked);
     if (a === 'ed-open') openEditor();
     if (a === 'rp-edit') rpEdit(!t.classList.contains('on'));
     if (a === 'rp-save') rpSave();
@@ -3015,7 +3016,7 @@ export async function openTwin(o) {
     // 안별 시설 목록
     const facOf = k => { const pl = set[k], fac = pl.G.map((g, i) => { const t = groupText(g, pl); return NUM[i] + ' ' + t.t + ' — ' + t.d; }), sp = shadeSpecies();
       if (sp && pl.shade.some(t => t.k === 'tree')) fac.push('녹음수 수종 안: ' + sp + ' (서울숲 기존 식재 수종, 반려견 주의 목록 제외) — 현장 생육 여건 확인 필요');
-      return (fac.length ? fac : ['공간을 바꾸지 않음(기준을 넘지 않음)']).concat(['도면: 시설물배치도 L-1' + String(KS.indexOf(k) + 1).padStart(2, '0') + ' · 단면도 L-2' + String(KS.indexOf(k) + 1).padStart(2, '0') + ' (붙임 3)']); };
+      return (fac.length ? fac : ['공간을 바꾸지 않음(기준을 넘지 않음)']).concat(['도면: 시설물배치도 L-1' + String(KS.indexOf(k) + 1).padStart(2, '0') + ' · 단면도 L-2' + String(KS.indexOf(k) + 1).padStart(2, '0') + ' (붙임 4)']); };
     // ⑥ 새로 생기는 그늘 면적(폭염 시나리오 14시, 체류공간 기준 — 기존 나무 그늘 포함한 면적의 증가분)
     const shadeArea = pl => { const e = evalHub(pl, SCN.heat, 14), a0 = pl.stay0.length * CELL_M2, a1 = pl.stay.length * CELL_M2; return { b: e.b.s * a0, a: e.a.s * a1, d: e.a.s * a1 - e.b.s * a0 }; };
     const effT = set ? { head: ['', ...KS.map(k => ALT[k].name)], rows: [
@@ -3110,37 +3111,59 @@ export async function openTwin(o) {
     const law = { h: '관련 법령 및 협조', list: ['「도시공원 및 녹지 등에 관한 법률」 제16조의2제3항 — 공원의 주제·특색을 바꾸지 않는 소규모 공원시설 설치는 도시공원위원회 심의·주민의견 청취 생략 가능(2009 판본 확인, 현행 조문 확인 필요)', '협조: ' + DOC.cc + ' — 시설 설치 위치·규격 협의', '설치 후 같은 거점 이용자 평가로 효과 확인(5. 추진 일정 참조), 결과에 따라 다음 단계 시설 검토'] };
     const ov = (r.sections.find(sx => sx.h === '검토 개요') || { table: { rows: [] } }).table.rows, ovv = k => (ov.find(x => x[0] === k) || [, ''])[1];
     const ben = { h: '수혜 범위', list: ['대상지 체류공간(반경 ' + STAY_R + 'm) 이용자 — 동시 수용 ' + Math.round(sel.cap || 0).toLocaleString() + '명(가정값), 주말·폭염 시간대 이용자 중심'].concat(setR && KS.some(k => setR[k] && setR[k].park) ? ['정원·산책길이 옆 붐비는 거점(' + KS.map(k => setR[k] && setR[k].park ? setR[k].park.from.name : '').filter(Boolean)[0] + ')에서 사람을 끌어오면 그곳 이용자에게도 혼잡 완화 효과(위 만족도 점수는 이 거점 기준)'] : []) };
-    const sdF = G ? { h: '성동구 주민참여예산 사업 신청서 기재 요약', table: { head: ['신청서 항목', '기재 내용'], rows: [['사업명', ovv('사업명')], ['사업위치', ovv('사업 위치')], ['소요사업비(예상)', KS.map(k => (KS.length > 1 ? k + '안 ' : '') + G[k].cost).join(' / ')], ['사업목적(제안취지)', d.body[0] || ''], ['사업내용', KS.map(k => (KS.length > 1 ? k + '안: ' : '') + G[k].does).join(' / ')], ['현황사진', '붙임 2 현황·대안 비교 화면(현장 사진으로 교체 필요)']] }, note: '성동구 공고 제2024-516호(2024. 3. 18.) 붙임2 「주민참여예산사업 신청서」 항목 기준 — 2027년도 공모 서식과 다른지 확인 필요' } : null;
+    const sdF = G ? { h: '성동구 주민참여예산 사업 신청서 기재 요약', table: { head: ['신청서 항목', '기재 내용'], rows: [['사업명', ovv('사업명')], ['사업위치', ovv('사업 위치')], ['소요사업비(예상)', KS.map(k => (KS.length > 1 ? k + '안 ' : '') + G[k].cost).join(' / ')], ['사업목적(제안취지)', d.body[0] || ''], ['사업내용', KS.map(k => (KS.length > 1 ? k + '안: ' : '') + G[k].does).join(' / ')], ['현황사진', '붙임 3 현황·대안 비교 화면(현장 사진으로 교체 필요)']] }, note: '성동구 공고 제2024-516호(2024. 3. 18.) 붙임2 「주민참여예산사업 신청서」 항목 기준 — 2027년도 공모 서식과 다른지 확인 필요' } : null;
     const tagged = r.sections.map((sx, ix) => ({ sx, ix, c: chOf(sx) }));
     const chap = CH.map((t, c) => { const xs = tagged.filter(x => x.c === c); if (c === 5) xs.push({ sx: ben, ix: 998 }); if (c === 6) { xs.push({ sx: law, ix: 999 }); if (sdF) xs.push({ sx: sdF, ix: 1000 }); } return xs.length ? '<h4 class="fm-h1">' + esc(t) + '</h4>' + xs.map(x => sec(x.sx)).join('') : ''; }).join('');
     const apx = tagged.filter(x => x.c < 0).map(x => x.sx);
+    // 2쪽 요약: Ⅰ 개요 · Ⅱ 문제점 · Ⅲ 대안 비교(사업비·기간 포함) · Ⅳ 추진 일정 · Ⅴ 기대 효과 · Ⅵ 요청 사항
+    const probS = ((r.sections.find(sx => sx.h === '①-1 문제점') || {}).list || []).filter(x => !/^객관 근거 판정/.test(x)).slice(0, 3);
+    const ovS = { head: ['항목', '내용'], rows: ov.filter(x => ['사업명', '사업 위치', '사업 내용'].includes(x[0])) };
+    const altS = G ? { head: ['구분'].concat(KS.map(k => k + '안 · ' + ALT[k].short)), rows: [
+      ['하는 일'].concat(KS.map(k => G[k].does)), ['예측 만족도 변화'].concat(KS.map(k => f1(G[k].g) + '점 (' + f1(G[k].lo) + ' ~ ' + f1(G[k].hi) + ')')),
+      ['개략 사업비'].concat(KS.map(k => G[k].cost)), ['사업 기간'].concat(KS.map(k => G[k].period)),
+      ['장점'].concat(KS.map(k => G[k].pros[0] || '—')), ['단점'].concat(KS.map(k => G[k].cons[0] || '—'))] } : null;
+    const effS = (r.sections.find(sx => /^⑥/.test(sx.h)) || {}).table;
+    const bh = (t, x) => '<h4 class="fm-h1">' + esc(t) + '</h4>' + x;
+    const brief = bh('사업 개요', tb(ovS)) + bh('현황 및 문제점', fl(probS.length ? probS : ['이용자 평가·현장 자료 부족 — 붙임 2 참조'])) +
+      (altS ? bh(KS.length > 1 ? '대안 비교 (선택: 결재권자)' : '개선안', tb(altS)) : '') +
+      bh('추진 일정', fl(['협의·현장 확인(매설물·뿌리·배수·매목조사) → 설계·수목 확보 → 설치·운영(' + KS.map(k => (KS.length > 1 ? k + '안 ' : '') + ALT[k].period).join(' / ') + ')', '설치 후 같은 거점 이용자 평가를 전후 비교하고, 6개월·1년 뒤 재점검'])) +
+      (effS ? bh('기대 효과', tb(effS)) : '') +
+      bh('요청 사항', fl([d.body[2] || '', '협조: ' + DOC.cc + ' — 시설 설치 위치·규격 협의']));
     const main = null;
     el.innerHTML = '<div class="tw-sheet fm-on">' +
       // 1. 기안문(내부결재)
       '<section class="tw-doc fm-doc"><p class="fm-draft">※ 초안 — 결재 전 작성 부서·직위·성명·연락처 기입 · 서식: 「행정업무의 운영 및 혁신에 관한 규정 시행규칙」 제4조·별지 제1호서식(행정안전부령 제408호, 2023. 6. 28. 시행)</p><div class="fm-org">서울특별시</div>' +
       '<table class="fm-hd"><tr><th>수신</th><td>내부결재</td></tr><tr><th>(경유)</th><td></td></tr><tr><th>제목</th><td>' + esc(d.subj) + '</td></tr></table><div class="fm-rule"></div>' +
       '<div class="fm-bd"><p>1. 관련: ' + esc(d.rel) + '</p><p>2. ' + esc(d.subj.replace(/ 검토 보고$/, '')) + '에 대하여 아래와 같이 검토 결과를 보고합니다.</p>' + d.body.map((x, q) => '<p class="sub">' + '가나다라마'[q] + '. ' + esc(x) + '</p>').join('') + '</div>' +
-      '<p class="fm-att">붙임&nbsp;&nbsp;1. 검토 보고서 1부.<br><span class="fm-att2">2. 현황·대안 비교 화면(현장 사진 대체) 1부.</span><br><span class="fm-att2">3. 기본설계 도면(위치도·현황도·시설물배치도·식재평면도·단면도·상세도) 1부.</span><br><span class="fm-att2">4. 소관부서 검토 의견서 1부.&nbsp;&nbsp;끝.</span></p>' +
+      '<p class="fm-att">붙임&nbsp;&nbsp;1. 검토 보고서 1부.<br><span class="fm-att2">2. 상세 검토 자료(현황·근거·산출 내역·분석 방법) 1부.</span><br><span class="fm-att2">3. 현황·대안 비교 화면(현장 사진 대체) 1부.</span><br><span class="fm-att2">4. 기본설계 도면 1부.</span><br><span class="fm-att2">5. 소관부서 검토 의견서 1부.&nbsp;&nbsp;끝.</span></p>' +
       '<table class="fm-gy"><tr><th>기안자</th><th>검토자</th><th>검토자</th><th>결재권자</th></tr><tr><td>' + esc(DOC.from.replace(/^서울숲관리사무소 /, '')) + ' 주무관<br>○○○</td><td>' + esc(DOC.from.replace(/^서울숲관리사무소 /, '')) + '장<br>○○○</td><td>서울숲관리사무소장<br>○○○</td><td>' + esc(DOC.to) + '<br>(서명)</td></tr>' +
       '<tr><th>협조자</th><td colspan="3">' + esc(DOC.cc) + '</td></tr></table>' +
       '<table class="fm-ft"><tr><th>시행</th><td>' + esc(DOC.from.replace(/^서울숲관리사무소 /, '')) + '-0000 (' + fd.d + ')</td><th>접수</th><td></td></tr>' +
       '<tr><td colspan="4">우 ○○○○○ &nbsp;서울특별시 성동구 뚝섬로 273 서울숲관리사무소 &nbsp;/ 홈페이지 ○○○</td></tr>' +
       '<tr><td colspan="4">전화번호 ○○-○○○○-○○○○ &nbsp;/ 팩스번호 ○○-○○○○-○○○○ &nbsp;/ ○○○@seoul.go.kr &nbsp;/ 공개</td></tr></table></section>' +
-      // 2. 검토 보고서
-      '<section class="tw-prop fm-rep"><div class="fm-title"><h1>' + esc(d.subj) + '</h1></div><p class="fm-by">' + fd.w + '&nbsp;&nbsp;' + esc(DOC.from) + '</p>' +
-      '<div class="fm-sum"><b>검토 요지</b>' + fl(d.body.slice(0, 2)) + '</div>' +
+      // 붙임 1. 검토 보고서 — 실제 공문 관행(공문 1장 + 보고서 1~2장, 세부는 붙임)에 맞춰 판단에 필요한 것만 2쪽으로
+      '<section class="tw-prop fm-rep fm-brief"><header><span>붙임 1 · 검토 보고서</span><span>' + r.date + '</span></header><div class="fm-title"><h1>' + esc(d.subj) + '</h1></div><p class="fm-by">' + fd.w + '&nbsp;&nbsp;' + esc(DOC.from) + '</p>' +
+      '<div class="fm-sum"><b>검토 요지</b>' + fl(d.body.slice(0, 2)) + '</div>' + brief +
+      '<p class="tw-n fm-end">세부 현황·근거·산출 내역·분석 방법·한계는 붙임 2, 비교 화면은 붙임 3, 설계도는 붙임 4. 점수는 만족도 모형 예상값이고 사업비는 개략값으로, 현장 조사·설계·견적으로 확정해야 함.' + (rat.demo ? ' 이용자 평가는 시연용 가상 데이터임.' : '') + '</p></section>' +
+      // 붙임 2~4는 실제 공문처럼 별도 파일 첨부로 보고 기본은 접어 둠(펼친 것만 인쇄)
+      '<div class="tw-foldbar"><b>붙임 보기</b><span>비교 화면·설계도는 기본으로 보이고, 긴 글인 상세 검토 자료(근거·산출 내역·분석 방법)만 접어 뒀어요. 체크한 붙임만 함께 인쇄돼요.</span>' +
+      '<label><input type="checkbox" data-t="fold" value="2"> 붙임 2 상세 검토 자료</label><label><input type="checkbox" data-t="fold" value="3" checked> 붙임 3 비교 화면</label><label><input type="checkbox" data-t="fold" value="4" checked> 붙임 4 설계도 (' + r.sheets.length + '매)</label></div>' +
+      // 붙임 2. 상세 검토 자료(기존 장 구성 그대로)
+      '<div class="tw-fold" data-fold="2" hidden><section class="tw-prop fm-rep fm-detail"><header><span>붙임 2 · 상세 검토 자료</span><span>' + r.date + '</span></header><div class="fm-title"><h1>상세 검토 자료</h1></div>' +
       chap +
       (apx.length ? '<h4 class="fm-h1 fm-ref">참고 자료</h4>' + apx.map(sx => '<h5 class="fm-h2">' + esc(sx.h) + '</h5>' + body(sx)).join('') : '') +
-      '<p class="tw-n fm-end">모형 예상 점수와 개략 단가로 만든 검토 보고서로, 실제 효과와 사업비는 현장 조사·설계·견적으로 확정해야 함. 항목 기호(□ ○ -)는 같은 시행규칙 제2조제1항 단서에 따름. 글꼴은 맑은 고딕 한 가지로 통일(공식 글꼴 규정 없음).' + (rat.demo ? ' 이용자 평가는 시연용 가상 데이터임.' : '') + '</p></section>' +
-      // 붙임 1: 지금/개선 후 비교 그림
-      '<section class="tw-dwg"><header><span>붙임 2 · 현황 / 대안 적용 비교 화면</span><span>' + r.date + '</span></header><h1>디지털트윈 비교 (좌: 현황 · 우: 대안 적용)</h1>' +
+      '<p class="tw-n fm-end">모형 예상 점수와 개략 단가로 만든 검토 자료로, 실제 효과와 사업비는 현장 조사·설계·견적으로 확정해야 함. 항목 기호(□ ○ -)는 같은 시행규칙 제2조제1항 단서에 따름. 글꼴은 맑은 고딕 한 가지로 통일(공식 글꼴 규정 없음).' + (rat.demo ? ' 이용자 평가는 시연용 가상 데이터임.' : '') + '</p></section>' +
+      '</div>' +
+      // 붙임 3: 지금/개선 후 비교 그림
+      '<div class="tw-fold" data-fold="3"><section class="tw-dwg"><header><span>붙임 3 · 현황 / 대안 적용 비교 화면</span><span>' + r.date + '</span></header><h1>디지털트윈 비교 (좌: 현황 · 우: 대안 적용)</h1>' +
       KS.map(k => shots[k] ? '<h4>' + ALT[k].name + '</h4><img class="tw-shot" src="' + shots[k] + '" alt="' + ALT[k].name + ' 지금과 개선 후 3D 비교">' : '').join('') +
-      '<p class="tw-warn2">※ 그림·점수·수목 현황은 알고리즘 추정값으로 실측이 필요함. 시뮬레이션 화면이며 설계 도면 아님.</p></section>' +
-      // 붙임 2: 개략 설계도
-      (r.sheets.length ? '<section class="tw-dwg"><header><span>붙임 3 · 기본설계 도면 (' + r.sheets.length + '매)</span><span>' + r.date + '</span></header><h1>도면 목록</h1><label class="tw-dwgt"><input type="checkbox" data-t="dwg-more"> 단면도·상세도 펼치기</label>' + tb({ head: ['도면번호', '도면명', '축척'], rows: r.sheets.map(s => [s.no, s.name, s.scale]) }) + '</section>' +
-        r.sheets.map(s => '<section class="tw-dwg' + (s.full ? ' fm-full' : '') + (s.more ? ' tw-dmore" hidden="' : '') + '"><header><span>붙임 3 · ' + s.no + '</span><span>' + r.date + '</span></header><h1>' + esc(s.name) + '</h1><div class="tw-dwgf">' + s.svg + '</div>' + (s.full ? '' : lg(s) + (s.rows ? tb({ head: ['번호', '시설', '규격', '수량', '위치(거점 기준)'], rows: s.rows }) : '') + titleBlock(s, r)) + '</section>').join('') : '') +
-      // 붙임 3: 선택 회신서
-      '<section class="tw-dwg tw-reply"><header><span>붙임 4 · 소관부서 검토 의견서</span><span>' + fd.d + '</span></header><h1>소관부서 검토 의견서</h1>' +
+      '<p class="tw-warn2">※ 그림·점수·수목 현황은 알고리즘 추정값으로 실측이 필요함. 시뮬레이션 화면이며 설계 도면 아님.</p></section></div>' +
+      // 붙임 4: 개략 설계도
+      '<div class="tw-fold" data-fold="4">' + (r.sheets.length ? '<section class="tw-dwg"><header><span>붙임 4 · 기본설계 도면 (' + r.sheets.length + '매)</span><span>' + r.date + '</span></header><h1>도면 목록</h1><label class="tw-dwgt"><input type="checkbox" data-t="dwg-more"> 단면도·상세도 펼치기</label>' + tb({ head: ['도면번호', '도면명', '축척'], rows: r.sheets.map(s => [s.no, s.name, s.scale]) }) + '</section>' +
+        r.sheets.map(s => '<section class="tw-dwg' + (s.full ? ' fm-full' : '') + (s.more ? ' tw-dmore" hidden="' : '') + '"><header><span>붙임 4 · ' + s.no + '</span><span>' + r.date + '</span></header><h1>' + esc(s.name) + '</h1><div class="tw-dwgf">' + s.svg + '</div>' + (s.full ? '' : lg(s) + (s.rows ? tb({ head: ['번호', '시설', '규격', '수량', '위치(거점 기준)'], rows: s.rows }) : '') + titleBlock(s, r)) + '</section>').join('') : '') +
+      '</div>' +
+      // 붙임 5: 검토 의견서
+      '<section class="tw-dwg tw-reply"><header><span>붙임 5 · 소관부서 검토 의견서</span><span>' + fd.d + '</span></header><h1>소관부서 검토 의견서</h1>' +
       '<table class="tw-tblk fm-op"><tr><th>사 업 명</th><td colspan="3">' + esc(d.subj.replace(/ 검토 보고$/, '')) + (KS.length === 1 ? ' (' + ALT[KS[0]].name + ')' : '') + '</td></tr><tr><th>검토 부서</th><td></td><th>검토자(직·성명)</th><td></td></tr>' +
       '<tr><th>사업 개요</th><td colspan="3">' + (KS.length === 1 ? esc(G ? G[KS[0]].does : '') + ' · 기간 ' + esc(G ? G[KS[0]].period : '') : ['A', 'B', 'C'].map(k => '□ ' + esc(ALT[k].name)).join(' &nbsp; ')) + '</td></tr>' +
       '<tr><th>적정 소요예산</th><td colspan="3">제안 ' + esc(G ? KS.map(k => (KS.length > 1 ? k + '안 ' : '') + G[k].cost).join(' / ') : '') + ' → 검토 ( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 원)</td></tr>' +
@@ -3175,7 +3198,7 @@ export async function openTwin(o) {
   function rpReset() { try { localStorage.removeItem(RP_KEY()); } catch (e) {} report(); rpNote('데이터로 다시 만들었습니다.'); }
   function rpWord() {
     const sh = ui.querySelector('.tw-report .tw-sheet'); if (!sh) return;
-    const c = sh.cloneNode(true); c.querySelectorAll('.tw-ra,.tw-edn,.tw-draft').forEach(x => x.remove()); c.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+    const c = sh.cloneNode(true); c.querySelectorAll('.tw-ra,.tw-edn,.tw-draft,.tw-foldbar,.tw-fold[hidden]').forEach(x => x.remove()); c.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
     const st = 'body{font-family:"맑은 고딕",sans-serif;font-size:11pt;color:#111}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:4px 6px;vertical-align:top;font-size:10pt}h1{font-size:18pt}h2{font-size:16pt;text-align:center}h4{font-size:12pt;color:#0b7a45;margin:14pt 0 4pt}img,svg{max-width:100%}.gl-g{display:block}.gl-c{border:1px solid #aaa;padding:6pt;margin:4pt 0}';
     const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>제안서</title><style>' + st + '</style></head><body>' + c.innerHTML + '</body></html>';
     const u = URL.createObjectURL(new Blob(['\ufeff' + html], { type: 'application/msword' })), a = document.createElement('a');
