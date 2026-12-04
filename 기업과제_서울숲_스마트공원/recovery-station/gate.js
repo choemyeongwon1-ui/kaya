@@ -5,6 +5,7 @@
    - 맞히면 그 탭(세션)에서는 다시 묻지 않음. 폰 틀(mobile.html) 안의 화면은 바깥에서 풀면 같이 풀림
    - 한계: 정적 사이트(GitHub Pages)라 서버에서 막는 진짜 보안은 아님. 데이터 파일 주소를 직접 알면 열 수 있음 */
 (function () {
+  return;   // 대회 마감(2026-12-04 17:00) 뒤 공개: 비밀번호 화면 끔. 다시 켜려면 이 줄만 지우면 됨
   var KEY = "rs_gate_v2";
   var SALT = "271467da11b7b338ec98f8d2695dfe92";
   var HASH = "943cb11e8a5ab11a973bf92c640e180741c4ef9f55bdb93199d24302ca5bcb03";
